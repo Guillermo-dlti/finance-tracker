@@ -1,0 +1,35 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+dev-dist
+coverage
+
+# Environment variables (never commit secrets)
+.env
+.env.*
+!.env.example
+*.local
+
+# Vercel / Supabase local state
+.vercel
+supabase/.temp
+supabase/.branches
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.sw?
+
+# Claude Code local settings
+.claude/settings.local.json
