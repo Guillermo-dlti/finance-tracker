@@ -2,7 +2,8 @@
 //
 // Pure TypeScript (no Deno or npm imports) so it runs both in the Edge
 // Function and in Vitest. It works on the plain-text body that Gmail's
-// getPlainBody() returns, which may have arbitrary spaces and line breaks,
+// getPlainBody() returns (HTML-only emails are converted before, see
+// ../htmlToText.ts), which may have arbitrary spaces and line breaks,
 // so the text is flattened to a single line before matching.
 //
 // Formats are documented in docs/santander-emails.md.
@@ -47,7 +48,7 @@ export type ParsedEmail = CardPurchase | SpeiIncome | TransferOut | CardPayment
 export function flatten(text: string): string {
   return text
     .replace(/\*/g, ' ')
-    .replace(/[\s ​﻿]+/g, ' ')
+    .replace(/(?:[\s\u00a0\u200b\u200c\u2060\ufeff]|\u200d)+/g, ' ')
     .trim()
 }
 

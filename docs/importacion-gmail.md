@@ -59,6 +59,7 @@ Los ejemplos de prueba usan terminaciones inventadas (`1111` TDC, `2222` tarjeta
 npm run import:test -- credit-purchase.txt 1111=<terminación de tu TDC>
 npm run import:test -- debit-purchase.txt  2222=<terminación de tu tarjeta de débito>
 npm run import:test -- spei-in.txt         3333=<terminación de tu cuenta de débito>
+npm run import:test -- spei-in.html        3333=<terminación de tu cuenta de débito>  # correo solo en HTML
 npm run import:test -- transfer-out.txt    3333=<terminación de tu cuenta de débito>
 npm run import:test -- card-payment.txt    1111=<terminación de tu TDC>
 npm run import:test -- promo.txt           # debe responder "unrecognized"
@@ -124,6 +125,7 @@ Listo: una compra con tarjeta debe aparecer en "Por revisar" en menos de 15 minu
 
 1. El hilo queda con la etiqueta `santander-error`, y en la app aparece en "Por revisar → Correos no reconocidos" con el motivo:
    - **Formato no reconocido**: el lector no entiende ese correo. Puede ser un tipo nuevo o un cambio de Santander.
+     Si el correo no trae parte de texto, `getPlainBody()` devuelve el HTML: la función lo convierte a texto antes del lector, y la app muestra el texto convertido (con el botón **Ver HTML original**).
    - **Sin cuenta para la terminación**: el correo se leyó, pero ninguna cuenta tiene esa terminación. Agrégala en Ajustes → Cuentas.
 2. Si fue un movimiento real, captúralo a mano o espera a corregir el lector.
 3. Para corregir el lector, toca **Copiar texto** y pégalo en una sesión de Claude Code pidiendo agregar el formato.

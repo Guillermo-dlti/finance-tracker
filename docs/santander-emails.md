@@ -2,7 +2,7 @@
 
 Ejemplos de los correos de notificación de Santander México, transcritos de correos reales. **Todos los datos son inventados** (comercios, montos, fechas, terminaciones, nombres, referencias). La redacción, el orden de los campos y los formatos sí son los reales.
 
-Remitente observado: `notificaciones@notificaciones.santander.com.mx`. Los correos llegan en HTML; el texto plano puede tener saltos de línea y espacios distintos a lo que se ve aquí, así que el lector debe ser tolerante a espacios y saltos de línea.
+Remitente observado: `notificaciones@notificaciones.santander.com.mx`. Los correos llegan en HTML; el texto plano puede tener saltos de línea y espacios distintos a lo que se ve aquí, así que el lector debe ser tolerante a espacios y saltos de línea. Algunos correos traen **solo HTML**, sin parte de texto: entonces `getPlainBody()` devuelve el HTML completo y la función lo convierte a texto (`supabase/functions/import-email/htmlToText.ts`) antes del lector. Los ejemplos de abajo son el texto ya convertido.
 
 ## 1. Compra con tarjeta de crédito
 
@@ -61,6 +61,62 @@ El depósito ya se encuentra disponible en tu cuenta.
 
 - Tipo: ingreso en la cuenta con terminación 3333 (número de cuenta de débito, distinto de la terminación de la tarjeta).
 - Descripción sugerida: banco emisor + concepto de pago.
+
+### Variante solo HTML
+
+Asunto: `Has recibido un depósito a tu cuenta`
+
+Llega sin parte de texto plano. Convertido a texto dice lo mismo que el ejemplo de arriba, así que lo lee el mismo formato. En el HTML cada campo del detalle es una fila de tabla con la etiqueta en una celda y el valor en otra, y hay un preheader oculto con `&zwnj;&nbsp;`. Extracto (fixture completo: `parsers/fixtures/santander/spei-in.html`):
+
+```html
+<strong>estimado</strong> <strong>cliente</strong>, recibiste v&iacute;a SPEI un abono por <strong>$2,750.00 MXN</strong> a tu cuenta terminaci&#243;n <strong>3333</strong>.
+...
+<tr>
+  <td width="50%" align="left"><p style="font-weight:700;">Fecha:</p></td>
+  <td width="50%" align="right"><p>06/01/2027</p></td>
+</tr>
+...
+<td ...><p>Concepto de pago:</p></td>
+<td ...><p>Pago de prueba HTML</p></td>
+...
+El dep&oacute;sito ya se encuentra disponible en tu cuenta.<br><br>
+```
+
+Texto convertido (resumido):
+
+```
+ABONO VÍA SPEI
+
+estimado cliente, recibiste vía SPEI un abono por $2,750.00 MXN a tu cuenta terminación 3333.
+
+Detalle de la operación
+
+Fecha:
+
+06/01/2027
+
+Hora:
+
+09:30 hrs
+
+Banco emisor:
+
+BANCO EJEMPLO
+
+Cuenta origen:
+
+4444
+
+Clave de rastreo:
+
+000000000000000000
+
+Concepto de pago:
+
+Pago de prueba HTML
+
+El depósito ya se encuentra disponible en tu cuenta.
+```
 
 ## 4. Transferencia enviada
 

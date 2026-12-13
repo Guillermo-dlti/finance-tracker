@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { toPlainText } from '../htmlToText'
 import { amountToCents, findDate, parseSantander, type ParsedEmail } from './santander'
 
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'santander')
@@ -22,7 +23,7 @@ const mutators: Record<string, (text: string) => string> = {
   'double spaces': (t) => t.replace(/ /g, '  '),
   crlf: (t) => t.replace(/\n/g, '\r\n'),
   indented: (t) => t.replace(/^/gm, '    '),
-  'non-breaking spaces': (t) => t.replace(/ /g, ' '),
+  'non-breaking spaces': (t) => t.replace(/ /g, '\u00a0'),
   'line break inside sentences': (t) =>
     t.replace(/ (por un monto|con tu tarjeta|a tu cuenta|a la cuenta) /g, '\n$1\n'),
   tabs: (t) => t.replace(/: /g, ':\t'),
@@ -85,6 +86,35 @@ describe('parseSantander', () => {
       }
     })
   }
+
+  describe('spei-in.html (HTML-only email, converted before the parser)', () => {
+    const { subject, body } = loadFixture('spei-in.html')
+    const result: ParsedEmail = {
+      kind: 'spei_in',
+      lastFour: '3333',
+      amountCents: 275000,
+      date: '2027-01-06',
+      bank: 'BANCO EJEMPLO',
+      concept: 'Pago de prueba HTML',
+      senderLastFour: '4444',
+    }
+    const htmlMutators: Record<string, (text: string) => string> = {
+      original: (t) => t,
+      'one line': (t) => t.replace(/\r?\n/g, ' '),
+      crlf: (t) => t.replace(/\n/g, '\r\n'),
+      indented: (t) => t.replace(/^/gm, '    '),
+      'double spaces': (t) => t.replace(/ /g, '  '),
+    }
+    for (const [name, mutate] of Object.entries(htmlMutators)) {
+      it(`reads it (${name})`, () => {
+        expect(parseSantander(subject, toPlainText(mutate(body)))).toEqual(result)
+      })
+    }
+
+    it('is not read as raw HTML', () => {
+      expect(parseSantander(subject, body)).toBeNull()
+    })
+  })
 
   it('reads text without accents and in other cases', () => {
     const { subject, body } = loadFixture('spei-in.txt')

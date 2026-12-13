@@ -17,6 +17,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { authenticate } from './auth.ts'
 import { classify, type AccountRef, type TransactionDraft } from './classify.ts'
+import { toPlainText } from './htmlToText.ts'
 import { parseSantander } from './parsers/santander.ts'
 
 interface EmailPayload {
@@ -77,7 +78,9 @@ class Importer {
       return { status: 'duplicate', transactionId: existing }
     }
 
-    const parsed = parseSantander(this.email.subject, this.email.body)
+    // Some emails have no text part: getPlainBody() then returns the HTML.
+    // The log keeps the original body so the app can show both versions.
+    const parsed = parseSantander(this.email.subject, toPlainText(this.email.body))
     if (!parsed) {
       await this.logFailure('unrecognized', 'El lector de Santander no reconoció el formato')
       return { status: 'unrecognized' }
