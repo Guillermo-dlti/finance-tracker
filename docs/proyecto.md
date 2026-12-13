@@ -43,17 +43,36 @@ Cada movimiento tiene monto, fecha, cuenta, categoría (solo gastos e ingresos),
 
 **3. Presupuesto mensual**
 
-- Un límite mensual por categoría; cada mes empieza desde cero.
-- Barra de avance por categoría: gastado contra límite.
-- Aviso visual al llegar al 80 % y al pasar el 100 %.
-- Vista opcional de acumulado: cuánto sobró o faltó por categoría sumando los meses anteriores del año. Solo informa; no cambia el límite del mes.
+Un solo presupuesto total por mes, no uno por categoría.
+
+- **Ingresos planeados:** lista editable de fuentes con su monto mensual (por ejemplo "Sueldo" y "Apoyo familiar").
+- **Ahorro:** un porcentaje de los ingresos planeados, elegido con un slider.
+- **Presupuesto del mes** = ingresos planeados − ahorro.
+- **Configuración por mes:** fuentes, porcentaje y límites se guardan para cada mes. Cambiarlos no altera los meses pasados. Un mes nuevo copia la configuración del último mes configurado.
+- **Límites por categoría (opcionales):** solo en las categorías de gasto que se elijan, con su propia barra y avisos.
+- **Avisos** al llegar al 80 % y al pasar el 100 %, tanto del presupuesto total como de cada límite.
+
+La pantalla Presupuesto muestra, para el mes en curso:
+
+- Gastado contra presupuesto, con barra, cuánto queda y cuánto queda por día en lo que resta del mes (contando hoy).
+- Ingresos reales contra planeados.
+- Ahorro real (ingresos reales − gastos) contra la meta.
+- Vista acumulada del año: ahorro real contra meta por mes y el total. Los meses sin configuración muestran la meta como "—" y no entran en el total.
 
 **4. Gráficas y resúmenes**
 
-- Resumen del mes: ingresos, gastos y balance.
-- Gasto por categoría del mes.
-- Tendencia de gasto de los últimos 6 meses.
-- Filtro por cuenta.
+- Resumen del mes en Inicio: ingresos, gastos, balance y un resumen corto del presupuesto.
+- Gasto por categoría del mes, en barras horizontales.
+- Tendencia de ingresos y gastos de los últimos 6 meses.
+- Filtro de mes y de cuenta.
+- Gráficas dibujadas con SVG propio, sin librería: son dos gráficas sencillas, así no crece el peso de la PWA y se adaptan al toque y a los estilos de la app.
+
+**Reglas de cálculo** (presupuesto, gráficas y resúmenes):
+
+- Solo cuentan los movimientos confirmados.
+- Las transferencias no cuentan como gasto ni como ingreso, así que el pago de la TDC no se cuenta.
+- Los gastos con TDC cuentan el día de la compra, no el día del pago.
+- Un ingreso en la TDC (un reembolso) cuenta como ingreso.
 
 **5. Importación desde Gmail**
 
@@ -75,15 +94,22 @@ La PWA y el Apps Script nunca hablan entre sí: los dos escriben en la misma bas
 
 ## Modelo de datos
 
-Cinco tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
+Siete tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
 
 | Tabla | Campos principales | Notas |
 | --- | --- | --- |
 | `accounts` | id, nombre, tipo (efectivo / débito / crédito), saldo inicial, terminaciones (lista de últimos 4 dígitos), archivada | Una cuenta puede tener varias terminaciones: la de débito usa la del número de cuenta en SPEI y transferencias, y la de la tarjeta física en compras |
 | `categories` | id, nombre, tipo (gasto / ingreso), ícono, color | Se crean categorías por defecto al registrarse; editables |
 | `transactions` | id, tipo (gasto / ingreso / transferencia), monto, fecha, cuenta, cuenta destino, categoría, descripción, nota, estado, origen, id del correo | Ver reglas abajo |
-| `budgets` | id, categoría, mes, límite | Un límite por categoría y mes |
+| `budget_months` | id, mes (día 1), porcentaje de ahorro | Una fila por mes configurado |
+| `budget_income_sources` | id, mes, nombre, monto | Fuentes de ingreso planeado de ese mes |
+| `budget_category_limits` | id, mes, categoría (de gasto), límite | Límites opcionales de ese mes |
 | `email_imports` | id, id del correo, asunto, estado (importado / no reconocido / sin cuenta), motivo, texto, movimiento, resuelto | Registro de cada correo que recibe `import-email`. El texto solo se guarda si falló, para corregir el lector |
+
+Además:
+
+- La función `ensure_budget_month(mes)` copia al mes pedido la configuración del último mes anterior que tenga una. Si el mes ya tiene configuración, no hace nada. La app solo la llama para el mes en curso.
+- La vista `monthly_totals` suma los ingresos y gastos confirmados por mes, cuenta y categoría. El presupuesto y las gráficas leen de ella.
 
 Reglas de `transactions`:
 
@@ -144,11 +170,11 @@ La app tiene cinco pantallas, con navegación por pestañas abajo, pensada para 
 
 | Pantalla | Qué muestra | Acciones |
 | --- | --- | --- |
-| Inicio | Balance del mes, gasto contra presupuesto total, últimos movimientos, contador de "Por revisar" | Botón grande "+" para registrar |
+| Inicio | Balance del mes, resumen del presupuesto (barra, cuánto queda y por día), cuentas, últimos movimientos, contador de "Por revisar" | Botón grande "+" para registrar |
 | Movimientos | Lista por fecha, filtros por cuenta, categoría y mes | Editar, borrar, buscar |
 | Por revisar | Movimientos importados de Gmail | Confirmar, cambiar categoría, descartar |
-| Presupuesto | Barra por categoría: gastado / límite | Editar límites del mes |
-| Gráficas | Gasto por categoría, tendencia de 6 meses | Cambiar mes y cuenta |
+| Presupuesto | Gastado contra presupuesto, ingresos reales contra planeados, ahorro contra meta, límites por categoría y vista del año | Editar fuentes de ingreso, % de ahorro y límites del mes en curso |
+| Gráficas | Gasto por categoría del mes, tendencia de ingresos y gastos de 6 meses | Cambiar mes y cuenta |
 
 Ajustes (cuentas, categorías, cerrar sesión) se abre desde Inicio. El registro rápido es una hoja que sube desde abajo, no una pantalla aparte.
 
@@ -160,8 +186,8 @@ Son cinco fases en orden. Excepción: la Fase 3 se hizo antes que la Fase 2, par
    - Listo cuando: la app abre desde el ícono en la pantalla de inicio del iPhone, en pantalla completa, y se puede iniciar sesión.
 2. **Fase 1: Cuentas y movimientos.** Tablas y reglas de seguridad, categorías por defecto, CRUD de cuentas, registro rápido, lista de movimientos y saldos.
    - Listo cuando: se usa una semana registrando todo a mano y los saldos cuadran con el banco.
-3. **Fase 2: Presupuesto y gráficas.** Límites por categoría, barras de avance, avisos al 80 % y 100 %, y las gráficas.
-   - Listo cuando: al final del mes se puede ver en qué se gastó y si se respetó el presupuesto.
+3. **Fase 2: Presupuesto y gráficas.** Presupuesto total por mes (ingresos planeados − ahorro), configuración por mes con copia al mes siguiente, límites opcionales por categoría, avisos al 80 % y 100 %, vista del año, gráficas y resumen en Inicio.
+   - Listo cuando: al final del mes se puede ver en qué se gastó, si se respetó el presupuesto y si se cumplió la meta de ahorro.
 4. **Fase 3: Importación desde Gmail.** Lector de Santander con pruebas, función `import-email`, Apps Script, filtro de Gmail y bandeja "Por revisar".
    - Listo cuando: una compra con tarjeta aparece en "Por revisar" en menos de 15 minutos, sin duplicados.
 5. **Fase 4: Pulido.** Modo oscuro, funcionamiento sin conexión para registrar y sincronizar después, exportar a CSV.
@@ -176,7 +202,7 @@ Esto no entra en el MVP, para que el proyecto se pueda terminar:
 - Compartir la app con otras personas.
 - App nativa en el App Store.
 - Leer fotos de tickets o importar estados de cuenta en PDF.
-- Inversiones, metas de ahorro y meses sin intereses.
+- Inversiones, metas de ahorro por objetivo (viaje, fondo de emergencia, etc.) y meses sin intereses. El porcentaje de ahorro mensual del presupuesto sí entra.
 
 ## Preguntas abiertas
 
