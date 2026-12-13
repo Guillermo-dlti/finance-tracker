@@ -88,7 +88,7 @@ Reglas de `transactions`:
 
 - **Monto** siempre positivo en centavos (entero); el tipo decide si suma o resta.
 - **Cuenta destino** solo en transferencias.
-- **Estado:** `confirmada`, `por_revisar` o `descartada`. Solo las confirmadas cuentan en saldos, presupuesto y gráficas.
+- **Estado:** confirmada, por revisar o descartada (en la base de datos: `confirmed`, `pending_review`, `discarded`). Solo las confirmadas cuentan en saldos, presupuesto y gráficas.
 - **Origen:** `manual` o `gmail`.
 - **Id del correo:** el ID del mensaje de Gmail, único. Evita duplicados si el script procesa un correo dos veces.
 
