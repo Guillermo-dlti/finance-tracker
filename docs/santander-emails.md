@@ -2,9 +2,25 @@
 
 Ejemplos de los correos de notificación de Santander México, transcritos de correos reales. **Todos los datos son inventados** (comercios, montos, fechas, terminaciones, nombres, referencias). La redacción, el orden de los campos y los formatos sí son los reales.
 
-Remitente observado: `notificaciones@notificaciones.santander.com.mx`. Los correos llegan en HTML; el texto plano puede tener saltos de línea y espacios distintos a lo que se ve aquí, así que el lector debe ser tolerante a espacios y saltos de línea. Algunos correos traen **solo HTML**, sin parte de texto: entonces `getPlainBody()` devuelve el HTML completo y la función lo convierte a texto (`supabase/functions/import-email/htmlToText.ts`) antes del lector. Los ejemplos de abajo son el texto ya convertido.
+## Asunto, remitente y cómo llega el cuerpo
+
+Verificado en diciembre de 2026 con correos reales (guardados fuera del repo).
+
+| Formato | Asunto | Remitente | Cuerpo |
+| --- | --- | --- | --- |
+| 1. Compra TDC | `Pago/Compra con Tarjeta Santander` | `notificacion@operaciones.santander.com.mx` | text/plain y text/html (UTF-8, quoted-printable), **las dos con el mismo HTML** |
+| 2. Compra débito | `Pago/Compra con Tarjeta Santander` | `notificacion@operaciones.santander.com.mx` | igual que la compra TDC |
+| 3. Abono SPEI | `Has recibido un depósito a tu cuenta` | `notificacion@operaciones.santander.com.mx` | solo HTML |
+| 4. Transferencia enviada | `Confirmación de transferencia` | `santander@envio.santander.com.mx` | solo HTML (UTF-8, 8bit) |
+| 5. Pago de TDC propia | `Pago de tarjeta de crédito propias.` | `notificaciones@notificaciones.santander.com.mx` | solo HTML (ISO-8859-1, quoted-printable) más el logo GIF |
+
+- Hay tres remitentes distintos, todos bajo `santander.com.mx`: por eso el filtro de Gmail usa el dominio.
+- En todos, `getPlainBody()` devuelve HTML: en las compras porque Santander pone HTML en la parte text/plain, y en los demás porque no hay parte de texto. La función lo convierte a texto (`supabase/functions/import-email/htmlToText.ts`) antes del lector. Los ejemplos de abajo son ese texto ya convertido; el lector debe ser tolerante a espacios y saltos de línea.
+- Fixtures con la misma estructura MIME y HTML que los reales, y datos inventados, en `supabase/functions/import-email/parsers/fixtures/santander/`: `credit-purchase.eml`, `debit-purchase.eml`, `spei-in.html`, `transfer-out.eml` y `card-payment.eml`. Las pruebas los leen como el Apps Script (`parsers/readEml.ts`) y los pasan por `toPlainText` + `parseSantander`.
 
 ## 1. Compra con tarjeta de crédito
+
+Asunto: `Pago/Compra con Tarjeta Santander` · Remitente: `notificacion@operaciones.santander.com.mx`
 
 ```
 Estimado Cliente:
@@ -22,8 +38,11 @@ Santander México
 
 - Tipo: gasto en la cuenta con terminación 1111.
 - Fecha `dd/mm/aaaa`, hora con segundos.
+- El comercio puede llevar `*` (por ejemplo `PAGOS* TIENDA FICTICIA`); el lector lo cambia por espacio.
 
 ## 2. Compra con tarjeta de débito
+
+Asunto: `Pago/Compra con Tarjeta Santander` · Remitente: `notificacion@operaciones.santander.com.mx`
 
 ```
 PAGO/COMPRA CON TARJETA SANTANDER
@@ -42,6 +61,8 @@ Santander México.
 - La fecha viene en el bloque de detalle, no en el párrafo.
 
 ## 3. Abono recibido por SPEI
+
+Asunto: `Has recibido un depósito a tu cuenta` · Remitente: `notificacion@operaciones.santander.com.mx`
 
 ```
 ABONO VÍA SPEI
@@ -62,9 +83,7 @@ El depósito ya se encuentra disponible en tu cuenta.
 - Tipo: ingreso en la cuenta con terminación 3333 (número de cuenta de débito, distinto de la terminación de la tarjeta).
 - Descripción sugerida: banco emisor + concepto de pago.
 
-### Variante solo HTML
-
-Asunto: `Has recibido un depósito a tu cuenta`
+### Cómo llega en HTML
 
 Llega sin parte de texto plano. Convertido a texto dice lo mismo que el ejemplo de arriba, así que lo lee el mismo formato. En el HTML cada campo del detalle es una fila de tabla con la etiqueta en una celda y el valor en otra, y hay un preheader oculto con `&zwnj;&nbsp;`. Extracto (fixture completo: `parsers/fixtures/santander/spei-in.html`):
 
@@ -120,6 +139,8 @@ El depósito ya se encuentra disponible en tu cuenta.
 
 ## 4. Transferencia enviada
 
+Asunto: `Confirmación de transferencia` · Remitente: `santander@envio.santander.com.mx`
+
 ```
 CONFIRMACIÓN DE TRANSFERENCIA
 
@@ -140,7 +161,7 @@ Comunícate de inmediato a SuperLínea
 
 ## 5. Pago de tarjeta de crédito propia
 
-Asunto: `Pago de tarjeta de crédito propias.`
+Asunto: `Pago de tarjeta de crédito propias.` · Remitente: `notificaciones@notificaciones.santander.com.mx`
 
 ```
 Apreciable NOMBRE DE PRUEBA

@@ -1,0 +1,764 @@
+From: Santander <notificacion@operaciones.santander.com.mx>
+To: cliente@example.com
+Message-ID: <fixture-debit-purchase@example.com>
+Subject: Pago/Compra con Tarjeta Santander
+MIME-Version: 1.0
+Content-Type: multipart/mixed; 
+	boundary="----=_Part_1000_1111111.1700000000000"
+Date: Fri, 8 Jan 2027 09:15:55 -0600 (CST)
+
+------=_Part_1000_1111111.1700000000000
+Content-Type: multipart/alternative; 
+	boundary="----=_Part_1001_2222222.1700000000000"
+
+------=_Part_1001_2222222.1700000000000
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+<meta content=3D"text/html; charset=3Dutf-8" http-equiv=3D"Content-Type">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width, initial-scale=3D1.=
+0">
+
+<head>
+	<title>Pago/Compra con Tarjeta Santander</title>
+</head>
+
+
+<!--Tabla general de contenidos-->
+<body style=3D"margin:0; padding:0;">
+
+	<!-- Preheader (oculto) -->
+    <!--<div
+        style=3D"display:none;font-size:1px;color:#ffffff;line-height:1px;m=
+ax-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
+        En el preheader podemos dar una breve intruducci=C3=B3n de lo que e=
+l cliente va a leer en su correo.
+	</div>-->
+
+	<!-- Relleno para evitar que algunos clientes de correo muestren el inicio=
+ del body -->
+    <!--<div
+        style=3D"display:none;max-height:0;overflow:hidden;opacity:0;mso-hi=
+de:all;">
+        &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&=
+nbsp;
+        &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&=
+nbsp;
+    </div>-->
+
+<!--Tabla general de contenidos-->
+<table bgcolor=3D"#ffffff" border=3D"0" cellpadding=3D"0" cellspacing=3D"0"=
+ style=3D"width:100%;max-width:600px;min-width:320px;margin:0 auto;padding:=
+0;" width=3D"100%">
+    <tr>
+      <td>
+        <table align=3D"center" bgcolor=3D"#ffffff" border=3D"0" cellpaddin=
+g=3D"0" cellspacing=3D"0" style=3D"width:100%;">
+            <tr>
+              <td height=3D"15" style=3D"font-size:0;line-height:0;">&nbsp;=
+</td>
+            </tr>
+            </tr>
+            <tr>
+              <td height=3D"15" style=3D"font-size:0;line-height:0;">&nbsp;=
+</td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td><!--Tabla general interior-->
+        <table width=3D"100%" bgcolor=3D"#ffffff" border=3D"0" cellpadding=
+=3D"0" cellspacing=3D"0" style=3D"width:100%;font-family:Arial, Helvetica;m=
+in-width:320px;max-width:600px;margin:0 auto;">
+            <tr>
+              <td>
+                <table align=3D"center" border=3D"0" cellpadding=3D"0" cell=
+spacing=3D"0" class=3D"content" style=3D"background:#ffffff;width:100%;max-=
+width:600px;min-width:320px;color:#e6e7e9;">
+                    <tr>
+                      <td align=3D"center" style=3D"background:#ffffff;">
+                        <table role=3D"presentation" width=3D"100%" cellpad=
+ding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-width:600=
+px;min-width:320px;margin:0 auto;">
+                          <tr>
+                            <td align=3D"center" style=3D"padding:29px;">
+                              <table role=3D"presentation" width=3D"240" ce=
+llpadding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-widt=
+h:240px;margin:0 auto;">
+                                <tr>
+                                   <td align=3D"center" style=3D"padding:0;=
+">
+                                    <img src=3D"https://example.com/logo_sa=
+ntander.png" alt=3D"Santander" style=3D"display:block;width:100%;max-width:=
+240px;height:auto;margin:0;border:0;">
+                                  </td>
+                                </tr>
+                              </table>
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <table width=3D"100%" bgcolor=3D"#ffffff" border=3D=
+"0" cellpadding=3D"0" cellspacing=3D"0" style=3D"width:100%;color:#000000;f=
+ont-size:15px;font-family:Arial, Helvetica;min-width:320px;max-width:600px;=
+margin:0 auto;">
+        <tr>
+         <td align=3D"center" style=3D"background:#ffffff;">
+        <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cells=
+pacing=3D"0" border=3D"0" style=3D"width:100%;max-width:600px;min-width:320=
+px;margin:0 auto;">
+          <tr>
+         <td align=3D"center" style=3D"padding:29px;">
+           <!-- CONTENEDOR DE 60px -->
+           <table role=3D"presentation" width=3D"60" cellpadding=3D"0" cell=
+spacing=3D"0" border=3D"0" style=3D"width:60px;max-width:60px;margin:0 auto=
+;">
+          <tr>
+            <td align=3D"center" style=3D"padding:0;">
+           <img src=3D"https://example.com/ico_check_santander.png" alt=3D"=
+Santander" width=3D"60" height=3D"60" style=3D"display:block;width:60px;hei=
+ght:60px;margin:0;border:0;">
+            </td>
+          </tr>
+           </table>
+         </td>
+          </tr>
+        </table>
+         </td>
+       </tr>
+       <tr>
+                              <td align=3D"center" style=3D"background:#fff=
+fff;">
+                                <table role=3D"presentation" width=3D"100%"=
+ cellpadding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-w=
+idth:500px;margin:0 auto;background:#ffffff;border-collapse:collapse;">
+                                        <tr>
+                                          <td align=3D"center" style=3D"tex=
+t-align:center;background:#ffffff;padding:3px 10px 20px;color:#000000;">
+                                            <p style=3D"margin:0;padding:0;=
+font-size:50px;line-height:120%;">
+                                              <span style=3D"color:#EC0000;=
+display:block;">
+                                               PAGO/COMPRA CON TARJETA SANT=
+ANDER
+                                              </span>
+                                            </p>
+                                          </td>
+                                        </tr>
+                                </table>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td align=3D"center" style=3D"background:#fff=
+fff;">
+                                <table role=3D"presentation" width=3D"100%"=
+ cellpadding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-w=
+idth:500px;margin:0 auto;background:#ffffff;border-collapse:collapse;">
+                                        <tr>
+                                          <td align=3D"center" style=3D"tex=
+t-align:center;background:#ffffff;padding:3px 10px 20px;color:#000000;">
+                                            <p style=3D"margin:0;padding:0;=
+font-size:20px;line-height:120%;">
+                                              <span style=3D"font-weight:bo=
+ld;color:#EC0000;display:block;"></span>
+                                              <strong>Estimado Cliente</str=
+ong>,=20
+                                              te informamos que se ha reali=
+zado
+                                              una compra en el comercio SUP=
+ER EJEMPLO SUC CENTRO=20
+                                              con tu tarjeta de  d&eacute;b=
+ito=20
+                                              terminaci=C3=B3n **2222, por
+                                              un monto de $345.67 MXN.
+                                            </p>
+                                          </td>
+                                        </tr>
+                                </table>
+                              </td>
+                            </tr>
+                        </table>
+                      </td>
+                    </tr>
+ <tr>
+  <td align=3D"center" style=3D"background:#ffffff;">
+          <!-- CONTENEDOR DE 560px -->
+          <table role=3D"presentation" width=3D"560" cellpadding=3D"0" cell=
+spacing=3D"0" border=3D"0" style=3D"width:560px;margin:0 auto;background:#F=
+BF1EA;border-radius:18px;">
+            <tr>
+              <td style=3D"padding:26px 20px;color:#000000;">
+                <!-- =3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D -->
+                <!-- FORMULARIO BANCARIO (izquierda bold / derecha reg) -->
+                <!-- =3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D -->
+                <table role=3D"presentation" width=3D"100%" cellpadding=3D"=
+0" cellspacing=3D"0" border=3D"0">
+                  				<!-- Fila 1 -->
+                  <tr>
+                    <td width=3D"50%" valign=3D"top" align=3D"left" style=
+=3D"padding:4px 12px 4px 0;text-align:left;">
+                      <p style=3D"font-size:16px;line-height:1.3;margin:0;t=
+ext-transform:uppercase;">
+                        Detalle de la operaci=C3=B3n
+                      </p>
+                    </td>
+                    <td width=3D"50%" valign=3D"top" align=3D"right" style=
+=3D"padding:4px 0 4px 12px;text-align:right;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;"=
+>
+                      </p>
+                    </td>
+                  </tr>
+                  <tr><td colspan=3D"2" style=3D"height:14px;font-size:0;li=
+ne-height:0;">&nbsp;</td></tr>
+                  <!-- Fila 1 -->
+                  <tr>
+                    <td width=3D"50%" valign=3D"top" align=3D"left" style=
+=3D"padding:4px 12px 4px 0;text-align:left;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;f=
+ont-weight:700;">
+                        Fecha:
+       </p>
+                    </td>
+                    <td width=3D"50%" valign=3D"top" align=3D"right" style=
+=3D"padding:4px 0 4px 12px;text-align:right;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;"=
+>
+                        08/01/2027
+                      </p>
+                    </td>
+                  </tr>
+                  <tr><td colspan=3D"2" style=3D"height:14px;font-size:0;li=
+ne-height:0;">&nbsp;</td></tr>
+  <!-- Fila 1 -->
+                  <tr>
+                    <td width=3D"50%" valign=3D"top" align=3D"left" style=
+=3D"padding:4px 12px 4px 0;text-align:left;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;f=
+ont-weight:700;">
+                        Hora:
+       </p>
+                    </td>
+                    <td width=3D"50%" valign=3D"top" align=3D"right" style=
+=3D"padding:4px 0 4px 12px;text-align:right;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;"=
+>
+                        09:15:42 hrs.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+  </td>
+</tr>
+                    <tr>
+                      <td align=3D"center" style=3D"background:#ffffff;">
+                        <table role=3D"presentation" width=3D"100%" cellpad=
+ding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-width:500=
+px;margin:0 auto;background:#ffffff;border-collapse:collapse;">
+                                        <tr>
+                                          <td align=3D"center" style=3D"tex=
+t-align:center;background:#ffffff;padding:20px 30px 20px;color:#000000;">
+                                            <p style=3D"margin:0;padding:0;=
+font-size:20px;line-height:120%;">
+                                              <span style=3D"font-weight:bo=
+ld;color:#EC0000;display:block;"><!-- TEXT_RED --></span>
+                                              Atentamente: <br>
+                                              <strong>Santander M=C3=A9xico=
+</strong>.
+                                            </p>
+                                          </td>
+                                        </tr>
+                        </table>
+                      </td>
+                    </tr>
+     <tr>
+       <td align=3D"center" style=3D"background:#ffffff;">
+         <!-- CONTENEDOR DE 560px CON NUEVO COLOR -->
+         <table role=3D"presentation" width=3D"560" cellpadding=3D"0" cells=
+pacing=3D"0" border=3D"0" style=3D"width:560px;max-width:560px;margin:0 aut=
+o;background:#f5decf;border-radius:18px;">
+        <tr>
+          <td align=3D"center" style=3D"padding:26px 20px;color:#000000;tex=
+t-align:center;">
+         <p style=3D"font-size:18px;line-height:1.35;margin:0;">
+           Con tu App Santander tienes el control de<br> tu dinero, pagos, =
+transferencias, beneficios y m=C3=A1s.<br><br> Consulta tu saldo, programa =
+pagos y revisa <br>tu estado de cuenta en segundos.
+         </p>
+          </td>
+        </tr>
+         </table>
+       </td>
+     </tr>
+     <tr>
+       <td align=3D"center" style=3D"background:#ffffff;">
+         <!-- CONTENEDOR DE 560px EN BLANCO -->
+         <table role=3D"presentation" width=3D"560" cellpadding=3D"0" cells=
+pacing=3D"0" border=3D"0" style=3D"width:560px;max-width:560px;margin:0 aut=
+o;background:#ffffff;border-radius:18px;">
+        <tr>
+          <td align=3D"center" style=3D"padding:0px 20px 30px 20px;color:#0=
+00000;text-align:center;">
+         <!-- P=C3=81RRAFO -->
+         <p style=3D"font-size:18px;line-height:1.35;margin:0;">
+           <strong>Tu seguridad es lo m=C3=A1s importante.</strong> Si tien=
+es dudas<br> o no reconoces esta operaci=C3=B3n, ll=C3=A1manos a <br><stron=
+g>SuperL=C3=ADnea al 55 5169 4300</strong>.
+         </p>
+          </td>
+        </tr>
+         </table>
+       </td>
+     </tr>
+                    <tr>
+                      <td align=3D"left" style=3D"padding:10px 0px;text-ali=
+gn:justify;">
+                        <p style=3D"margin:0;padding:0;font-size:8px;color:=
+#000000;line-height:159%;">
+                          Este mensaje est=C3=A1 dirigido exclusivamente a =
+las personas que tienen las direcciones de correo electr=C3=B3nico especifi=
+cados en los destinatarios dentro de su encabezado.
+                        </p>
+                      </td>
+                    </tr>
+                    <tr style=3D"background-color:#ffffff;padding:0px 6% 0p=
+x;">
+                      <td align=3D"center" style=3D"max-width:600px;min-wid=
+th:320px;">
+                        <img src=3D"https://example.com/line.png" width=3D"=
+552" alt=3D"" style=3D"display:block;width:100%;max-width:552px;">
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style=3D"padding:5px 0% 20px 0%;">
+                        <table role=3D"presentation" width=3D"100%" cellpad=
+ding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;margin:0;bord=
+er-collapse:collapse;">
+                          <tr>
+                            <td width=3D"40" valign=3D"middle" style=3D"pad=
+ding:0 2px 0 0;">
+                              <img src=3D"https://example.com/ico_warning_s=
+antander.png" alt=3D"Alerta" width=3D"25" height=3D"23" style=3D"display:bl=
+ock;border:0;margin:0;">
+                            </td>
+                            <td valign=3D"middle" style=3D"padding:0;color:=
+#000000;text-align:justify;font-size:8px;line-height:130%;">
+                              Recuerda que nuestros operadores telef=C3=B3n=
+icos nunca solicitar=C3=A1n ninguna contrase=C3=B1a, c=C3=B3digo de segurid=
+ad o claves que enviamos a tus medios de notificaci=C3=B3n.
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                </table>
+              </td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <table align=3D"center" bgcolor=3D"#ffffff" border=3D"0" cellpaddin=
+g=3D"0" cellspacing=3D"0" style=3D"width:100%;">
+            <tr>
+              <td align=3D"center" height=3D"50" style=3D"color:#666666;fon=
+t-size:10px;line-height:120%;">
+                Este mensaje fue enviado a CLIENTE@EXAMPLE.COM.=20
+              </td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+</table>
+<!---Fin de la Tabla general de contenidos-->
+</body>
+
+------=_Part_1001_2222222.1700000000000
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+<meta content=3D"text/html; charset=3Dutf-8" http-equiv=3D"Content-Type">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width, initial-scale=3D1.=
+0">
+
+<head>
+	<title>Pago/Compra con Tarjeta Santander</title>
+</head>
+
+
+<!--Tabla general de contenidos-->
+<body style=3D"margin:0; padding:0;">
+
+	<!-- Preheader (oculto) -->
+    <!--<div
+        style=3D"display:none;font-size:1px;color:#ffffff;line-height:1px;m=
+ax-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
+        En el preheader podemos dar una breve intruducci=C3=B3n de lo que e=
+l cliente va a leer en su correo.
+	</div>-->
+
+	<!-- Relleno para evitar que algunos clientes de correo muestren el inicio=
+ del body -->
+    <!--<div
+        style=3D"display:none;max-height:0;overflow:hidden;opacity:0;mso-hi=
+de:all;">
+        &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&=
+nbsp;
+        &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&=
+nbsp;
+    </div>-->
+
+<!--Tabla general de contenidos-->
+<table bgcolor=3D"#ffffff" border=3D"0" cellpadding=3D"0" cellspacing=3D"0"=
+ style=3D"width:100%;max-width:600px;min-width:320px;margin:0 auto;padding:=
+0;" width=3D"100%">
+    <tr>
+      <td>
+        <table align=3D"center" bgcolor=3D"#ffffff" border=3D"0" cellpaddin=
+g=3D"0" cellspacing=3D"0" style=3D"width:100%;">
+            <tr>
+              <td height=3D"15" style=3D"font-size:0;line-height:0;">&nbsp;=
+</td>
+            </tr>
+            </tr>
+            <tr>
+              <td height=3D"15" style=3D"font-size:0;line-height:0;">&nbsp;=
+</td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td><!--Tabla general interior-->
+        <table width=3D"100%" bgcolor=3D"#ffffff" border=3D"0" cellpadding=
+=3D"0" cellspacing=3D"0" style=3D"width:100%;font-family:Arial, Helvetica;m=
+in-width:320px;max-width:600px;margin:0 auto;">
+            <tr>
+              <td>
+                <table align=3D"center" border=3D"0" cellpadding=3D"0" cell=
+spacing=3D"0" class=3D"content" style=3D"background:#ffffff;width:100%;max-=
+width:600px;min-width:320px;color:#e6e7e9;">
+                    <tr>
+                      <td align=3D"center" style=3D"background:#ffffff;">
+                        <table role=3D"presentation" width=3D"100%" cellpad=
+ding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-width:600=
+px;min-width:320px;margin:0 auto;">
+                          <tr>
+                            <td align=3D"center" style=3D"padding:29px;">
+                              <table role=3D"presentation" width=3D"240" ce=
+llpadding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-widt=
+h:240px;margin:0 auto;">
+                                <tr>
+                                   <td align=3D"center" style=3D"padding:0;=
+">
+                                    <img src=3D"https://example.com/logo_sa=
+ntander.png" alt=3D"Santander" style=3D"display:block;width:100%;max-width:=
+240px;height:auto;margin:0;border:0;">
+                                  </td>
+                                </tr>
+                              </table>
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <table width=3D"100%" bgcolor=3D"#ffffff" border=3D=
+"0" cellpadding=3D"0" cellspacing=3D"0" style=3D"width:100%;color:#000000;f=
+ont-size:15px;font-family:Arial, Helvetica;min-width:320px;max-width:600px;=
+margin:0 auto;">
+        <tr>
+         <td align=3D"center" style=3D"background:#ffffff;">
+        <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cells=
+pacing=3D"0" border=3D"0" style=3D"width:100%;max-width:600px;min-width:320=
+px;margin:0 auto;">
+          <tr>
+         <td align=3D"center" style=3D"padding:29px;">
+           <!-- CONTENEDOR DE 60px -->
+           <table role=3D"presentation" width=3D"60" cellpadding=3D"0" cell=
+spacing=3D"0" border=3D"0" style=3D"width:60px;max-width:60px;margin:0 auto=
+;">
+          <tr>
+            <td align=3D"center" style=3D"padding:0;">
+           <img src=3D"https://example.com/ico_check_santander.png" alt=3D"=
+Santander" width=3D"60" height=3D"60" style=3D"display:block;width:60px;hei=
+ght:60px;margin:0;border:0;">
+            </td>
+          </tr>
+           </table>
+         </td>
+          </tr>
+        </table>
+         </td>
+       </tr>
+       <tr>
+                              <td align=3D"center" style=3D"background:#fff=
+fff;">
+                                <table role=3D"presentation" width=3D"100%"=
+ cellpadding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-w=
+idth:500px;margin:0 auto;background:#ffffff;border-collapse:collapse;">
+                                        <tr>
+                                          <td align=3D"center" style=3D"tex=
+t-align:center;background:#ffffff;padding:3px 10px 20px;color:#000000;">
+                                            <p style=3D"margin:0;padding:0;=
+font-size:50px;line-height:120%;">
+                                              <span style=3D"color:#EC0000;=
+display:block;">
+                                               PAGO/COMPRA CON TARJETA SANT=
+ANDER
+                                              </span>
+                                            </p>
+                                          </td>
+                                        </tr>
+                                </table>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td align=3D"center" style=3D"background:#fff=
+fff;">
+                                <table role=3D"presentation" width=3D"100%"=
+ cellpadding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-w=
+idth:500px;margin:0 auto;background:#ffffff;border-collapse:collapse;">
+                                        <tr>
+                                          <td align=3D"center" style=3D"tex=
+t-align:center;background:#ffffff;padding:3px 10px 20px;color:#000000;">
+                                            <p style=3D"margin:0;padding:0;=
+font-size:20px;line-height:120%;">
+                                              <span style=3D"font-weight:bo=
+ld;color:#EC0000;display:block;"></span>
+                                              <strong>Estimado Cliente</str=
+ong>,=20
+                                              te informamos que se ha reali=
+zado
+                                              una compra en el comercio SUP=
+ER EJEMPLO SUC CENTRO=20
+                                              con tu tarjeta de  d&eacute;b=
+ito=20
+                                              terminaci=C3=B3n **2222, por
+                                              un monto de $345.67 MXN.
+                                            </p>
+                                          </td>
+                                        </tr>
+                                </table>
+                              </td>
+                            </tr>
+                        </table>
+                      </td>
+                    </tr>
+ <tr>
+  <td align=3D"center" style=3D"background:#ffffff;">
+          <!-- CONTENEDOR DE 560px -->
+          <table role=3D"presentation" width=3D"560" cellpadding=3D"0" cell=
+spacing=3D"0" border=3D"0" style=3D"width:560px;margin:0 auto;background:#F=
+BF1EA;border-radius:18px;">
+            <tr>
+              <td style=3D"padding:26px 20px;color:#000000;">
+                <!-- =3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D -->
+                <!-- FORMULARIO BANCARIO (izquierda bold / derecha reg) -->
+                <!-- =3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=
+=3D=3D=3D=3D=3D=3D -->
+                <table role=3D"presentation" width=3D"100%" cellpadding=3D"=
+0" cellspacing=3D"0" border=3D"0">
+                  				<!-- Fila 1 -->
+                  <tr>
+                    <td width=3D"50%" valign=3D"top" align=3D"left" style=
+=3D"padding:4px 12px 4px 0;text-align:left;">
+                      <p style=3D"font-size:16px;line-height:1.3;margin:0;t=
+ext-transform:uppercase;">
+                        Detalle de la operaci=C3=B3n
+                      </p>
+                    </td>
+                    <td width=3D"50%" valign=3D"top" align=3D"right" style=
+=3D"padding:4px 0 4px 12px;text-align:right;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;"=
+>
+                      </p>
+                    </td>
+                  </tr>
+                  <tr><td colspan=3D"2" style=3D"height:14px;font-size:0;li=
+ne-height:0;">&nbsp;</td></tr>
+                  <!-- Fila 1 -->
+                  <tr>
+                    <td width=3D"50%" valign=3D"top" align=3D"left" style=
+=3D"padding:4px 12px 4px 0;text-align:left;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;f=
+ont-weight:700;">
+                        Fecha:
+       </p>
+                    </td>
+                    <td width=3D"50%" valign=3D"top" align=3D"right" style=
+=3D"padding:4px 0 4px 12px;text-align:right;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;"=
+>
+                        08/01/2027
+                      </p>
+                    </td>
+                  </tr>
+                  <tr><td colspan=3D"2" style=3D"height:14px;font-size:0;li=
+ne-height:0;">&nbsp;</td></tr>
+  <!-- Fila 1 -->
+                  <tr>
+                    <td width=3D"50%" valign=3D"top" align=3D"left" style=
+=3D"padding:4px 12px 4px 0;text-align:left;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;f=
+ont-weight:700;">
+                        Hora:
+       </p>
+                    </td>
+                    <td width=3D"50%" valign=3D"top" align=3D"right" style=
+=3D"padding:4px 0 4px 12px;text-align:right;">
+                      <p style=3D"font-size:18px;line-height:1.3;margin:0;"=
+>
+                        09:15:42 hrs.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+  </td>
+</tr>
+                    <tr>
+                      <td align=3D"center" style=3D"background:#ffffff;">
+                        <table role=3D"presentation" width=3D"100%" cellpad=
+ding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;max-width:500=
+px;margin:0 auto;background:#ffffff;border-collapse:collapse;">
+                                        <tr>
+                                          <td align=3D"center" style=3D"tex=
+t-align:center;background:#ffffff;padding:20px 30px 20px;color:#000000;">
+                                            <p style=3D"margin:0;padding:0;=
+font-size:20px;line-height:120%;">
+                                              <span style=3D"font-weight:bo=
+ld;color:#EC0000;display:block;"><!-- TEXT_RED --></span>
+                                              Atentamente: <br>
+                                              <strong>Santander M=C3=A9xico=
+</strong>.
+                                            </p>
+                                          </td>
+                                        </tr>
+                        </table>
+                      </td>
+                    </tr>
+     <tr>
+       <td align=3D"center" style=3D"background:#ffffff;">
+         <!-- CONTENEDOR DE 560px CON NUEVO COLOR -->
+         <table role=3D"presentation" width=3D"560" cellpadding=3D"0" cells=
+pacing=3D"0" border=3D"0" style=3D"width:560px;max-width:560px;margin:0 aut=
+o;background:#f5decf;border-radius:18px;">
+        <tr>
+          <td align=3D"center" style=3D"padding:26px 20px;color:#000000;tex=
+t-align:center;">
+         <p style=3D"font-size:18px;line-height:1.35;margin:0;">
+           Con tu App Santander tienes el control de<br> tu dinero, pagos, =
+transferencias, beneficios y m=C3=A1s.<br><br> Consulta tu saldo, programa =
+pagos y revisa <br>tu estado de cuenta en segundos.
+         </p>
+          </td>
+        </tr>
+         </table>
+       </td>
+     </tr>
+     <tr>
+       <td align=3D"center" style=3D"background:#ffffff;">
+         <!-- CONTENEDOR DE 560px EN BLANCO -->
+         <table role=3D"presentation" width=3D"560" cellpadding=3D"0" cells=
+pacing=3D"0" border=3D"0" style=3D"width:560px;max-width:560px;margin:0 aut=
+o;background:#ffffff;border-radius:18px;">
+        <tr>
+          <td align=3D"center" style=3D"padding:0px 20px 30px 20px;color:#0=
+00000;text-align:center;">
+         <!-- P=C3=81RRAFO -->
+         <p style=3D"font-size:18px;line-height:1.35;margin:0;">
+           <strong>Tu seguridad es lo m=C3=A1s importante.</strong> Si tien=
+es dudas<br> o no reconoces esta operaci=C3=B3n, ll=C3=A1manos a <br><stron=
+g>SuperL=C3=ADnea al 55 5169 4300</strong>.
+         </p>
+          </td>
+        </tr>
+         </table>
+       </td>
+     </tr>
+                    <tr>
+                      <td align=3D"left" style=3D"padding:10px 0px;text-ali=
+gn:justify;">
+                        <p style=3D"margin:0;padding:0;font-size:8px;color:=
+#000000;line-height:159%;">
+                          Este mensaje est=C3=A1 dirigido exclusivamente a =
+las personas que tienen las direcciones de correo electr=C3=B3nico especifi=
+cados en los destinatarios dentro de su encabezado.
+                        </p>
+                      </td>
+                    </tr>
+                    <tr style=3D"background-color:#ffffff;padding:0px 6% 0p=
+x;">
+                      <td align=3D"center" style=3D"max-width:600px;min-wid=
+th:320px;">
+                        <img src=3D"https://example.com/line.png" width=3D"=
+552" alt=3D"" style=3D"display:block;width:100%;max-width:552px;">
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style=3D"padding:5px 0% 20px 0%;">
+                        <table role=3D"presentation" width=3D"100%" cellpad=
+ding=3D"0" cellspacing=3D"0" border=3D"0" style=3D"width:100%;margin:0;bord=
+er-collapse:collapse;">
+                          <tr>
+                            <td width=3D"40" valign=3D"middle" style=3D"pad=
+ding:0 2px 0 0;">
+                              <img src=3D"https://example.com/ico_warning_s=
+antander.png" alt=3D"Alerta" width=3D"25" height=3D"23" style=3D"display:bl=
+ock;border:0;margin:0;">
+                            </td>
+                            <td valign=3D"middle" style=3D"padding:0;color:=
+#000000;text-align:justify;font-size:8px;line-height:130%;">
+                              Recuerda que nuestros operadores telef=C3=B3n=
+icos nunca solicitar=C3=A1n ninguna contrase=C3=B1a, c=C3=B3digo de segurid=
+ad o claves que enviamos a tus medios de notificaci=C3=B3n.
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                </table>
+              </td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <table align=3D"center" bgcolor=3D"#ffffff" border=3D"0" cellpaddin=
+g=3D"0" cellspacing=3D"0" style=3D"width:100%;">
+            <tr>
+              <td align=3D"center" height=3D"50" style=3D"color:#666666;fon=
+t-size:10px;line-height:120%;">
+                Este mensaje fue enviado a CLIENTE@EXAMPLE.COM.=20
+              </td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+</table>
+<!---Fin de la Tabla general de contenidos-->
+</body>
+
+------=_Part_1001_2222222.1700000000000--
+
+------=_Part_1000_1111111.1700000000000--

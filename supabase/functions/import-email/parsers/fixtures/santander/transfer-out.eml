@@ -1,0 +1,195 @@
+From: "Santander" <santander@envio.santander.com.mx>
+To: <cliente@example.com>
+Date: Sat, 9 Jan 2027 18:30:12 -0600
+Subject: =?UTF-8?Q?Confirmaci=C3=B3n_de_transferencia?=
+MIME-Version: 1.0
+Message-ID: <fixture-transfer-out@example.com>
+Content-Type: text/html;
+	charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <style type="text/css">
+      ReadMsgBody{ width: 100%;}
+      .ExternalClass {width: 100%;}
+      body {-webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;margin:0 !important;}
+      p { margin: 1em 0;}
+      table td { border-collapse: collapse;}
+    </style>
+    <style type="text/css">
+      @media only screen and (max-width: 480px) {
+        .container {width: 100% !important;}
+        /* Fecha 01/01/2000 $0.01 MXN terminación 0000 */
+        .mobile-hidden { display:none !important; }
+      }
+    </style>
+    <!--[if mso]>       <style type="text/css">           /* Begin Outlook Font Fix */           body, table, td {               font-family: Arial, Helvetica, sans-serif ;               font-size:16px;               color:#000000;               line-height:1;           }           /* End Outlook Font Fix */       </style>     <![endif]-->
+  </head>
+  <body bgcolor="#ffffff" text="#000000" style="background-color: #ffffff; color: #000000; padding: 0px; -webkit-text-size-adjust:none; font-size: 16px; font-family:arial,helvetica,sans-serif;">
+    <div style="font-size:0; line-height:0;"><img src="https://example.com/open.gif" width="1" height="1" alt=""></div>
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" align="center">
+      <tr>
+        <td align="center" valign="top">
+          <table width="600" border="0" cellpadding="0" cellspacing="0" class="container" align="center">
+            <tr>
+              <td>
+                <!-- added padding here -->
+                <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                  <!-- end of comment -->
+                  <tr>
+                    <td>
+                      <table width="100%" cellpadding="0" cellspacing="0">
+                              <tr> <!-- top slot -->
+                                <td align="center" class="header" valign="top">
+                                  <table align="left" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                    <tbody>
+                                      <tr>
+                                        <td align="left" valign="top">
+                                          <table cellspacing="0" cellpadding="0" style="width:100%">
+                                              <tbody>
+                                              <tr>
+                                                <td class="responsive-td" valign="top" style="width: 100%;">
+                                                  <!----><table cellpadding="0" cellspacing="0" width="100%" role="presentation" style="background-color: transparent; min-width: 100%; " class="stylingblock-content-wrapper"><tr><td class="stylingblock-content-wrapper camarker-inner">
+<meta content="text/html; charset=utf-8" http-equiv="Content-Type">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Santander Branch Information</title>
+<!--Tabla general de contenidos-->
+<table bgcolor="#ffffff" border="0" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;min-width:320px;margin:0 auto;padding:0;" width="100%">
+    <tr>
+      <td>
+        <table align="center" bgcolor="#ffffff" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr>
+              <td height="15" style="font-size:0;line-height:0;">&nbsp;</td>
+            </tr>
+            <tr>
+              <td align="center" style="color:#666666;font-size:10px;line-height:120%;">
+                Si no puedes ver este mensaje correctamente haz clic&nbsp;
+                <a href="https://example.com/view" style="color:#666666;" target="_blank">aquí</a>
+              </td>
+            </tr>
+            <tr>
+              <td height="15" style="font-size:0;line-height:0;">&nbsp;</td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td><!--Tabla general interior-->
+        <table width="100%" bgcolor="#ffffff" border="0" cellpadding="0" cellspacing="0" style="width:100%;min-width:320px;max-width:600px;margin:0 auto;">
+            <tr>
+              <td align="center" style="padding:29px;">
+                <img src="https://example.com/logo_santander.png" alt="Santander" style="display:block;width:100%;max-width:240px;">
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:17px;" colspan="2">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="left" style="vertical-align:middle;padding:0;"></td>
+                    <td align="right" style="vertical-align:middle;padding:0;font-size:15px;">09/01/2027</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="text-align:center;padding:3px 10px 20px;">
+                                            <p style="margin:0;padding:0;font-size:28px;line-height:120%;">
+                                              <span style="color:#EC0000;display:block;">Confirmación de transferencia 
+ </span>
+                                            </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="text-align:center;padding:3px 10px 20px;">
+                                            <p style="margin:0;padding:0;font-size:20px;line-height:120%;">
+                                              <span style="font-weight:bold;color:#EC0000;display:block;"></span>
+                                              <strong><!--Nombre-->Estimado cliente</strong>, realizaste una <strong>transferencia</strong> de tu cuenta terminación <strong>3333</strong> a la cuenta terminación <strong>5555</strong> en <strong>BANCO EJEMPLO</strong>.
+                                            </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="left" style="padding:26px 20px;background:#FBF1EA;">
+                                    <p style="font-size:16px;margin:0;text-transform:uppercase;">
+                                      Detalles de la operación
+                                    </p>
+                                    <p style="margin:0;">&nbsp;</p>
+                                    <p style="font-size:18px;line-height:1.5;margin:0;">
+                                        <strong>Importe:</strong> $1,820.00 MXP<br>
+          <strong>Fecha:</strong> 09/01/2027  <br>
+          <strong>Hora:</strong> 18:30 hrs<br>
+          <strong>Referencia:</strong> 1234567<br>
+                                    </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="text-align:center;padding:20px 30px;">
+                                    <p style="font-size:18px;margin:0;">
+                                      <span style="font-weight:bold;color:#EC0000;display:block;"></span>
+                                     <strong>¿No reconoces esta operación?</strong> Comunícate de inmediato a SuperLínea <strong><br>55 5169 4300</strong>.
+                                    </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="left" style="padding:10px 0px;text-align:justify;">
+                                    <p style="margin:0;padding:0;font-size:8px;line-height:159%;">
+                                      Para mayor información sobre los requisitos, comisiones y condiciones de contratación de los productos y servicios de Santander, así como nuestro Aviso de Privacidad, consultar www.santander.com.mx
+                                    </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center">
+                        <img src="https://example.com/line.png" width="552" alt="" style="display:block;width:100%;max-width:552px;">
+              </td>
+            </tr>
+            <tr>
+              <td valign="middle" style="padding:0;text-align:justify;font-size:8px;line-height:130%;">
+                                          <img src="https://example.com/ico_warning_santander.png" alt="Alerta" width="25" height="23" style="display:block;border:0;">
+                                          Recuerda que nuestros operadores telefónicos nunca solicitarán ninguna contraseña,
+                                          código de seguridad o claves que enviemos a tus medios de notificación o mediante una liga
+                                          que lleve a nuestra página de Internet.
+              </td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <table align="center" bgcolor="#ffffff" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr>
+              <td align="center" height="50" style="color:#666666;font-size:10px;line-height:120%;">
+                Este mensaje fue enviado a |cliente@example.com|. Si no eres el usuario<br>
+                o si deseas ser borrado de nuestro listado de envíos sólo haz clic&nbsp;
+                <a href="https://example.com/unsubscribe" style="color:#666666;" target="_blank">aquí</a>.
+              </td>
+            </tr>
+        </table>
+      </td>
+    </tr>
+</table>
+</td></tr></table><!---->
+                                                </td>
+                                              </tr>
+                                              </tbody>
+                                          </table>
+                                        </td>
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                </td>
+                              </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

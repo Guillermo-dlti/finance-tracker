@@ -1,0 +1,56 @@
+From: Avisos Santander <notificaciones@notificaciones.santander.com.mx>
+To: cliente@example.com
+Message-ID: <fixture-card-payment@example.com>
+Subject: =?ISO-8859-1?Q?Pago_de_tarjeta_de_cr=E9dito_propias.?=
+MIME-Version: 1.0
+Content-Type: multipart/mixed; 
+	boundary="----=_Part_2000_3333333.1700000000000"
+Date: Sun, 10 Jan 2027 11:12:30 -0600 (CST)
+
+------=_Part_2000_3333333.1700000000000
+Content-Type: multipart/related; 
+	boundary="----=_Part_2001_4444444.1700000000000"
+
+------=_Part_2001_4444444.1700000000000
+MIME-Version: 1.0
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.=
+w3.org/TR/html4/loose.dtd">
+  	<html>
+  		<head>
+  		<title>Pago de tarjeta de cr=E9dito propias.</title>
+  		<meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3DISO-8=
+859-1">
+  		<meta name=3D"Author" content=3D"Santander Mexico">
+  		</head>
+		<body><img src=3D"cid:logo0001"><br><br><p>Apreciable <b>NOMBRE DE PRUEBA=
+</b></p><html>
+			<p>Le informamos que recibimos su solicitud para pagar su tarjeta de cr=
+=E9dito con terminaci=F3n <B>1111</B>&#44; el <B>10 de Enero del 2027</B> a=
+ las <B>11:12</B>&#44; con la referencia <B>7654321</B>.</p>
+			<p>Si no reconoce la operaci=F3n comun=EDquese al 51694300 =F3 0155 5169=
+4300.<br></p>
+			</html><p>Atentamente:</p>
+		<p>Banco Santander M&eacute;xico S.A.</p><hr><br><br><br><br><div><p styl=
+e=3D"margin:0;"><span  style=3D"font-size:10px;"><br></span></p><p style=3D=
+"font-size:8px;"><span lang=3D"ES">----------------------------------------=
+- ******************AVISO DE CONFIDENCIALIDAD********************** Este me=
+nsaje esta dirigido exclusivamente a las personas que tienen las direccione=
+s de correo electronico especificadas en los destinatarios dentro de su enc=
+abezado. Si por error usted ha recibido este mensaje, por ningun motivo deb=
+e revelar su contenido, copiarlo, distribuirlo o utilizarlo. Los acentos en=
+ la leyenda de confidencialidad se han suprimido para una mejor lectura</sp=
+an></p><div><span lang=3D"ES"><br></span></body>
+	</html>
+
+------=_Part_2001_4444444.1700000000000
+Content-Type: image/gif; name=santander-nuevologo.gif
+Content-Transfer-Encoding: base64
+Content-ID: <logo0001>
+
+R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==
+------=_Part_2001_4444444.1700000000000--
+
+------=_Part_2000_3333333.1700000000000--

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { toPlainText } from '../htmlToText'
 import { amountToCents, findDate, parseSantander, type ParsedEmail } from './santander'
+import { readEml } from './readEml'
 
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'santander')
 
@@ -115,6 +116,74 @@ describe('parseSantander', () => {
       expect(parseSantander(subject, body)).toBeNull()
     })
   })
+
+  // .eml files with the same MIME and HTML structure as real Santander emails
+  // (verified December 2026), with fictitious data. They go through the same
+  // path as production: getPlainBody() → toPlainText() → parseSantander().
+  const emlCases: { file: string; from: string; subject: string; result: ParsedEmail }[] = [
+    {
+      file: 'credit-purchase.eml',
+      from: 'Santander <notificacion@operaciones.santander.com.mx>',
+      subject: 'Pago/Compra con Tarjeta Santander',
+      result: {
+        kind: 'credit_purchase',
+        lastFour: '1111',
+        amountCents: 123456,
+        date: '2027-01-07',
+        merchant: 'PAGOS TIENDA FICTICIA',
+      },
+    },
+    {
+      file: 'debit-purchase.eml',
+      from: 'Santander <notificacion@operaciones.santander.com.mx>',
+      subject: 'Pago/Compra con Tarjeta Santander',
+      result: {
+        kind: 'debit_purchase',
+        lastFour: '2222',
+        amountCents: 34567,
+        date: '2027-01-08',
+        merchant: 'SUPER EJEMPLO SUC CENTRO',
+      },
+    },
+    {
+      file: 'transfer-out.eml',
+      from: '"Santander" <santander@envio.santander.com.mx>',
+      subject: 'Confirmación de transferencia',
+      result: {
+        kind: 'transfer_out',
+        fromLastFour: '3333',
+        toLastFour: '5555',
+        toBank: 'BANCO EJEMPLO',
+        amountCents: 182000,
+        date: '2027-01-09',
+      },
+    },
+    {
+      file: 'card-payment.eml',
+      from: 'Avisos Santander <notificaciones@notificaciones.santander.com.mx>',
+      subject: 'Pago de tarjeta de crédito propias.',
+      result: { kind: 'card_payment', cardLastFour: '1111', date: '2027-01-10' },
+    },
+  ]
+
+  for (const { file, from, subject, result } of emlCases) {
+    describe(`${file} (real email structure)`, () => {
+      const eml = readEml(readFileSync(join(FIXTURES, file), 'latin1'))
+
+      it('has the real sender and subject', () => {
+        expect(eml.from).toBe(from)
+        expect(eml.subject).toBe(subject)
+      })
+
+      it('gets HTML from getPlainBody(), even in the text/plain part', () => {
+        expect(toPlainText(eml.plainBody)).not.toBe(eml.plainBody)
+      })
+
+      it('reads it after converting the HTML', () => {
+        expect(parseSantander(eml.subject, toPlainText(eml.plainBody))).toEqual(result)
+      })
+    })
+  }
 
   it('reads text without accents and in other cases', () => {
     const { subject, body } = loadFixture('spei-in.txt')

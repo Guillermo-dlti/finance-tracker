@@ -121,7 +121,7 @@ Reglas para que no se complique después:
 
 ### Correos de Santander
 
-Las cuentas iniciales son la tarjeta de crédito y la cuenta de débito. La de débito aparece con dos terminaciones distintas: la de la tarjeta física en compras y la del número de cuenta en SPEI y transferencias. El lector asigna cada movimiento a su cuenta por esas terminaciones, que se capturan en la app al dar de alta cada cuenta y nunca se escriben en el repo, porque el repo es público. Por la misma razón, los correos de prueba del lector usan datos inventados. Los avisos llegan de `notificaciones@notificaciones.santander.com.mx`, así que el filtro de Gmail usa el dominio `santander.com.mx` por si algún tipo llega de otra dirección.
+Las cuentas iniciales son la tarjeta de crédito y la cuenta de débito. La de débito aparece con dos terminaciones distintas: la de la tarjeta física en compras y la del número de cuenta en SPEI y transferencias. El lector asigna cada movimiento a su cuenta por esas terminaciones, que se capturan en la app al dar de alta cada cuenta y nunca se escriben en el repo, porque el repo es público. Por la misma razón, los correos de prueba del lector usan datos inventados. Los avisos llegan de varias direcciones bajo `santander.com.mx` (`notificacion@operaciones…`, `santander@envio…` y `notificaciones@notificaciones…`; detalle en `docs/santander-emails.md`), así que el filtro de Gmail usa ese dominio.
 
 | Tipo de correo | Cómo se reconoce | Datos que trae | Se guarda como |
 | --- | --- | --- | --- |

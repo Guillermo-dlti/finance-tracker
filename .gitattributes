@@ -1,0 +1,2 @@
+# .eml fixtures keep their exact bytes (CRLF, 8bit, ISO-8859-1).
+*.eml -text
