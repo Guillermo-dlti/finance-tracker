@@ -255,6 +255,13 @@ export type Database = {
             referencedColumns: ["id", "user_id"]
           },
           {
+            foreignKeyName: "transactions_possible_duplicate_fk"
+            columns: ["possible_duplicate_of", "user_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
             foreignKeyName: "transactions_to_account_fk"
             columns: ["to_account_id", "user_id"]
             isOneToOne: false
