@@ -75,7 +75,7 @@ La PWA y el Apps Script nunca hablan entre sí: los dos escriben en la misma bas
 
 ## Modelo de datos
 
-Cuatro tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
+Cinco tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
 
 | Tabla | Campos principales | Notas |
 | --- | --- | --- |
@@ -83,6 +83,7 @@ Cuatro tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) pa
 | `categories` | id, nombre, tipo (gasto / ingreso), ícono, color | Se crean categorías por defecto al registrarse; editables |
 | `transactions` | id, tipo (gasto / ingreso / transferencia), monto, fecha, cuenta, cuenta destino, categoría, descripción, nota, estado, origen, id del correo | Ver reglas abajo |
 | `budgets` | id, categoría, mes, límite | Un límite por categoría y mes |
+| `email_imports` | id, id del correo, asunto, estado (importado / no reconocido / sin cuenta), motivo, texto, movimiento, resuelto | Registro de cada correo que recibe `import-email`. El texto solo se guarda si falló, para corregir el lector |
 
 Reglas de `transactions`:
 
@@ -91,6 +92,9 @@ Reglas de `transactions`:
 - **Estado:** confirmada, por revisar o descartada (en la base de datos: `confirmed`, `pending_review`, `discarded`). Solo las confirmadas cuentan en saldos, presupuesto y gráficas.
 - **Origen:** `manual` o `gmail`.
 - **Id del correo:** el ID del mensaje de Gmail, único. Evita duplicados si el script procesa un correo dos veces.
+- **Comercio** (`merchant`): el comercio o la contraparte como lo escribió el banco; sirve para sugerir la categoría.
+- **Posible duplicado** (`possible_duplicate_of`): el movimiento manual con la misma cuenta, monto y fecha que uno importado.
+- El monto puede quedar vacío solo mientras está por revisar (pago de TDC, cuyo correo no trae monto).
 
 ## Flujo de importación desde Gmail
 
@@ -98,12 +102,12 @@ El Apps Script solo mueve correos; toda la interpretación vive en una función 
 
 1. Santander envía el correo de la compra a Gmail.
 2. Un filtro de Gmail le pone la etiqueta `santander` según el remitente.
-3. Cada 10 minutos, el Apps Script busca correos con `label:santander` que no tengan la etiqueta `procesado`.
+3. Cada 10 minutos, el Apps Script busca correos con `label:santander` de los últimos 3 días (nunca antes de la fecha de inicio configurada). Gmail agrupa en un hilo los correos con el mismo asunto y las etiquetas son por hilo, así que decide mensaje por mensaje con la lista de IDs ya enviados, no por etiqueta.
 4. Por cada correo, el script envía a la función `import-email` de Supabase el ID del mensaje, la fecha, el asunto y el cuerpo en texto. Se autentica con un token secreto guardado en las propiedades del script, nunca en el código.
 5. La función valida el token y pasa el correo por el lector de Santander, que extrae monto, comercio, fecha, últimos 4 dígitos y si es cargo o abono.
 6. Con los últimos 4 dígitos encuentra la cuenta y guarda el movimiento como `por_revisar`, con origen `gmail`. Si el ID del correo ya existe, no hace nada.
 7. Sugiere la categoría: la última usada para ese mismo comercio, si existe.
-8. Si todo salió bien, el script le pone la etiqueta `procesado` al correo. Si el lector no reconoció el formato, le pone `santander-error`, para verlo en Gmail y capturarlo a mano.
+8. Si todo salió bien, el script le pone la etiqueta `procesado` al hilo. Si el lector no reconoció el formato, le pone `santander-error` (gana sobre `procesado`), para verlo en Gmail; el texto recibido se ve en la app para corregir el lector. Las etiquetas son solo referencia visual.
 9. En la app, la bandeja "Por revisar" muestra lo importado para confirmar, corregir o descartar.
 
 Reglas para que no se complique después:
@@ -113,6 +117,7 @@ Reglas para que no se complique después:
 - **Sin duplicados:** el ID del correo es único en la base de datos.
 - **Los errores se ven:** un correo no reconocido queda marcado en Gmail, no se pierde.
 - **El código del Apps Script también vive en el repo** (`apps-script/`), aunque se pegue a mano en Google.
+- **Instalación paso a paso:** `docs/importacion-gmail.md`.
 
 ### Correos de Santander
 
@@ -149,7 +154,7 @@ Ajustes (cuentas, categorías, cerrar sesión) se abre desde Inicio. El registro
 
 ## Fases de desarrollo
 
-Son cinco fases en orden. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
+Son cinco fases en orden. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
 
 1. **Fase 0: Base.** Repo en GitHub, proyecto Vite + React + TypeScript, Supabase conectado, login con correo, despliegue en Vercel y manifest PWA.
    - Listo cuando: la app abre desde el ícono en la pantalla de inicio del iPhone, en pantalla completa, y se puede iniciar sesión.
