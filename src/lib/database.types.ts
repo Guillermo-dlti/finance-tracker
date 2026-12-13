@@ -79,6 +79,122 @@ export type Database = {
         }
         Relationships: []
       }
+      budget_category_limits: {
+        Row: {
+          category_id: string
+          created_at: string
+          id: string
+          limit_cents: number
+          month: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id: string
+          created_at?: string
+          id?: string
+          limit_cents: number
+          month: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          id?: string
+          limit_cents?: number
+          month?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_category_limits_category_fk"
+            columns: ["category_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "budget_category_limits_month_fk"
+            columns: ["user_id", "month"]
+            isOneToOne: false
+            referencedRelation: "budget_months"
+            referencedColumns: ["user_id", "month"]
+          },
+        ]
+      }
+      budget_income_sources: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          id: string
+          month: string
+          name: string
+          sort_order: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          id?: string
+          month: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          id?: string
+          month?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_income_sources_month_fk"
+            columns: ["user_id", "month"]
+            isOneToOne: false
+            referencedRelation: "budget_months"
+            referencedColumns: ["user_id", "month"]
+          },
+        ]
+      }
+      budget_months: {
+        Row: {
+          created_at: string
+          id: string
+          month: string
+          savings_pct: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          month: string
+          savings_pct?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          month?: string
+          savings_pct?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           archived: boolean
@@ -288,10 +404,54 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      monthly_totals: {
+        Row: {
+          account_id: string | null
+          category_id: string | null
+          month: string | null
+          total_cents: number | null
+          type: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "transactions_account_fk"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "account_balances"
+            referencedColumns: ["account_id", "user_id"]
+          },
+          {
+            foreignKeyName: "transactions_account_fk"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "transactions_category_fk"
+            columns: ["category_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
     }
     Functions: {
       create_default_categories: {
         Args: { p_user_id: string }
+        Returns: undefined
+      }
+      ensure_budget_month: { Args: { p_month: string }; Returns: boolean }
+      save_budget_month: {
+        Args: {
+          p_limits: Json
+          p_month: string
+          p_savings_pct: number
+          p_sources: Json
+        }
         Returns: undefined
       }
     }
