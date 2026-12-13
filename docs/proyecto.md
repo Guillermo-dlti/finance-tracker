@@ -41,6 +41,13 @@ Hay tres tipos de movimiento:
 
 Cada movimiento tiene monto, fecha, cuenta, categoría (solo gastos e ingresos), descripción o comercio y nota opcional. La captura manual debe tomar menos de 10 segundos: monto, categoría y guardar, con la fecha de hoy y la última cuenta usada como valores por defecto.
 
+Los ingresos tienen además:
+
+- **"Cuenta para"**: el mes de presupuesto al que pertenecen. Se propone solo (ver Reglas de cálculo) y se corrige con un selector de dos meses, tanto al registrar como en "Por revisar".
+- **"Cubre gasto de"** (solo reembolsos, opcional): la categoría de gasto que el reembolso cubre, por ejemplo Gasolina.
+
+Una categoría de ingreso puede marcarse **"Es reembolso"**. La categoría por defecto "Reembolso" viene marcada.
+
 **3. Presupuesto mensual**
 
 Un solo presupuesto total por mes, no uno por categoría.
@@ -54,9 +61,9 @@ Un solo presupuesto total por mes, no uno por categoría.
 
 La pantalla Presupuesto muestra, para el mes en curso:
 
-- Gastado contra presupuesto, con barra, cuánto queda y cuánto queda por día en lo que resta del mes (contando hoy).
+- Gastado contra presupuesto, con barra, cuánto queda y cuánto queda por día en lo que resta del mes (contando hoy). Lo gastado ya tiene restados los reembolsos.
 - Ingresos reales contra planeados.
-- Ahorro real (ingresos reales − gastos) contra la meta.
+- Ahorro real (ingresos reales − gastos netos) contra la meta.
 - Vista acumulada del año: ahorro real contra meta por mes y el total. Los meses sin configuración muestran la meta como "—" y no entran en el total.
 
 **4. Gráficas y resúmenes**
@@ -67,12 +74,22 @@ La pantalla Presupuesto muestra, para el mes en curso:
 - Filtro de mes y de cuenta.
 - Gráficas dibujadas con SVG propio, sin librería: son dos gráficas sencillas, así no crece el peso de la PWA y se adaptan al toque y a los estilos de la app.
 
-**Reglas de cálculo** (presupuesto, gráficas y resúmenes):
+**Reglas de cálculo** (presupuesto, ahorro, gráficas y resúmenes):
 
 - Solo cuentan los movimientos confirmados.
 - Las transferencias no cuentan como gasto ni como ingreso, así que el pago de la TDC no se cuenta.
-- Los gastos con TDC cuentan el día de la compra, no el día del pago.
-- Un ingreso en la TDC (un reembolso) cuenta como ingreso.
+- Cada movimiento cuenta en su **mes de presupuesto**:
+
+| Movimiento | Mes por defecto | Opciones de "Cuenta para" |
+| --- | --- | --- |
+| Gasto (también con TDC) | El de su fecha, que es el día de la compra | Sin selector |
+| Ingreso | El de su fecha; si llega en los últimos 5 días del mes, el mes siguiente (el sueldo llega el último día hábil y es para el mes siguiente) | Su mes / mes siguiente |
+| Reembolso | El de su fecha | Mes anterior / su mes (para alinearlo con el gasto que cubre) |
+
+- **Reembolsos** (ingresos en una categoría "Es reembolso"): no cuentan como ingreso. Se restan de lo gastado del mes y, si indican qué categoría cubren, también de esa categoría en las gráficas y en su límite.
+- El mes de presupuesto solo afecta presupuesto, ahorro, gráficas y el resumen de Inicio. La lista de movimientos y los saldos van por fecha.
+
+Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito como reembolso que cubre Gasolina; a fin de mes pago la TDC desde débito con una transferencia. El gasto y el reembolso se anulan, así que la gasolina no mueve el presupuesto ni el ahorro, y la transferencia no cuenta. Los saldos cuadran: la TDC queda en $0 y el débito sin cambio neto.
 
 **5. Importación desde Gmail**
 
@@ -99,8 +116,8 @@ Siete tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) par
 | Tabla | Campos principales | Notas |
 | --- | --- | --- |
 | `accounts` | id, nombre, tipo (efectivo / débito / crédito), saldo inicial, terminaciones (lista de últimos 4 dígitos), archivada | Una cuenta puede tener varias terminaciones: la de débito usa la del número de cuenta en SPEI y transferencias, y la de la tarjeta física en compras |
-| `categories` | id, nombre, tipo (gasto / ingreso), ícono, color | Se crean categorías por defecto al registrarse; editables |
-| `transactions` | id, tipo (gasto / ingreso / transferencia), monto, fecha, cuenta, cuenta destino, categoría, descripción, nota, estado, origen, id del correo | Ver reglas abajo |
+| `categories` | id, nombre, tipo (gasto / ingreso), ícono, color, es reembolso | Se crean categorías por defecto al registrarse; editables. "Es reembolso" solo en categorías de ingreso |
+| `transactions` | id, tipo (gasto / ingreso / transferencia), monto, fecha, cuenta, cuenta destino, categoría, descripción, nota, estado, origen, id del correo, mes de presupuesto, categoría cubierta, concepto | Ver reglas abajo |
 | `budget_months` | id, mes (día 1), porcentaje de ahorro | Una fila por mes configurado |
 | `budget_income_sources` | id, mes, nombre, monto | Fuentes de ingreso planeado de ese mes |
 | `budget_category_limits` | id, mes, categoría (de gasto), límite | Límites opcionales de ese mes |
@@ -109,7 +126,8 @@ Siete tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) par
 Además:
 
 - La función `ensure_budget_month(mes)` copia al mes pedido la configuración del último mes anterior que tenga una. Si el mes ya tiene configuración, no hace nada. La app solo la llama para el mes en curso.
-- La vista `monthly_totals` suma los ingresos y gastos confirmados por mes, cuenta y categoría. El presupuesto y las gráficas leen de ella.
+- La función `effective_budget_month` calcula el mes de presupuesto de un movimiento según las reglas de cálculo.
+- La vista `monthly_totals` suma los movimientos confirmados por mes de presupuesto, cuenta y categoría, separados en gastos, ingresos y reembolsos (estos con la categoría que cubren). El presupuesto, las gráficas y el resumen de Inicio leen de ella.
 
 Reglas de `transactions`:
 
@@ -121,6 +139,9 @@ Reglas de `transactions`:
 - **Comercio** (`merchant`): el comercio o la contraparte como lo escribió el banco; sirve para sugerir la categoría.
 - **Posible duplicado** (`possible_duplicate_of`): el movimiento manual con la misma cuenta, monto y fecha que uno importado.
 - El monto puede quedar vacío solo mientras está por revisar (pago de TDC, cuyo correo no trae monto).
+- **Mes de presupuesto** (`budget_month`): solo en ingresos y opcional. Vacío significa automático (se recalcula si cambia la fecha). Si tiene valor, es como mucho un mes antes o después del mes de la fecha.
+- **Categoría cubierta** (`covers_category_id`): solo en reembolsos y opcional; debe ser una categoría de gasto.
+- **Concepto** (`concept`): el concepto de pago de un SPEI, como lo escribió el banco; sirve para sugerir la categoría.
 
 ## Flujo de importación desde Gmail
 
@@ -132,7 +153,7 @@ El Apps Script solo mueve correos; toda la interpretación vive en una función 
 4. Por cada correo, el script envía a la función `import-email` de Supabase el ID del mensaje, la fecha, el asunto y el cuerpo en texto. Se autentica con un token secreto guardado en las propiedades del script, nunca en el código.
 5. La función valida el token y pasa el correo por el lector de Santander, que extrae monto, comercio, fecha, últimos 4 dígitos y si es cargo o abono.
 6. Con los últimos 4 dígitos encuentra la cuenta y guarda el movimiento como `por_revisar`, con origen `gmail`. Si el ID del correo ya existe, no hace nada.
-7. Sugiere la categoría: la última usada para ese mismo comercio, si existe.
+7. Sugiere la categoría (y, en reembolsos, la categoría que cubren): la del último movimiento confirmado con el mismo comercio y el mismo concepto de pago; si no hay, con el mismo comercio. En SPEI el comercio es el remitente, así que el concepto distingue depósitos distintos que vienen de la misma cuenta. El mes de presupuesto queda automático.
 8. Si todo salió bien, el script le pone la etiqueta `procesado` al hilo. Si el lector no reconoció el formato, le pone `santander-error` (gana sobre `procesado`), para verlo en Gmail; el texto recibido se ve en la app para corregir el lector. Las etiquetas son solo referencia visual.
 9. En la app, la bandeja "Por revisar" muestra lo importado para confirmar, corregir o descartar.
 
