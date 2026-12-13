@@ -1,0 +1,13 @@
+Subject: Notificación de compra de prueba
+
+Estimado Cliente:
+
+Te informamos que se ha realizado una compra en el comercio CAFETERIA EJEMPLO SA con tu tarjeta de TDC terminación **1111, por un monto de $1,234.50 MXN.
+
+El 03/01/2027 a las 14:05:09 hrs.
+
+Puedes consultar tus movimientos o levantar una aclaración desde App Santander.
+Disponible en: AppStore ó Google Play
+
+Atentamente:
+Santander México

@@ -1,0 +1,12 @@
+Subject: Pago con tarjeta de prueba
+
+PAGO/COMPRA CON TARJETA SANTANDER
+
+Estimado Cliente, te informamos que se ha realizado una compra en el comercio TIENDA DE PRUEBA MX con tu tarjeta de débito terminación **2222, por un monto de $85.00 MXN.
+
+DETALLE DE LA OPERACIÓN
+Fecha: 04/01/2027
+Hora: 09:15:42 hrs.
+
+Atentamente:
+Santander México.

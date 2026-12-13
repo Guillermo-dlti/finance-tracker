@@ -1,0 +1,15 @@
+Subject: Abono SPEI de prueba
+
+ABONO VÍA SPEI
+
+estimado cliente, recibiste vía SPEI un abono por $500.00 MXN a tu cuenta terminación 3333.
+
+DETALLE DE LA OPERACIÓN
+Fecha: 02/01/2027
+Hora: 10:20 hrs
+Banco emisor: BANCO EJEMPLO
+Cuenta origen: 4444
+Clave de rastreo: 000000000000000000
+Concepto de pago: Pago de prueba
+
+El depósito ya se encuentra disponible en tu cuenta.

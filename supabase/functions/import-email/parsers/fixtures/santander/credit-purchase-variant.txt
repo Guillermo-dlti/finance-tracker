@@ -1,0 +1,13 @@
+Subject: Notificacion de compra de prueba
+
+Estimado Cliente:
+
+Te informamos que se ha realizado una compra en el comercio
+  FARMACIA FICTICIA 123
+con tu tarjeta de TDC terminacion **1111,
+por un monto de $12,345.06 MXP.
+
+El 28/02/2027 a las 23:59:01 hrs.
+
+Atentamente:
+Santander Mexico
