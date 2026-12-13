@@ -61,6 +61,11 @@ function likeExact(text: string): string {
   return text.replace(/[\\%_]/g, (c) => `\\${c}`)
 }
 
+interface Suggestion {
+  categoryId: string | null
+  coversCategoryId: string | null
+}
+
 class Importer {
   constructor(
     private db: SupabaseClient,
@@ -93,8 +98,8 @@ class Importer {
     }
 
     const draft = result.draft
-    const [categoryId, duplicateOf] = await Promise.all([
-      this.suggestCategory(draft),
+    const [suggestion, duplicateOf] = await Promise.all([
+      this.suggest(draft),
       this.findPossibleDuplicate(draft),
     ])
 
@@ -103,7 +108,8 @@ class Importer {
       .insert({
         user_id: this.userId,
         ...draft,
-        category_id: categoryId,
+        category_id: suggestion.categoryId,
+        covers_category_id: suggestion.coversCategoryId,
         possible_duplicate_of: duplicateOf,
         status: 'pending_review',
         source: 'gmail',
@@ -160,16 +166,21 @@ class Importer {
   }
 
   /**
-   * Category of the last confirmed transaction of the same merchant. Falls
-   * back to a manual transaction whose description is the merchant name.
+   * Category (and, for refunds, the covered expense category) of the last
+   * confirmed transaction from the same merchant and payment concept; then
+   * from the same merchant; then a manual transaction whose description is
+   * the merchant name. For SPEI the merchant is the sender, so the concept
+   * tells apart different deposits from the same account. The budget month
+   * is left automatic.
    */
-  private async suggestCategory(draft: TransactionDraft): Promise<string | null> {
-    if (draft.type === 'transfer' || !draft.merchant) return null
+  private async suggest(draft: TransactionDraft): Promise<Suggestion> {
+    const none: Suggestion = { categoryId: null, coversCategoryId: null }
+    if (draft.type === 'transfer' || !draft.merchant) return none
 
     const base = () =>
       this.db
         .from('transactions')
-        .select('category_id')
+        .select('category_id, covers_category_id')
         .eq('user_id', this.userId)
         .eq('status', 'confirmed')
         .eq('type', draft.type)
@@ -178,15 +189,45 @@ class Importer {
         .order('created_at', { ascending: false })
         .limit(1)
 
-    const byMerchant = await base().ilike('merchant', likeExact(draft.merchant))
-    if (byMerchant.error) throw byMerchant.error
-    if (byMerchant.data[0]) return byMerchant.data[0].category_id
+    const attempts = [
+      draft.concept
+        ? () =>
+            base()
+              .ilike('merchant', likeExact(draft.merchant!))
+              .ilike('concept', likeExact(draft.concept!))
+        : null,
+      () => base().ilike('merchant', likeExact(draft.merchant!)),
+      () => base().eq('source', 'manual').ilike('description', likeExact(draft.description)),
+    ]
 
-    const byDescription = await base()
-      .eq('source', 'manual')
-      .ilike('description', likeExact(draft.description))
-    if (byDescription.error) throw byDescription.error
-    return byDescription.data[0]?.category_id ?? null
+    for (const attempt of attempts) {
+      if (!attempt) continue
+      const { data, error } = await attempt()
+      if (error) throw error
+      const row = data[0]
+      if (row) {
+        return {
+          categoryId: row.category_id,
+          coversCategoryId: await this.stillCovers(row.category_id, row.covers_category_id),
+        }
+      }
+    }
+    return none
+  }
+
+  /** Keeps a covered category only while the suggested category is still a refund. */
+  private async stillCovers(
+    categoryId: string | null,
+    coversCategoryId: string | null,
+  ): Promise<string | null> {
+    if (!categoryId || !coversCategoryId) return null
+    const { data, error } = await this.db
+      .from('categories')
+      .select('is_refund')
+      .eq('id', categoryId)
+      .maybeSingle()
+    if (error) throw error
+    return data?.is_refund ? coversCategoryId : null
   }
 
   /** A manual transaction with the same account, amount and date. */

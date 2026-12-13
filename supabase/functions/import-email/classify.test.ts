@@ -33,6 +33,7 @@ describe('classify', () => {
         to_account_id: null,
         description: 'CAFETERIA EJEMPLO SA',
         merchant: 'CAFETERIA EJEMPLO SA',
+        concept: null,
       },
     })
   })
@@ -69,7 +70,23 @@ describe('classify', () => {
         to_account_id: null,
         description: 'BANCO EJEMPLO · Pago de prueba',
         merchant: 'SPEI BANCO EJEMPLO 4444',
+        concept: 'Pago de prueba',
       },
+    })
+  })
+
+  it('keeps the concept normalized, to tell apart deposits from the same sender', () => {
+    const parsed: ParsedEmail = {
+      kind: 'spei_in',
+      lastFour: '3333',
+      amountCents: 100,
+      date,
+      bank: 'BANCO EJEMPLO',
+      concept: '  Renta   depto ',
+      senderLastFour: '4444',
+    }
+    expect(classify(parsed, accounts)).toMatchObject({
+      draft: { merchant: 'SPEI BANCO EJEMPLO 4444', concept: 'Renta depto' },
     })
   })
 
@@ -84,7 +101,7 @@ describe('classify', () => {
       senderLastFour: null,
     }
     expect(classify(parsed, accounts)).toMatchObject({
-      draft: { description: 'Abono SPEI', merchant: 'SPEI' },
+      draft: { description: 'Abono SPEI', merchant: 'SPEI', concept: null },
     })
   })
 
@@ -106,6 +123,7 @@ describe('classify', () => {
         to_account_id: null,
         description: 'Transferencia a BANCO EJEMPLO ·5555',
         merchant: 'TRANSFERENCIA BANCO EJEMPLO 5555',
+        concept: null,
       },
     })
   })
@@ -147,6 +165,7 @@ describe('classify', () => {
         to_account_id: 'tdc',
         description: 'Pago de tarjeta',
         merchant: null,
+        concept: null,
       },
     })
   })

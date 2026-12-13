@@ -19,6 +19,8 @@ export interface TransactionDraft {
   to_account_id: string | null
   description: string
   merchant: string | null
+  /** SPEI payment concept, to tell apart deposits from the same sender. */
+  concept: string | null
 }
 
 export type ClassifyResult = { draft: TransactionDraft } | { error: 'no_account'; detail: string }
@@ -58,6 +60,7 @@ export function classify(parsed: ParsedEmail, accounts: AccountRef[]): ClassifyR
           to_account_id: null,
           description: normalizeText(parsed.merchant),
           merchant: merchantOf(parsed.merchant),
+          concept: null,
         },
       }
     }
@@ -75,6 +78,7 @@ export function classify(parsed: ParsedEmail, accounts: AccountRef[]): ClassifyR
           to_account_id: null,
           description: normalizeText(description || 'Abono SPEI'),
           merchant: merchantOf('SPEI', parsed.bank, parsed.senderLastFour),
+          concept: parsed.concept ? normalizeText(parsed.concept) || null : null,
         },
       }
     }
@@ -99,6 +103,7 @@ export function classify(parsed: ParsedEmail, accounts: AccountRef[]): ClassifyR
             to_account_id: to.id,
             description: 'Transferencia entre cuentas',
             merchant: null,
+            concept: null,
           },
         }
       }
@@ -114,6 +119,7 @@ export function classify(parsed: ParsedEmail, accounts: AccountRef[]): ClassifyR
             `Transferencia a ${parsed.toBank ?? 'otra cuenta'} ·${parsed.toLastFour}`,
           ),
           merchant: merchantOf('TRANSFERENCIA', parsed.toBank, parsed.toLastFour),
+          concept: null,
         },
       }
     }
@@ -144,6 +150,7 @@ export function classify(parsed: ParsedEmail, accounts: AccountRef[]): ClassifyR
           to_account_id: card.id,
           description: 'Pago de tarjeta',
           merchant: null,
+          concept: null,
         },
       }
     }
