@@ -28,6 +28,7 @@ const category = (id: string, name: string, kind: Category['kind']): Category =>
   color: '#ea580c',
   sort_order: 0,
   archived: false,
+  is_refund: false,
 })
 
 const accounts = [
@@ -157,6 +158,9 @@ describe('TransactionForm', () => {
       email_message_id: null,
       merchant: null,
       possible_duplicate_of: null,
+      budget_month: null,
+      covers_category_id: null,
+      concept: null,
     }
     const onDelete = vi.fn()
     const { onSubmit, user } = setup({ initial: existing, onDelete })

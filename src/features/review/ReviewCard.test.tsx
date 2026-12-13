@@ -28,6 +28,7 @@ const category = (id: string, name: string, kind: Category['kind']): Category =>
   color: '#ea580c',
   sort_order: 0,
   archived: false,
+  is_refund: false,
 })
 
 const debit = account('acc-debit', 'Débito')
@@ -54,6 +55,9 @@ const imported = (extra: Partial<ReviewTransaction> = {}): ReviewTransaction => 
   source: 'gmail',
   email_message_id: 'msg-1',
   possible_duplicate_of: null,
+  budget_month: null,
+  covers_category_id: null,
+  concept: null,
   ...extra,
 })
 

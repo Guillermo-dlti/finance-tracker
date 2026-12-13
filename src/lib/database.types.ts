@@ -202,6 +202,7 @@ export type Database = {
           created_at: string
           icon: string
           id: string
+          is_refund: boolean
           kind: string
           name: string
           sort_order: number
@@ -215,6 +216,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          is_refund?: boolean
           kind: string
           name: string
           sort_order?: number
@@ -227,6 +229,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          is_refund?: boolean
           kind?: string
           name?: string
           sort_order?: number
@@ -293,7 +296,10 @@ export type Database = {
         Row: {
           account_id: string
           amount_cents: number | null
+          budget_month: string | null
           category_id: string | null
+          concept: string | null
+          covers_category_id: string | null
           created_at: string
           description: string | null
           email_message_id: string | null
@@ -313,7 +319,10 @@ export type Database = {
         Insert: {
           account_id: string
           amount_cents?: number | null
+          budget_month?: string | null
           category_id?: string | null
+          concept?: string | null
+          covers_category_id?: string | null
           created_at?: string
           description?: string | null
           email_message_id?: string | null
@@ -332,7 +341,10 @@ export type Database = {
         Update: {
           account_id?: string
           amount_cents?: number | null
+          budget_month?: string | null
           category_id?: string | null
+          concept?: string | null
+          covers_category_id?: string | null
           created_at?: string
           description?: string | null
           email_message_id?: string | null
@@ -366,6 +378,13 @@ export type Database = {
           {
             foreignKeyName: "transactions_category_fk"
             columns: ["category_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "transactions_covers_category_fk"
+            columns: ["covers_category_id", "user_id"]
             isOneToOne: false
             referencedRelation: "categories"
             referencedColumns: ["id", "user_id"]
@@ -429,13 +448,6 @@ export type Database = {
             referencedRelation: "accounts"
             referencedColumns: ["id", "user_id"]
           },
-          {
-            foreignKeyName: "transactions_category_fk"
-            columns: ["category_id", "user_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id", "user_id"]
-          },
         ]
       }
     }
@@ -443,6 +455,15 @@ export type Database = {
       create_default_categories: {
         Args: { p_user_id: string }
         Returns: undefined
+      }
+      effective_budget_month: {
+        Args: {
+          p_budget_month: string
+          p_is_refund: boolean
+          p_occurred_on: string
+          p_type: string
+        }
+        Returns: string
       }
       ensure_budget_month: { Args: { p_month: string }; Returns: boolean }
       save_budget_month: {
