@@ -27,6 +27,23 @@ const tabs = [
       </>
     ),
   },
+  {
+    to: '/presupuesto',
+    label: 'Presupuesto',
+    end: false,
+    icon: (
+      <>
+        <path d="M21.2 15.9A10 10 0 1 1 8 2.8" />
+        <path d="M22 12A10 10 0 0 0 12 2v10z" />
+      </>
+    ),
+  },
+  {
+    to: '/graficas',
+    label: 'Gráficas',
+    end: false,
+    icon: <path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9" />,
+  },
 ]
 
 export function TabBar() {

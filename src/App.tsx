@@ -3,6 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { useAuth } from './auth/authContext'
 import { queryClient } from './lib/queryClient'
+import { BudgetEditScreen } from './screens/BudgetEditScreen'
+import { BudgetScreen } from './screens/BudgetScreen'
+import { ChartsScreen } from './screens/ChartsScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { LoginScreen } from './screens/LoginScreen'
 import { ReviewScreen } from './screens/ReviewScreen'
@@ -29,7 +32,10 @@ function AppContent() {
         <Route index element={<HomeScreen />} />
         <Route path="movimientos" element={<TransactionsScreen />} />
         <Route path="por-revisar" element={<ReviewScreen />} />
+        <Route path="presupuesto" element={<BudgetScreen />} />
+        <Route path="graficas" element={<ChartsScreen />} />
       </Route>
+      <Route path="presupuesto/editar" element={<BudgetEditScreen />} />
       <Route path="ajustes" element={<SettingsScreen />} />
       <Route path="ajustes/cuentas" element={<AccountsScreen />} />
       <Route path="ajustes/cuentas/:accountId" element={<AccountFormScreen />} />

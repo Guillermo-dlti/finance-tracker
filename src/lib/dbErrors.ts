@@ -20,6 +20,9 @@ export function dbErrorMessage(error: unknown): string {
     return 'No se puede borrar porque tiene movimientos. Archívalo en su lugar.'
   }
   if (e.code === '23514') {
+    if (/budget_category_limits_category_kind|expense category/.test(text)) {
+      return 'Los límites solo van en categorías de gasto.'
+    }
     if (/category_kind|does not match/.test(text)) {
       return 'La categoría no corresponde al tipo de movimiento.'
     }

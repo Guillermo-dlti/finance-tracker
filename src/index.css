@@ -1050,3 +1050,278 @@ legend {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Budget ---------- */
+
+.progress {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.3s ease;
+}
+
+.progress--ok .progress__fill {
+  background: var(--color-primary);
+}
+
+.progress--warning .progress__fill {
+  background: #f59e0b;
+}
+
+.progress--over .progress__fill {
+  background: var(--color-error);
+}
+
+.progress--neutral .progress__fill {
+  background: #15803d;
+}
+
+.budget-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.budget-progress__amounts {
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-progress__amounts strong {
+  font-size: 22px;
+}
+
+.budget-warning {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.budget-warning--warning {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.budget-warning--over {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.limit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.limit-row__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.limit-row__amounts {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.year-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.year-table th,
+.year-table td {
+  padding: 6px 0;
+  text-align: right;
+  font-weight: 400;
+}
+
+.year-table th:first-child {
+  text-align: left;
+}
+
+.year-table thead th {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.year-table tfoot th,
+.year-table tfoot td {
+  border-top: 1px solid var(--color-border);
+  font-weight: 700;
+}
+
+.edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-row__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit-row__amount {
+  width: 120px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider {
+  width: 100%;
+  height: var(--tap-size);
+  accent-color: var(--color-primary);
+}
+
+/* ---------- Charts ---------- */
+
+.month-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-picker__label {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.category-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-bars__label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.category-bars__value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.category-bars__track {
+  display: block;
+  width: 100%;
+  height: 8px;
+}
+
+.category-bars__bg {
+  fill: var(--color-border);
+}
+
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trend__chart {
+  display: block;
+  width: 100%;
+  height: 140px;
+}
+
+.trend__income {
+  fill: #15803d;
+}
+
+.trend__expense {
+  fill: var(--color-error);
+}
+
+.trend__months {
+  display: flex;
+}
+
+.trend__month {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.trend__month--active {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.trend__legend {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.trend__key::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.trend__key--income::before {
+  background: #15803d;
+}
+
+.trend__key--expense::before {
+  background: var(--color-error);
+}
+
+/* Five tabs: keep labels on one line on narrow iPhones. */
+.tabbar__item {
+  min-width: 0;
+  font-size: 11px;
+}
+
+.tabbar__item > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
