@@ -45,6 +45,7 @@ La definición completa del proyecto está en `docs/proyecto.md`. Léela antes d
 - `npx supabase db push --remote` aplicar las migraciones pendientes (la CLI registra las aplicadas y no las repite)
 - `npx supabase functions deploy import-email --no-verify-jwt` publicar la función que recibe los correos (instalación completa en `docs/importacion-gmail.md`)
 - `npm run import:test -- <fixture> 1111=XXXX` mandar un fixture a la función publicada, cambiando en memoria las terminaciones inventadas por reales (lee `FUNCTION_URL` e `IMPORT_TOKEN` de `.env.local`)
+- `npx supabase test db --remote` correr las pruebas pgTAP de `supabase/tests/database/` contra el proyecto enlazado (cada archivo hace rollback; pedir confirmación antes, es producción)
 - `npm run db:types` regenerar `src/lib/database.types.ts` desde el proyecto enlazado (`supabase gen types typescript --remote`); correrlo después de cada migración y versionar el resultado
 - Configuración única por máquina: `npx supabase login` y `npx supabase link --project-ref <ref>`. El token y el ref quedan fuera del repo (`supabase/.temp` está ignorado).
 - Las migraciones ya aplicadas no se editan: cada cambio va en una migración nueva.
