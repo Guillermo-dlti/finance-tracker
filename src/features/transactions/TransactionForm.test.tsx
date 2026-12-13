@@ -1,0 +1,183 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { Account, Category, Transaction } from '../../lib/types'
+import { TransactionForm, type TransactionFormProps } from './TransactionForm'
+
+// Fake test data only.
+const base = { user_id: 'u1', created_at: '', updated_at: '' }
+
+const account = (id: string, name: string, extra: Partial<Account> = {}): Account => ({
+  ...base,
+  id,
+  name,
+  type: 'debit',
+  initial_balance_cents: 0,
+  last_four: [],
+  statement_day: null,
+  archived: false,
+  ...extra,
+})
+
+const category = (id: string, name: string, kind: Category['kind']): Category => ({
+  ...base,
+  id,
+  name,
+  kind,
+  icon: '🍽️',
+  color: '#ea580c',
+  sort_order: 0,
+  archived: false,
+})
+
+const accounts = [
+  account('acc-cash', 'Cartera', { type: 'cash' }),
+  account('acc-debit', 'Débito'),
+  account('acc-credit', 'Crédito', { type: 'credit', statement_day: 4 }),
+  account('acc-old', 'Vieja', { archived: true }),
+]
+const categories = [
+  category('cat-food', 'Comida', 'expense'),
+  category('cat-salary', 'Sueldo', 'income'),
+]
+
+function setup(props: Partial<TransactionFormProps> = {}) {
+  const onSubmit = vi.fn()
+  render(
+    <TransactionForm
+      accounts={accounts}
+      categories={categories}
+      defaultAccountId="acc-debit"
+      today="2026-12-12"
+      onSubmit={onSubmit}
+      {...props}
+    />,
+  )
+  return { onSubmit, user: userEvent.setup() }
+}
+
+describe('TransactionForm', () => {
+  it('saves an expense with today and the last used account by default', async () => {
+    const { onSubmit, user } = setup()
+
+    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '1,234.50')
+    await user.click(screen.getByRole('button', { name: /Comida/ }))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      type: 'expense',
+      amount_cents: 123450,
+      occurred_on: '2026-12-12',
+      account_id: 'acc-debit',
+      to_account_id: null,
+      category_id: 'cat-food',
+      description: null,
+      note: null,
+    })
+  })
+
+  it('falls back to the first active account if the last one is archived', async () => {
+    const { onSubmit, user } = setup({ defaultAccountId: 'acc-old' })
+
+    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '10')
+    await user.click(screen.getByRole('button', { name: /Comida/ }))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ account_id: 'acc-cash' }))
+    expect(screen.queryByRole('option', { name: 'Vieja' })).not.toBeInTheDocument()
+  })
+
+  it('shows only categories of the selected type', async () => {
+    const { user } = setup()
+    expect(screen.queryByRole('button', { name: /Sueldo/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ingreso' }))
+    expect(screen.getByRole('button', { name: /Sueldo/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Comida/ })).not.toBeInTheDocument()
+  })
+
+  it('saves a transfer without category', async () => {
+    const { onSubmit, user } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Transferencia' }))
+    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '5000')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Hacia' }), 'acc-credit')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'transfer',
+        amount_cents: 500000,
+        account_id: 'acc-debit',
+        to_account_id: 'acc-credit',
+        category_id: null,
+      }),
+    )
+    // The source account is not offered as destination.
+    const toOptions = screen.getByRole('combobox', { name: 'Hacia' }).textContent
+    expect(toOptions).not.toContain('Débito')
+  })
+
+  it('validates amount, category and destination', async () => {
+    const { onSubmit, user } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un monto mayor a cero.')
+
+    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '0')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un monto mayor a cero.')
+
+    await user.clear(screen.getByRole('textbox', { name: 'Monto' }))
+    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '10')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige una categoría.')
+
+    await user.click(screen.getByRole('button', { name: 'Transferencia' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige la cuenta destino.')
+
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('edits an existing transaction and allows deleting it', async () => {
+    const existing: Transaction = {
+      ...base,
+      id: 'tx-1',
+      type: 'expense',
+      amount_cents: 2550,
+      occurred_on: '2026-12-01',
+      account_id: 'acc-credit',
+      to_account_id: null,
+      category_id: 'cat-food',
+      description: 'Tienda de prueba',
+      note: null,
+      status: 'confirmed',
+      source: 'manual',
+      email_message_id: null,
+    }
+    const onDelete = vi.fn()
+    const { onSubmit, user } = setup({ initial: existing, onDelete })
+
+    expect(screen.getByRole('textbox', { name: 'Monto' })).toHaveValue('25.50')
+    expect(screen.getByLabelText('Fecha')).toHaveValue('2026-12-01')
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount_cents: 2550,
+        account_id: 'acc-credit',
+        occurred_on: '2026-12-01',
+        description: 'Tienda de prueba',
+      }),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Borrar movimiento' }))
+    expect(onDelete).toHaveBeenCalled()
+  })
+
+  it('asks to create an account first when there are none', () => {
+    setup({ accounts: [] })
+    expect(screen.getByText(/Primero crea una cuenta/)).toBeInTheDocument()
+  })
+})

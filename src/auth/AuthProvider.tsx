@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState, type ReactNode } from 'react'
+import { queryClient } from '../lib/queryClient'
 import { supabase } from '../lib/supabase'
 import { AuthContext } from './authContext'
 
@@ -16,7 +17,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false)
     })
 
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // Drop cached data from the previous user.
+      if (event === 'SIGNED_OUT') {
+        queryClient.clear()
+        localStorage.removeItem('lastAccountId')
+      }
       setSession(newSession)
       setLoading(false)
     })

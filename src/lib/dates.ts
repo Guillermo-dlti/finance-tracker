@@ -1,0 +1,108 @@
+// Dates are handled as local calendar dates in "YYYY-MM-DD" strings, which is
+// how Postgres `date` columns come back. Never use toISOString() for "today":
+// it returns the UTC date, which is already tomorrow at night in Mexico.
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+export function toDateString(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+export function todayLocal(now: Date = new Date()): string {
+  return toDateString(now)
+}
+
+/** "YYYY-MM" of a local date. */
+export function monthOf(date: string): string {
+  return date.slice(0, 7)
+}
+
+export function currentMonth(now: Date = new Date()): string {
+  return monthOf(todayLocal(now))
+}
+
+function daysInMonth(year: number, month1: number): number {
+  return new Date(year, month1, 0).getDate()
+}
+
+function makeDate(year: number, month1: number, day: number): string {
+  // Normalises month overflow (e.g. month 13 → January next year).
+  const d = new Date(year, month1 - 1, 1)
+  const y = d.getFullYear()
+  const m = d.getMonth() + 1
+  return `${y}-${pad(m)}-${pad(Math.min(day, daysInMonth(y, m)))}`
+}
+
+/** First and last day of a "YYYY-MM" month, inclusive. */
+export function monthRange(month: string): { start: string; end: string } {
+  const [y, m] = month.split('-').map(Number)
+  return { start: makeDate(y, m, 1), end: makeDate(y, m, daysInMonth(y, m)) }
+}
+
+export interface Period {
+  start: string
+  end: string
+}
+
+/**
+ * Credit card billing period that contains `today`. With statement day 4 the
+ * period runs from the 5th to the 4th of the next month (both inclusive).
+ * Statement days past the end of a short month close on its last day.
+ */
+export function creditPeriod(today: string, statementDay: number): Period {
+  const [y, m, d] = today.split('-').map(Number)
+  const closeThisMonth = Math.min(statementDay, daysInMonth(y, m))
+  // Month (1-based, may overflow) in which the current period closes.
+  const closeMonth = d <= closeThisMonth ? m : m + 1
+  return periodClosingIn(y, closeMonth, statementDay)
+}
+
+/** The billing period right before the current one (the last closed statement). */
+export function previousCreditPeriod(today: string, statementDay: number): Period {
+  const current = creditPeriod(today, statementDay)
+  const [y, m] = current.end.split('-').map(Number)
+  return periodClosingIn(y, m - 1, statementDay)
+}
+
+function periodClosingIn(year: number, month1: number, statementDay: number): Period {
+  const end = makeDate(year, month1, statementDay)
+  const prevEnd = makeDate(year, month1 - 1, statementDay)
+  return { start: addDays(prevEnd, 1), end }
+}
+
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return toDateString(new Date(y, m - 1, d + days))
+}
+
+const shortFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
+const longFormatter = new Intl.DateTimeFormat('es-MX', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
+const monthFormatter = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' })
+
+function parseLocal(date: string): Date {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+/** "5 nov" */
+export function formatShortDate(date: string): string {
+  return shortFormatter.format(parseLocal(date)).replace('.', '')
+}
+
+/** "Hoy", "Ayer" or "jueves, 10 de diciembre" */
+export function formatDayHeading(date: string, today: string = todayLocal()): string {
+  if (date === today) return 'Hoy'
+  if (date === addDays(today, -1)) return 'Ayer'
+  const text = longFormatter.format(parseLocal(date))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** "diciembre de 2026" → "Diciembre de 2026" */
+export function formatMonth(month: string): string {
+  const text = monthFormatter.format(parseLocal(`${month}-01`))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}

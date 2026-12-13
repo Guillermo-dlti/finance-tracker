@@ -1,35 +1,212 @@
-import { useState } from 'react'
-import { useAuth } from '../auth/authContext'
-import { supabase } from '../lib/supabase'
+import { Link } from 'react-router'
+import { QueryState } from '../components/QueryState'
+import { useAccountBalances } from '../data/accounts'
+import { useLookups } from '../data/lookups'
+import {
+  useAccountTransactionsSince,
+  useRecentTransactions,
+  useTransactions,
+} from '../data/transactions'
+import { TransactionRow } from '../features/transactions/TransactionRow'
+import { useTransactionSheet } from '../features/transactions/sheetContext'
+import { creditPeriodCharges, summarize } from '../lib/balances'
+import {
+  creditPeriod,
+  formatMonth,
+  formatShortDate,
+  monthOf,
+  previousCreditPeriod,
+  todayLocal,
+  type Period,
+} from '../lib/dates'
+import { formatCents } from '../lib/money'
+import { ACCOUNT_TYPE_LABELS, type Account } from '../lib/types'
 
-// Phase 0 placeholder: confirms the session works. Real screens come in Phase 1.
 export function HomeScreen() {
-  const { session } = useAuth()
-  const [signingOut, setSigningOut] = useState(false)
+  const today = todayLocal()
+  const month = monthOf(today)
+  const { openTransactionSheet } = useTransactionSheet()
+  const { accounts, accountsById, categoriesById } = useLookups()
+  const balances = useAccountBalances()
+  const monthTx = useTransactions({ month })
+  const recent = useRecentTransactions(5)
 
-  async function handleSignOut() {
-    setSigningOut(true)
-    await supabase.auth.signOut()
-    setSigningOut(false)
+  const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived)
+  const creditAccounts = activeAccounts.filter(
+    (a) => a.type === 'credit' && a.statement_day !== null,
+  )
+  const periods = new Map<string, { previous: Period; current: Period }>(
+    creditAccounts.map((a) => [
+      a.id,
+      {
+        previous: previousCreditPeriod(today, a.statement_day!),
+        current: creditPeriod(today, a.statement_day!),
+      },
+    ]),
+  )
+  const earliest = [...periods.values()].map((p) => p.previous.start).sort()[0] ?? today
+  const creditTx = useAccountTransactionsSince(
+    creditAccounts.map((a) => a.id),
+    earliest,
+  )
+
+  const summary = summarize(monthTx.data ?? [])
+
+  return (
+    <main className="screen">
+      <header className="home-header">
+        <h1 className="screen__title">Inicio</h1>
+        <Link to="/ajustes" className="icon-button" aria-label="Ajustes">
+          <svg
+            viewBox="0 0 24 24"
+            width="24"
+            height="24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+          </svg>
+        </Link>
+      </header>
+
+      <section className="card" aria-labelledby="month-title">
+        <h2 id="month-title" className="card__title">
+          {formatMonth(month)}
+        </h2>
+        {monthTx.isPending || monthTx.error ? (
+          <QueryState error={monthTx.error} onRetry={() => monthTx.refetch()} />
+        ) : (
+          <dl className="summary">
+            <div>
+              <dt>Ingresos</dt>
+              <dd className="amount--income">{formatCents(summary.incomeCents)}</dd>
+            </div>
+            <div>
+              <dt>Gastos</dt>
+              <dd className="amount--expense">{formatCents(summary.expenseCents)}</dd>
+            </div>
+            <div>
+              <dt>Balance</dt>
+              <dd>{formatCents(summary.balanceCents)}</dd>
+            </div>
+          </dl>
+        )}
+      </section>
+
+      <section className="card" aria-labelledby="accounts-title">
+        <h2 id="accounts-title" className="card__title">
+          Cuentas
+        </h2>
+        {accounts.isPending || accounts.error ? (
+          <QueryState error={accounts.error} onRetry={() => accounts.refetch()} />
+        ) : activeAccounts.length === 0 ? (
+          <div className="empty">
+            <p className="muted">Aún no tienes cuentas.</p>
+            <Link to="/ajustes/cuentas/nueva" className="button button--primary">
+              Agregar cuenta
+            </Link>
+          </div>
+        ) : (
+          <ul className="account-list">
+            {activeAccounts.map((account) => (
+              <AccountBalanceRow
+                key={account.id}
+                account={account}
+                balance={balances.data?.get(account.id)}
+                periods={periods.get(account.id)}
+                creditTx={creditTx.data}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card" aria-labelledby="recent-title">
+        <div className="card__header">
+          <h2 id="recent-title" className="card__title">
+            Últimos movimientos
+          </h2>
+          <Link to="/movimientos" className="link">
+            Ver todos
+          </Link>
+        </div>
+        {recent.isPending || recent.error ? (
+          <QueryState error={recent.error} onRetry={() => recent.refetch()} />
+        ) : recent.data.length === 0 ? (
+          <p className="muted">Todavía no hay movimientos. Toca + para registrar uno.</p>
+        ) : (
+          <ul className="tx-list">
+            {recent.data.map((t) => (
+              <TransactionRow
+                key={t.id}
+                transaction={t}
+                accountsById={accountsById}
+                categoriesById={categoriesById}
+                onSelect={openTransactionSheet}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}
+
+function AccountBalanceRow({
+  account,
+  balance,
+  periods,
+  creditTx,
+}: {
+  account: Account
+  balance: number | undefined
+  periods?: { previous: Period; current: Period }
+  creditTx?: Parameters<typeof creditPeriodCharges>[0]
+}) {
+  const isCredit = account.type === 'credit'
+  const range = (p: Period) => `${formatShortDate(p.start)}–${formatShortDate(p.end)}`
+
+  let balanceText = '…'
+  if (balance !== undefined) {
+    if (!isCredit) balanceText = formatCents(balance)
+    else if (balance >= 0) balanceText = `Debes ${formatCents(balance)}`
+    else balanceText = `A favor ${formatCents(-balance)}`
   }
 
   return (
-    <main className="screen screen--center">
-      <header className="screen__header">
-        <h1 className="screen__title">Finanzas</h1>
-        <p className="screen__subtitle">
-          Sesión iniciada como {session?.user.email}
-        </p>
-      </header>
-
-      <button
-        className="button button--secondary"
-        type="button"
-        onClick={handleSignOut}
-        disabled={signingOut}
-      >
-        {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
-      </button>
-    </main>
+    <li className="account-row">
+      <div className="account-row__main">
+        <span className="account-row__name">{account.name}</span>
+        <span className={`account-row__balance${!isCredit && (balance ?? 0) < 0 ? ' amount--expense' : ''}`}>
+          {balanceText}
+        </span>
+      </div>
+      <span className="account-row__type">{ACCOUNT_TYPE_LABELS[account.type]}</span>
+      {isCredit && periods && (
+        <dl className="account-row__periods">
+          <div>
+            <dt>Al corte ({range(periods.previous)})</dt>
+            <dd>
+              {creditTx
+                ? formatCents(creditPeriodCharges(creditTx, account.id, periods.previous))
+                : '…'}
+            </dd>
+          </div>
+          <div>
+            <dt>Periodo actual ({range(periods.current)})</dt>
+            <dd>
+              {creditTx
+                ? formatCents(creditPeriodCharges(creditTx, account.id, periods.current))
+                : '…'}
+            </dd>
+          </div>
+        </dl>
+      )}
+    </li>
   )
 }
