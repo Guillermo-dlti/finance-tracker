@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
+  addMonths,
   creditPeriod,
+  daysLeftInMonth,
   formatDayHeading,
   monthRange,
   previousCreditPeriod,
@@ -73,5 +75,29 @@ describe('formatDayHeading', () => {
     expect(formatDayHeading('2026-12-12', '2026-12-12')).toBe('Hoy')
     expect(formatDayHeading('2026-12-11', '2026-12-12')).toBe('Ayer')
     expect(formatDayHeading('2026-12-10', '2026-12-12')).toMatch(/^Jueves, 10 de diciembre$/)
+  })
+})
+
+describe('addMonths', () => {
+  it.each([
+    ['2026-12', 1, '2027-01'],
+    ['2027-01', -1, '2026-12'],
+    ['2026-12', -5, '2026-07'],
+    ['2026-03', 0, '2026-03'],
+    ['2026-01', -13, '2024-12'],
+  ])('%s %+d → %s', (month, n, expected) => {
+    expect(addMonths(month, n)).toBe(expected)
+  })
+})
+
+describe('daysLeftInMonth', () => {
+  it.each([
+    ['2026-12-01', 31],
+    ['2026-12-13', 19],
+    ['2026-12-31', 1],
+    ['2027-02-28', 1],
+    ['2028-02-28', 2],
+  ])('%s → %d', (today, expected) => {
+    expect(daysLeftInMonth(today)).toBe(expected)
   })
 })

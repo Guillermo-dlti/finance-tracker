@@ -39,6 +39,18 @@ export function monthRange(month: string): { start: string; end: string } {
   return { start: makeDate(y, m, 1), end: makeDate(y, m, daysInMonth(y, m)) }
 }
 
+/** Shifts a "YYYY-MM" month by `n` months (negative goes back). */
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number)
+  return monthOf(makeDate(y, m + n, 1))
+}
+
+/** Days left in the month of `today`, counting today itself. */
+export function daysLeftInMonth(today: string): number {
+  const [y, m, d] = today.split('-').map(Number)
+  return daysInMonth(y, m) - d + 1
+}
+
 export interface Period {
   start: string
   end: string
