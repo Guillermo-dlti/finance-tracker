@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, Category, ReviewTransaction, Transaction } from '../../lib/types'
@@ -37,6 +37,7 @@ const categories = [
   category('cat-food', 'Comida', 'expense'),
   category('cat-other', 'Otros', 'expense'),
   category('cat-salary', 'Sueldo', 'income'),
+  { ...category('cat-refund', 'Reembolso', 'income'), is_refund: true },
 ]
 
 const imported = (extra: Partial<ReviewTransaction> = {}): ReviewTransaction => ({
@@ -86,7 +87,7 @@ describe('ReviewCard', () => {
     expect(screen.getByText('Categoría (sugerida)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
-    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 123450, category_id: 'cat-food' })
+    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 123450, category_id: 'cat-food', budget_month: null, covers_category_id: null })
   })
 
   it('lets correcting the category and the amount', async () => {
@@ -98,7 +99,7 @@ describe('ReviewCard', () => {
     await user.type(amount, '99.90')
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
-    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 9990, category_id: 'cat-other' })
+    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 9990, category_id: 'cat-other', budget_month: null, covers_category_id: null })
   })
 
   it('asks for a category when there is no suggestion', async () => {
@@ -152,7 +153,7 @@ describe('ReviewCard', () => {
     expect(screen.getByRole('textbox', { name: 'Monto' })).toHaveValue('5000.00')
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
-    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 500000, category_id: null })
+    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 500000, category_id: null, budget_month: null, covers_category_id: null })
   })
 
   it('does not confirm a card payment without amount', async () => {
@@ -172,5 +173,45 @@ describe('ReviewCard', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Escribe un monto mayor a cero.')
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('an imported SPEI on the 30th counts for next month unless corrected', async () => {
+    const { onConfirm, user } = setup({
+      transaction: imported({
+        type: 'income',
+        account_id: 'acc-debit',
+        occurred_on: '2026-12-30',
+        category_id: 'cat-salary',
+      }),
+      account: debit,
+    })
+
+    const group = screen.getByRole('group', { name: 'Cuenta para' })
+    expect(within(group).getByRole('button', { name: 'enero' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(group).getByRole('button', { name: 'diciembre' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ budget_month: '2026-12-01', covers_category_id: null }),
+    )
+  })
+
+  it('a refund can name the expense it covers', async () => {
+    const { onConfirm, user } = setup({
+      transaction: imported({
+        type: 'income',
+        account_id: 'acc-debit',
+        occurred_on: '2026-12-12',
+        category_id: 'cat-refund',
+      }),
+      account: debit,
+    })
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Cubre gasto de' }), 'cat-food')
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ budget_month: null, covers_category_id: 'cat-food' }),
+    )
   })
 })

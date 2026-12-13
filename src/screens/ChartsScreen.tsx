@@ -4,8 +4,9 @@ import { useLookups } from '../data/lookups'
 import { useMonthlyTotals } from '../data/totals'
 import { CategoryBars } from '../features/charts/CategoryBars'
 import { TrendChart } from '../features/charts/TrendChart'
-import { spendingByCategory, trend } from '../lib/budget'
+import { spendingByCategory, trend, uncategorizedRefunds } from '../lib/budget'
 import { addMonths, currentMonth, formatMonth } from '../lib/dates'
+import { formatCents } from '../lib/money'
 
 const TREND_MONTHS = 6
 
@@ -82,6 +83,12 @@ export function ChartsScreen() {
               data={spendingByCategory(totals.data, month, account)}
               categoriesById={categoriesById}
             />
+            {uncategorizedRefunds(totals.data, month, account) > 0 && (
+              <p className="muted">
+                Reembolsos sin categoría: −
+                {formatCents(uncategorizedRefunds(totals.data, month, account))}
+              </p>
+            )}
           </section>
 
           <section className="card" aria-labelledby="trend-title">

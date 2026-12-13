@@ -29,7 +29,7 @@ export type AccountInput = Pick<
   Account,
   'name' | 'type' | 'initial_balance_cents' | 'last_four' | 'statement_day'
 >
-export type CategoryInput = Pick<Category, 'name' | 'kind' | 'icon' | 'color'>
+export type CategoryInput = Pick<Category, 'name' | 'kind' | 'icon' | 'color' | 'is_refund'>
 export type TransactionInput = Pick<
   Transaction,
   | 'type'
@@ -40,6 +40,8 @@ export type TransactionInput = Pick<
   | 'category_id'
   | 'description'
   | 'note'
+  | 'budget_month'
+  | 'covers_category_id'
 >
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {

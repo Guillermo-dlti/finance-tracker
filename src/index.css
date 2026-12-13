@@ -1325,3 +1325,29 @@ legend {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---------- Budget month and refunds ---------- */
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-size);
+}
+
+.checkbox-field input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--color-primary);
+}
+
+.tx-row__tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 600;
+}

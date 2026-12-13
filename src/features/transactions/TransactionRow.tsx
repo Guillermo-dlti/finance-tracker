@@ -1,4 +1,6 @@
+import { autoBudgetMonth, monthOf } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
+import { monthLabel } from './budgetMonth'
 import type { Account, Category, Transaction } from '../../lib/types'
 
 interface TransactionRowProps {
@@ -25,6 +27,13 @@ export function TransactionRow({
     : [category && t.description ? category.name : null, account?.name].filter(Boolean).join(' · ')
 
   const sign = t.type === 'expense' ? '−' : t.type === 'income' ? '+' : ''
+  const budgetMonth =
+    t.type === 'income'
+      ? t.budget_month
+        ? monthOf(t.budget_month)
+        : autoBudgetMonth(t.occurred_on, 'income', Boolean(category?.is_refund))
+      : null
+  const otherMonth = budgetMonth && budgetMonth !== monthOf(t.occurred_on) ? budgetMonth : null
 
   return (
     <li>
@@ -38,7 +47,10 @@ export function TransactionRow({
         </span>
         <span className="tx-row__text">
           <span className="tx-row__title">{title}</span>
-          <span className="tx-row__subtitle">{subtitle}</span>
+          <span className="tx-row__subtitle">
+            {otherMonth && <span className="tx-row__tag">Para {monthLabel(otherMonth)}</span>}
+            {subtitle}
+          </span>
         </span>
         <span className={`tx-row__amount tx-row__amount--${t.type}`}>
           {sign}

@@ -28,7 +28,7 @@ export function TrendChart({
   const max = Math.max(1, ...data.flatMap((p) => [p.incomeCents, p.expenseCents]))
   const width = data.length * GROUP
   const point = data.find((p) => p.month === selected)
-  const h = (cents: number) => (cents / max) * HEIGHT
+  const h = (cents: number) => (Math.max(0, cents) / max) * HEIGHT
 
   return (
     <div className="trend">

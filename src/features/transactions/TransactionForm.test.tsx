@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, Category, Transaction } from '../../lib/types'
@@ -40,6 +40,7 @@ const accounts = [
 const categories = [
   category('cat-food', 'Comida', 'expense'),
   category('cat-salary', 'Sueldo', 'income'),
+  { ...category('cat-refund', 'Reembolso', 'income'), is_refund: true },
 ]
 
 function setup(props: Partial<TransactionFormProps> = {}) {
@@ -74,6 +75,8 @@ describe('TransactionForm', () => {
       category_id: 'cat-food',
       description: null,
       note: null,
+      budget_month: null,
+      covers_category_id: null,
     })
   })
 
@@ -185,5 +188,61 @@ describe('TransactionForm', () => {
   it('asks to create an account first when there are none', () => {
     setup({ accounts: [] })
     expect(screen.getByText(/Primero crea una cuenta/)).toBeInTheDocument()
+  })
+
+  describe('budget month and refunds', () => {
+    it('an income in the last 5 days counts for next month by default', async () => {
+      const { onSubmit, user } = setup({ today: '2026-12-29' })
+      await user.click(screen.getByRole('button', { name: 'Ingreso' }))
+      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await user.click(screen.getByRole('button', { name: /Sueldo/ }))
+
+      const group = screen.getByRole('group', { name: 'Cuenta para' })
+      expect(within(group).getByRole('button', { name: 'enero' })).toHaveAttribute('aria-pressed', 'true')
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+      // Automatic: stored as null so it follows the date.
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ budget_month: null }))
+    })
+
+    it('can be corrected to the month of the date', async () => {
+      const { onSubmit, user } = setup({ today: '2026-12-29' })
+      await user.click(screen.getByRole('button', { name: 'Ingreso' }))
+      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await user.click(screen.getByRole('button', { name: /Sueldo/ }))
+      await user.click(screen.getByRole('button', { name: 'diciembre' }))
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ budget_month: '2026-12-01' }))
+    })
+
+    it('a refund counts on its date and offers the previous month', async () => {
+      const { onSubmit, user } = setup({ today: '2026-12-29' })
+      await user.click(screen.getByRole('button', { name: 'Ingreso' }))
+      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await user.click(screen.getByRole('button', { name: /Reembolso/ }))
+
+      const group = screen.getByRole('group', { name: 'Cuenta para' })
+      expect(within(group).getByRole('button', { name: 'diciembre' })).toHaveAttribute('aria-pressed', 'true')
+      expect(within(group).getByRole('button', { name: 'noviembre' })).toBeInTheDocument()
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Cubre gasto de' }), 'cat-food')
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ budget_month: null, covers_category_id: 'cat-food' }),
+      )
+    })
+
+    it('expenses have neither field', async () => {
+      const { onSubmit, user } = setup()
+      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await user.click(screen.getByRole('button', { name: /Comida/ }))
+      expect(screen.queryByRole('group', { name: 'Cuenta para' })).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ budget_month: null, covers_category_id: null }),
+      )
+    })
   })
 })

@@ -103,15 +103,17 @@ export interface ConfirmReviewInput {
   id: string
   amount_cents: number
   category_id: string | null
+  budget_month: string | null
+  covers_category_id: string | null
 }
 
 export function useConfirmReview() {
   const invalidate = useInvalidateReview()
   return useMutation({
-    mutationFn: async ({ id, amount_cents, category_id }: ConfirmReviewInput) => {
+    mutationFn: async ({ id, ...fields }: ConfirmReviewInput) => {
       const { error } = await supabase
         .from('transactions')
-        .update({ status: 'confirmed', amount_cents, category_id })
+        .update({ status: 'confirmed', ...fields })
         .eq('id', id)
         .eq('status', 'pending_review')
       if (error) throw error

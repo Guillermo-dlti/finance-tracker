@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
+import { IncomeBudgetFields } from '../transactions/IncomeBudgetFields'
+import { budgetMonthFromDb, resolveBudgetMonth } from '../transactions/budgetMonth'
 import {
   TRANSACTION_TYPE_LABELS,
   type Account,
@@ -21,7 +23,12 @@ export interface ReviewCardProps {
   suggestionNote?: string
   busy?: boolean
   error?: string | null
-  onConfirm: (input: { amount_cents: number; category_id: string | null }) => void
+  onConfirm: (input: {
+    amount_cents: number
+    category_id: string | null
+    budget_month: string | null
+    covers_category_id: string | null
+  }) => void
   onDiscard: () => void
 }
 
@@ -41,9 +48,13 @@ export function ReviewCard({
   // null = not edited: show the imported amount or, for card payments, the suggestion.
   const [editedAmount, setEditedAmount] = useState<string | null>(null)
   const [categoryId, setCategoryId] = useState<string>(t.category_id ?? '')
+  const [budgetMonth, setBudgetMonth] = useState<string | null>(budgetMonthFromDb(t.budget_month))
+  const [coversCategoryId, setCoversCategoryId] = useState(t.covers_category_id ?? '')
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const isTransfer = t.type === 'transfer'
+  const isRefund =
+    t.type === 'income' && Boolean(categories.find((c) => c.id === categoryId)?.is_refund)
   const initialCents = t.amount_cents ?? suggestedCents ?? null
   const amount = editedAmount ?? (initialCents ? centsToInput(initialCents) : '')
   const categoryOptions = categories
@@ -63,7 +74,13 @@ export function ReviewCard({
     if (!cents || cents <= 0) return setValidationError('Escribe un monto mayor a cero.')
     if (!isTransfer && !categoryId) return setValidationError('Elige una categoría.')
     setValidationError(null)
-    onConfirm({ amount_cents: cents, category_id: isTransfer ? null : categoryId })
+    onConfirm({
+      amount_cents: cents,
+      category_id: isTransfer ? null : categoryId,
+      budget_month:
+        t.type === 'income' ? resolveBudgetMonth(t.occurred_on, isRefund, budgetMonth) : null,
+      covers_category_id: isRefund && coversCategoryId ? coversCategoryId : null,
+    })
   }
 
   const shownError = validationError ?? error
@@ -135,6 +152,19 @@ export function ReviewCard({
                 ))}
               </select>
             </label>
+          )}
+
+          {t.type === 'income' && categoryId && (
+            <IncomeBudgetFields
+              idPrefix={`review-${t.id}`}
+              date={t.occurred_on}
+              isRefund={isRefund}
+              budgetMonth={budgetMonth}
+              onBudgetMonthChange={setBudgetMonth}
+              categories={categories}
+              coversCategoryId={coversCategoryId}
+              onCoversCategoryChange={setCoversCategoryId}
+            />
           )}
         </div>
 

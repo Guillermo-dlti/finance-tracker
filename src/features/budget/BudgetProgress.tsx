@@ -10,10 +10,13 @@ import { budgetWarning } from './budgetText'
 export function BudgetProgress({
   budgetCents,
   spentCents,
+  refundCents = 0,
   today,
 }: {
   budgetCents: number
+  /** Net spending: expenses minus refunds. */
   spentCents: number
+  refundCents?: number
   today: string
 }) {
   const level = budgetLevel(spentCents, budgetCents)
@@ -26,6 +29,9 @@ export function BudgetProgress({
         <strong>{formatCents(spentCents)}</strong>
         <span className="muted"> de {formatCents(budgetCents)}</span>
       </p>
+      {refundCents > 0 && (
+        <p className="muted">Ya con −{formatCents(refundCents)} de reembolsos.</p>
+      )}
       <ProgressBar
         value={spentCents}
         max={budgetCents}

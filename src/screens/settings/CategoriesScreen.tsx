@@ -137,6 +137,8 @@ function CategoryForm({
   const [name, setName] = useState(category?.name ?? '')
   const [icon, setIcon] = useState(category?.icon ?? '📦')
   const [color, setColor] = useState(category?.color ?? CATEGORY_COLORS[0])
+  const [isRefund, setIsRefund] = useState(category?.is_refund ?? false)
+  const effectiveKind = category?.kind ?? kind
   const [validationError, setValidationError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -147,7 +149,13 @@ function CategoryForm({
     save.mutate(
       {
         id: category?.id,
-        input: { name, icon, color, kind: category?.kind ?? kind },
+        input: {
+          name,
+          icon,
+          color,
+          kind: effectiveKind,
+          is_refund: effectiveKind === 'income' && isRefund,
+        },
         sortOrder: nextSortOrder,
       },
       { onSuccess: onDone },
@@ -220,6 +228,24 @@ function CategoryForm({
           ))}
         </div>
       </fieldset>
+
+      {effectiveKind === 'income' && (
+        <div className="field">
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={isRefund}
+              aria-describedby="category-refund-hint"
+              onChange={(e) => setIsRefund(e.target.checked)}
+            />
+            <span className="field__label">Es reembolso</span>
+          </label>
+          <span id="category-refund-hint" className="field__hint">
+            No cuenta como ingreso: se resta de lo gastado del mes y, si indicas qué gasto cubre, de
+            esa categoría.
+          </span>
+        </div>
+      )}
 
       {error && (
         <p className="alert" role="alert">

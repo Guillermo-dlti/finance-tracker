@@ -4,16 +4,12 @@ import { useAccountBalances } from '../data/accounts'
 import { useBudgetMonth } from '../data/budget'
 import { useLookups } from '../data/lookups'
 import { usePendingCount } from '../data/review'
-import {
-  useAccountTransactionsSince,
-  useRecentTransactions,
-  useTransactions,
-} from '../data/transactions'
+import { useAccountTransactionsSince, useRecentTransactions } from '../data/transactions'
 import { useMonthlyTotals } from '../data/totals'
 import { BudgetProgress } from '../features/budget/BudgetProgress'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
-import { creditPeriodCharges, summarize } from '../lib/balances'
+import { creditPeriodCharges } from '../lib/balances'
 import { budgetPlan, monthSums } from '../lib/budget'
 import {
   creditPeriod,
@@ -33,7 +29,8 @@ export function HomeScreen() {
   const { openTransactionSheet } = useTransactionSheet()
   const { accounts, accountsById, categoriesById } = useLookups()
   const balances = useAccountBalances()
-  const monthTx = useTransactions({ month })
+  // Budget months and refunds netted, like the Budget screen.
+  const monthTotals = useMonthlyTotals(month, month)
   const recent = useRecentTransactions(5)
   const pendingCount = usePendingCount().data ?? 0
 
@@ -56,7 +53,7 @@ export function HomeScreen() {
     earliest,
   )
 
-  const summary = summarize(monthTx.data ?? [])
+  const summary = monthSums(monthTotals.data ?? [], month)
 
   return (
     <main className="screen">
@@ -95,8 +92,8 @@ export function HomeScreen() {
         <h2 id="month-title" className="card__title">
           {formatMonth(month)}
         </h2>
-        {monthTx.isPending || monthTx.error ? (
-          <QueryState error={monthTx.error} onRetry={() => monthTx.refetch()} />
+        {monthTotals.isPending || monthTotals.error ? (
+          <QueryState error={monthTotals.error} onRetry={() => monthTotals.refetch()} />
         ) : (
           <dl className="summary">
             <div>
@@ -109,7 +106,7 @@ export function HomeScreen() {
             </div>
             <div>
               <dt>Balance</dt>
-              <dd>{formatCents(summary.balanceCents)}</dd>
+              <dd>{formatCents(summary.incomeCents - summary.expenseCents)}</dd>
             </div>
           </dl>
         )}
@@ -206,6 +203,7 @@ function BudgetSummaryCard({ month, today }: { month: string; today: string }) {
         <BudgetProgress
           budgetCents={budgetPlan(config.data.sources, config.data.savingsPct).budgetCents}
           spentCents={monthSums(totals.data, month).expenseCents}
+          refundCents={monthSums(totals.data, month).refundCents}
           today={today}
         />
       )}

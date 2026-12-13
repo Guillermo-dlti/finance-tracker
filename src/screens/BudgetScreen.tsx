@@ -110,7 +110,12 @@ function BudgetDetails({
         <h2 id="spent-title" className="card__title">
           Gastado
         </h2>
-        <BudgetProgress budgetCents={plan.budgetCents} spentCents={sums.expenseCents} today={today} />
+        <BudgetProgress
+          budgetCents={plan.budgetCents}
+          spentCents={sums.expenseCents}
+          refundCents={sums.refundCents}
+          today={today}
+        />
       </section>
 
       <section className="card" aria-labelledby="income-title">
@@ -143,7 +148,7 @@ function BudgetDetails({
             de {formatCents(plan.savingsGoalCents)} ({config.savingsPct} %)
           </span>
         </p>
-        <p className="muted">Ingresos reales − gastos del mes.</p>
+        <p className="muted">Ingresos reales − gastos del mes (sin contar reembolsos).</p>
       </section>
 
       {config.limits.length > 0 && (

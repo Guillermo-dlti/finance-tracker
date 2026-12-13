@@ -1,5 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
+import { IncomeBudgetFields } from './IncomeBudgetFields'
+import { budgetMonthFromDb, resolveBudgetMonth } from './budgetMonth'
 import {
   TRANSACTION_TYPE_LABELS,
   type Account,
@@ -47,6 +49,12 @@ export function TransactionForm({
   const [occurredOn, setOccurredOn] = useState(initial?.occurred_on ?? today)
   const [description, setDescription] = useState(initial?.description ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
+  // Incomes: chosen budget month ("YYYY-MM", null = automatic) and, for
+  // refunds, the expense category covered.
+  const [budgetMonth, setBudgetMonth] = useState<string | null>(
+    budgetMonthFromDb(initial?.budget_month),
+  )
+  const [coversCategoryId, setCoversCategoryId] = useState(initial?.covers_category_id ?? '')
   const [showDetails, setShowDetails] = useState(
     Boolean(initial?.description || initial?.note || (initial && initial.occurred_on !== today)),
   )
@@ -67,6 +75,8 @@ export function TransactionForm({
     type === 'transfer'
       ? []
       : categories.filter((c) => c.kind === type).filter(keep(categoryId))
+  const isRefund =
+    type === 'income' && Boolean(categories.find((c) => c.id === categoryId)?.is_refund)
 
   function changeType(next: TransactionType) {
     setType(next)
@@ -101,6 +111,8 @@ export function TransactionForm({
       category_id: type === 'transfer' ? null : categoryId,
       description: description.trim() || null,
       note: note.trim() || null,
+      budget_month: type === 'income' ? resolveBudgetMonth(occurredOn, isRefund, budgetMonth) : null,
+      covers_category_id: isRefund && coversCategoryId ? coversCategoryId : null,
     })
   }
 
@@ -213,6 +225,18 @@ export function TransactionForm({
               ))}
             </select>
           </label>
+          {type === 'income' && categoryId && (
+            <IncomeBudgetFields
+              idPrefix="tx"
+              date={occurredOn || today}
+              isRefund={isRefund}
+              budgetMonth={budgetMonth}
+              onBudgetMonthChange={setBudgetMonth}
+              categories={categories}
+              coversCategoryId={coversCategoryId}
+              onCoversCategoryChange={setCoversCategoryId}
+            />
+          )}
         </>
       )}
 
