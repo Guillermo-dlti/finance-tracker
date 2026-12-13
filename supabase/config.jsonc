@@ -465,6 +465,14 @@
     // },
   },
 
+  "functions": {
+    // Called by the Gmail Apps Script, which authenticates with its own
+    // token (x-import-token header), not with a Supabase JWT.
+    "import-email": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
