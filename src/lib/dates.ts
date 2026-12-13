@@ -51,6 +51,24 @@ export function daysLeftInMonth(today: string): number {
   return daysInMonth(y, m) - d + 1
 }
 
+/**
+ * Budget month ("YYYY-MM") a transaction counts towards when none was chosen.
+ * Mirrors public.effective_budget_month: incomes in the last 5 days of a
+ * month count for the next one (the salary arrives on the last business day);
+ * refunds and expenses count on their date.
+ */
+export function autoBudgetMonth(date: string, type: 'expense' | 'income' | 'transfer', isRefund: boolean): string {
+  const month = monthOf(date)
+  if (type === 'income' && !isRefund && daysLeftInMonth(date) <= 5) return addMonths(month, 1)
+  return month
+}
+
+/** The two budget months an income can be assigned to: [month, next] or, for refunds, [previous, month]. */
+export function budgetMonthOptions(date: string, isRefund: boolean): [string, string] {
+  const month = monthOf(date)
+  return isRefund ? [addMonths(month, -1), month] : [month, addMonths(month, 1)]
+}
+
 export interface Period {
   start: string
   end: string

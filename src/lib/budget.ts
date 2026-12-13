@@ -2,14 +2,20 @@
 //
 // Inputs come from the `monthly_totals` view, which already keeps only
 // confirmed incomes and expenses: transfers (like paying the credit card)
-// never count, and card purchases count on the day they were made.
+// never count, and card purchases count on the day they were made. Months are
+// budget months (incomes at the end of a month may count for the next one).
+// Refunds are not income: they are subtracted from spending, and from the
+// covered category when they name one.
 
 import { addMonths, daysLeftInMonth, monthOf } from './dates'
 
-/** One row of `monthly_totals`, with `month` as "YYYY-MM". */
+/**
+ * One row of `monthly_totals`, with `month` as the budget month "YYYY-MM".
+ * For refunds, `categoryId` is the covered expense category (or null).
+ */
 export interface MonthlyTotal {
   month: string
-  type: 'expense' | 'income'
+  type: 'expense' | 'income' | 'refund'
   accountId: string
   categoryId: string | null
   totalCents: number
@@ -84,31 +90,53 @@ export function remaining(budgetCents: number, spentCents: number, today: string
 }
 
 export interface MonthSums {
+  /** Income without refunds. */
   incomeCents: number
+  /** Net spending: expenses minus refunds. */
   expenseCents: number
+  /** Refunds already subtracted from expenseCents. */
+  refundCents: number
 }
 
-/** Income and expenses of one month, optionally of a single account. */
+/** Income and net spending of one month, optionally of a single account. */
 export function monthSums(totals: MonthlyTotal[], month: string, accountId?: string): MonthSums {
   let incomeCents = 0
-  let expenseCents = 0
+  let grossExpenseCents = 0
+  let refundCents = 0
   for (const t of totals) {
     if (t.month !== month) continue
     if (accountId && t.accountId !== accountId) continue
     if (t.type === 'income') incomeCents += t.totalCents
-    else expenseCents += t.totalCents
+    else if (t.type === 'expense') grossExpenseCents += t.totalCents
+    else refundCents += t.totalCents
   }
-  return { incomeCents, expenseCents }
+  return { incomeCents, expenseCents: grossExpenseCents - refundCents, refundCents }
 }
 
-/** Expenses of a month per category. */
+/** Net spending of a month per category: expenses minus the refunds that cover it. */
 export function spentByCategory(totals: MonthlyTotal[], month: string): Map<string, number> {
   const result = new Map<string, number>()
   for (const t of totals) {
-    if (t.month !== month || t.type !== 'expense' || !t.categoryId) continue
-    result.set(t.categoryId, (result.get(t.categoryId) ?? 0) + t.totalCents)
+    if (t.month !== month || t.type === 'income' || !t.categoryId) continue
+    const sign = t.type === 'expense' ? 1 : -1
+    result.set(t.categoryId, (result.get(t.categoryId) ?? 0) + sign * t.totalCents)
   }
   return result
+}
+
+/** Refunds of a month that do not name a covered category. */
+export function uncategorizedRefunds(
+  totals: MonthlyTotal[],
+  month: string,
+  accountId?: string,
+): number {
+  let cents = 0
+  for (const t of totals) {
+    if (t.month !== month || t.type !== 'refund' || t.categoryId) continue
+    if (accountId && t.accountId !== accountId) continue
+    cents += t.totalCents
+  }
+  return cents
 }
 
 export interface CategorySpending {
@@ -116,7 +144,10 @@ export interface CategorySpending {
   cents: number
 }
 
-/** Expenses of a month per category, largest first, optionally of one account. */
+/**
+ * Net spending of a month per category, largest first, optionally of one
+ * account. Categories fully covered by refunds (≤ 0) are left out.
+ */
 export function spendingByCategory(
   totals: MonthlyTotal[],
   month: string,
@@ -124,6 +155,7 @@ export function spendingByCategory(
 ): CategorySpending[] {
   const filtered = accountId ? totals.filter((t) => t.accountId === accountId) : totals
   return [...spentByCategory(filtered, month)]
+    .filter(([, cents]) => cents > 0)
     .map(([categoryId, cents]) => ({ categoryId, cents }))
     .sort((a, b) => b.cents - a.cents)
 }

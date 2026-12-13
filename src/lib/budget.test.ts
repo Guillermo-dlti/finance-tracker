@@ -6,7 +6,9 @@ import {
   percentUsed,
   remaining,
   spendingByCategory,
+  spentByCategory,
   trend,
+  uncategorizedRefunds,
   yearOverview,
   type BudgetConfig,
   type MonthlyTotal,
@@ -104,11 +106,11 @@ describe('monthSums', () => {
   ]
 
   it('adds a month across accounts', () => {
-    expect(monthSums(totals, '2026-12')).toEqual({ incomeCents: 1000, expenseCents: 500 })
+    expect(monthSums(totals, '2026-12')).toEqual({ incomeCents: 1000, expenseCents: 500, refundCents: 0 })
   })
 
   it('filters by account', () => {
-    expect(monthSums(totals, '2026-12', CARD)).toEqual({ incomeCents: 0, expenseCents: 200 })
+    expect(monthSums(totals, '2026-12', CARD)).toEqual({ incomeCents: 0, expenseCents: 200, refundCents: 0 })
   })
 })
 
@@ -141,9 +143,9 @@ describe('trend', () => {
       total('2027-01', 'expense', 999),
     ]
     expect(trend(totals, '2026-12', 3)).toEqual([
-      { month: '2026-10', incomeCents: 500, expenseCents: 0 },
-      { month: '2026-11', incomeCents: 0, expenseCents: 0 },
-      { month: '2026-12', incomeCents: 0, expenseCents: 100 },
+      { month: '2026-10', incomeCents: 500, expenseCents: 0, refundCents: 0 },
+      { month: '2026-11', incomeCents: 0, expenseCents: 0, refundCents: 0 },
+      { month: '2026-12', incomeCents: 0, expenseCents: 100, refundCents: 0 },
     ])
   })
 
@@ -179,9 +181,9 @@ describe('yearOverview', () => {
   it('compares savings with the goal through the current month', () => {
     const overview = yearOverview(totals, [config('2026-02', 20), config('2026-03', 10)], 2026, '2026-03-15')
     expect(overview.rows).toEqual([
-      { month: '2026-01', incomeCents: 10_000, expenseCents: 9_000, savingsCents: 1_000, goalCents: null, inProgress: false },
-      { month: '2026-02', incomeCents: 10_000, expenseCents: 7_000, savingsCents: 3_000, goalCents: 2_000, inProgress: false },
-      { month: '2026-03', incomeCents: 10_000, expenseCents: 2_000, savingsCents: 8_000, goalCents: 1_000, inProgress: true },
+      { month: '2026-01', incomeCents: 10_000, expenseCents: 9_000, refundCents: 0, savingsCents: 1_000, goalCents: null, inProgress: false },
+      { month: '2026-02', incomeCents: 10_000, expenseCents: 7_000, refundCents: 0, savingsCents: 3_000, goalCents: 2_000, inProgress: false },
+      { month: '2026-03', incomeCents: 10_000, expenseCents: 2_000, refundCents: 0, savingsCents: 8_000, goalCents: 1_000, inProgress: true },
     ])
   })
 
@@ -193,5 +195,51 @@ describe('yearOverview', () => {
 
   it('shows the whole year for a past year', () => {
     expect(yearOverview([], [], 2025, '2026-03-15').rows).toHaveLength(12)
+  })
+})
+
+describe('refunds', () => {
+  const GAS = 'cat-gas'
+  const FOOD = 'cat-food'
+
+  // Gasoline paid with the card and refunded into debit; the card payment is a
+  // transfer, so it never reaches monthly_totals.
+  const gasolineCase = [
+    total('2026-12', 'expense', 100_000, GAS, CARD),
+    total('2026-12', 'refund', 100_000, GAS, DEBIT),
+    total('2026-12', 'expense', 30_000, FOOD, DEBIT),
+    total('2026-12', 'income', 2_000_000, 'cat-salary', DEBIT),
+  ]
+
+  it('gasoline refunded in full leaves budget spending and savings untouched', () => {
+    const sums = monthSums(gasolineCase, '2026-12')
+    expect(sums).toEqual({ incomeCents: 2_000_000, expenseCents: 30_000, refundCents: 100_000 })
+    expect(sums.incomeCents - sums.expenseCents).toBe(1_970_000)
+  })
+
+  it('subtracts a covered refund from its category and its limit', () => {
+    expect(spentByCategory(gasolineCase, '2026-12').get(GAS)).toBe(0)
+  })
+
+  it('leaves fully refunded categories out of the chart', () => {
+    expect(spendingByCategory(gasolineCase, '2026-12')).toEqual([{ categoryId: FOOD, cents: 30_000 }])
+  })
+
+  it('a partial refund leaves the rest in the category', () => {
+    const totals = [total('2026-12', 'expense', 1_000, GAS), total('2026-12', 'refund', 400, GAS)]
+    expect(spendingByCategory(totals, '2026-12')).toEqual([{ categoryId: GAS, cents: 600 }])
+  })
+
+  it('a refund without a category only lowers the month total', () => {
+    const totals = [total('2026-12', 'expense', 1_000, FOOD), total('2026-12', 'refund', 250, null)]
+    expect(monthSums(totals, '2026-12').expenseCents).toBe(750)
+    expect(spendingByCategory(totals, '2026-12')).toEqual([{ categoryId: FOOD, cents: 1_000 }])
+    expect(uncategorizedRefunds(totals, '2026-12')).toBe(250)
+    expect(uncategorizedRefunds(totals, '2026-12', CARD)).toBe(0)
+  })
+
+  it('counts refunds by account when filtering', () => {
+    expect(monthSums(gasolineCase, '2026-12', CARD).expenseCents).toBe(100_000)
+    expect(monthSums(gasolineCase, '2026-12', DEBIT).expenseCents).toBe(-70_000)
   })
 })

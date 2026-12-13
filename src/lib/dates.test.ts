@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   addDays,
   addMonths,
+  autoBudgetMonth,
+  budgetMonthOptions,
   creditPeriod,
   daysLeftInMonth,
   formatDayHeading,
@@ -99,5 +101,30 @@ describe('daysLeftInMonth', () => {
     ['2028-02-28', 2],
   ])('%s → %d', (today, expected) => {
     expect(daysLeftInMonth(today)).toBe(expected)
+  })
+})
+
+// Same cases as supabase/tests/database/budget_month_refunds.test.sql.
+describe('autoBudgetMonth', () => {
+  it.each([
+    ['2026-12-26', 'income', false, '2026-12'],
+    ['2026-12-27', 'income', false, '2027-01'],
+    ['2026-12-31', 'income', false, '2027-01'],
+    ['2027-02-24', 'income', false, '2027-03'],
+    ['2027-02-23', 'income', false, '2027-02'],
+    ['2026-12-29', 'income', true, '2026-12'],
+    ['2026-12-31', 'expense', false, '2026-12'],
+  ] as const)('%s %s refund=%s → %s', (date, type, isRefund, expected) => {
+    expect(autoBudgetMonth(date, type, isRefund)).toBe(expected)
+  })
+})
+
+describe('budgetMonthOptions', () => {
+  it('offers this month and the next for incomes', () => {
+    expect(budgetMonthOptions('2026-12-30', false)).toEqual(['2026-12', '2027-01'])
+  })
+
+  it('offers the previous month and this one for refunds', () => {
+    expect(budgetMonthOptions('2027-01-03', true)).toEqual(['2026-12', '2027-01'])
   })
 })
