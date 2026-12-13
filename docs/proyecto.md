@@ -4,7 +4,7 @@
 
 Una web app personal, instalable en el iPhone como PWA, para registrar gastos e ingresos, controlar un presupuesto mensual y ver a dónde se va el dinero. Las compras con Santander se importan solas desde los correos de notificación en Gmail.
 
-- **Usuario:** una sola persona (el autor). No es multiusuario ni se publica en tiendas.
+- **Usuario:** por ahora una sola persona (el autor); no se publica en tiendas. Todo se diseña por usuario (user_id + RLS) para poder sumar después a otra persona con su propia cuenta y datos separados.
 - **Objetivo:** saber cuánto gasto, en qué y con qué cuenta, sin capturar a mano cada compra con tarjeta.
 - **Moneda:** pesos mexicanos (MXN) únicamente.
 
