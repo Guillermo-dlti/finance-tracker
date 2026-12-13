@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { QueryState } from '../components/QueryState'
 import { useAccountBalances } from '../data/accounts'
+import { useBudgetMonth } from '../data/budget'
 import { useLookups } from '../data/lookups'
 import { usePendingCount } from '../data/review'
 import {
@@ -8,9 +9,12 @@ import {
   useRecentTransactions,
   useTransactions,
 } from '../data/transactions'
+import { useMonthlyTotals } from '../data/totals'
+import { BudgetProgress } from '../features/budget/BudgetProgress'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { creditPeriodCharges, summarize } from '../lib/balances'
+import { budgetPlan, monthSums } from '../lib/budget'
 import {
   creditPeriod,
   formatMonth,
@@ -111,6 +115,8 @@ export function HomeScreen() {
         )}
       </section>
 
+      <BudgetSummaryCard month={month} today={today} />
+
       <section className="card" aria-labelledby="accounts-title">
         <h2 id="accounts-title" className="card__title">
           Cuentas
@@ -167,6 +173,43 @@ export function HomeScreen() {
         )}
       </section>
     </main>
+  )
+}
+
+function BudgetSummaryCard({ month, today }: { month: string; today: string }) {
+  const config = useBudgetMonth(month)
+  const totals = useMonthlyTotals(month, month)
+
+  return (
+    <section className="card" aria-labelledby="budget-title">
+      <div className="card__header">
+        <h2 id="budget-title" className="card__title">
+          Presupuesto
+        </h2>
+        <Link to="/presupuesto" className="link">
+          Ver detalle
+        </Link>
+      </div>
+      {config.isPending || config.error || totals.isPending || totals.error ? (
+        <QueryState
+          error={config.error ?? totals.error}
+          onRetry={() => {
+            config.refetch()
+            totals.refetch()
+          }}
+        />
+      ) : !config.data ? (
+        <Link to="/presupuesto/editar" className="link">
+          Configura tu presupuesto
+        </Link>
+      ) : (
+        <BudgetProgress
+          budgetCents={budgetPlan(config.data.sources, config.data.savingsPct).budgetCents}
+          spentCents={monthSums(totals.data, month).expenseCents}
+          today={today}
+        />
+      )}
+    </section>
   )
 }
 
