@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { QueryState } from '../components/QueryState'
 import { useAccountBalances } from '../data/accounts'
 import { useLookups } from '../data/lookups'
+import { usePendingCount } from '../data/review'
 import {
   useAccountTransactionsSince,
   useRecentTransactions,
@@ -30,6 +31,7 @@ export function HomeScreen() {
   const balances = useAccountBalances()
   const monthTx = useTransactions({ month })
   const recent = useRecentTransactions(5)
+  const pendingCount = usePendingCount().data ?? 0
 
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived)
   const creditAccounts = activeAccounts.filter(
@@ -73,6 +75,17 @@ export function HomeScreen() {
           </svg>
         </Link>
       </header>
+
+      {pendingCount > 0 && (
+        <Link to="/por-revisar" className="review-banner">
+          <span>
+            {pendingCount === 1
+              ? '1 movimiento por revisar'
+              : `${pendingCount} movimientos por revisar`}
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
 
       <section className="card" aria-labelledby="month-title">
         <h2 id="month-title" className="card__title">

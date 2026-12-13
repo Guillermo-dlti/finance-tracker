@@ -119,17 +119,73 @@ export type Database = {
         }
         Relationships: []
       }
+      email_imports: {
+        Row: {
+          body: string | null
+          created_at: string
+          error: string | null
+          id: string
+          message_id: string
+          received_at: string | null
+          resolved: boolean
+          status: string
+          subject: string | null
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          message_id: string
+          received_at?: string | null
+          resolved?: boolean
+          status: string
+          subject?: string | null
+          transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          message_id?: string
+          received_at?: string | null
+          resolved?: boolean
+          status?: string
+          subject?: string | null
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_imports_transaction_fk"
+            columns: ["transaction_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           account_id: string
-          amount_cents: number
+          amount_cents: number | null
           category_id: string | null
           created_at: string
           description: string | null
           email_message_id: string | null
           id: string
+          merchant: string | null
           note: string | null
           occurred_on: string
+          possible_duplicate_of: string | null
           source: string
           status: string
           to_account_id: string | null
@@ -140,14 +196,16 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_id: string
-          amount_cents: number
+          amount_cents?: number | null
           category_id?: string | null
           created_at?: string
           description?: string | null
           email_message_id?: string | null
           id?: string
+          merchant?: string | null
           note?: string | null
           occurred_on?: string
+          possible_duplicate_of?: string | null
           source?: string
           status?: string
           to_account_id?: string | null
@@ -157,14 +215,16 @@ export type Database = {
         }
         Update: {
           account_id?: string
-          amount_cents?: number
+          amount_cents?: number | null
           category_id?: string | null
           created_at?: string
           description?: string | null
           email_message_id?: string | null
           id?: string
+          merchant?: string | null
           note?: string | null
           occurred_on?: string
+          possible_duplicate_of?: string | null
           source?: string
           status?: string
           to_account_id?: string | null

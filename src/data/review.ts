@@ -1,0 +1,147 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '../lib/supabase'
+import type { EmailImport, ReviewTransaction, Transaction } from '../lib/types'
+import { accountKeys } from './accounts'
+import { transactionKeys } from './transactions'
+
+export const reviewKeys = {
+  all: ['review'] as const,
+  pending: ['review', 'pending'] as const,
+  errors: ['review', 'errors'] as const,
+  count: ['review', 'count'] as const,
+}
+
+export interface PendingReview {
+  items: ReviewTransaction[]
+  /** Manual transactions that imported ones may duplicate, by id. */
+  duplicates: Map<string, Transaction>
+}
+
+/** Imported transactions waiting for review, newest first. */
+export function usePendingReview() {
+  return useQuery({
+    queryKey: reviewKeys.pending,
+    queryFn: async (): Promise<PendingReview> => {
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('status', 'pending_review')
+        .order('occurred_on', { ascending: false })
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      const items = data as ReviewTransaction[]
+
+      const ids = [
+        ...new Set(items.map((t) => t.possible_duplicate_of).filter((id): id is string => !!id)),
+      ]
+      const duplicates = new Map<string, Transaction>()
+      if (ids.length > 0) {
+        const res = await supabase.from('transactions').select('*').in('id', ids)
+        if (res.error) throw res.error
+        for (const t of res.data as Transaction[]) duplicates.set(t.id, t)
+      }
+      return { items, duplicates }
+    },
+  })
+}
+
+export type ImportError = Pick<
+  EmailImport,
+  'id' | 'message_id' | 'received_at' | 'subject' | 'status' | 'error' | 'body' | 'created_at'
+>
+
+/** Emails the importer could not turn into a transaction, not yet dismissed. */
+export function useImportErrors() {
+  return useQuery({
+    queryKey: reviewKeys.errors,
+    queryFn: async (): Promise<ImportError[]> => {
+      const { data, error } = await supabase
+        .from('email_imports')
+        .select('id, message_id, received_at, subject, status, error, body, created_at')
+        .neq('status', 'imported')
+        .eq('resolved', false)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return data as ImportError[]
+    },
+  })
+}
+
+/** Pending transactions plus unresolved import errors, for the tab badge. */
+export function usePendingCount() {
+  return useQuery({
+    queryKey: reviewKeys.count,
+    queryFn: async (): Promise<number> => {
+      const [pending, errors] = await Promise.all([
+        supabase
+          .from('transactions')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'pending_review'),
+        supabase
+          .from('email_imports')
+          .select('id', { count: 'exact', head: true })
+          .neq('status', 'imported')
+          .eq('resolved', false),
+      ])
+      if (pending.error) throw pending.error
+      if (errors.error) throw errors.error
+      return (pending.count ?? 0) + (errors.count ?? 0)
+    },
+  })
+}
+
+function useInvalidateReview() {
+  const queryClient = useQueryClient()
+  return () => {
+    queryClient.invalidateQueries({ queryKey: reviewKeys.all })
+    queryClient.invalidateQueries({ queryKey: transactionKeys.all })
+    queryClient.invalidateQueries({ queryKey: accountKeys.balances })
+  }
+}
+
+export interface ConfirmReviewInput {
+  id: string
+  amount_cents: number
+  category_id: string | null
+}
+
+export function useConfirmReview() {
+  const invalidate = useInvalidateReview()
+  return useMutation({
+    mutationFn: async ({ id, amount_cents, category_id }: ConfirmReviewInput) => {
+      const { error } = await supabase
+        .from('transactions')
+        .update({ status: 'confirmed', amount_cents, category_id })
+        .eq('id', id)
+        .eq('status', 'pending_review')
+      if (error) throw error
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export function useDiscardReview() {
+  const invalidate = useInvalidateReview()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('transactions')
+        .update({ status: 'discarded' })
+        .eq('id', id)
+        .eq('status', 'pending_review')
+      if (error) throw error
+    },
+    onSuccess: invalidate,
+  })
+}
+
+export function useResolveImportError() {
+  const invalidate = useInvalidateReview()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('email_imports').update({ resolved: true }).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: invalidate,
+  })
+}

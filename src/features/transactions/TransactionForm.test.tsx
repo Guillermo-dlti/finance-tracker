@@ -155,6 +155,8 @@ describe('TransactionForm', () => {
       status: 'confirmed',
       source: 'manual',
       email_message_id: null,
+      merchant: null,
+      possible_duplicate_of: null,
     }
     const onDelete = vi.fn()
     const { onSubmit, user } = setup({ initial: existing, onDelete })

@@ -5,6 +5,7 @@ import { useAuth } from './auth/authContext'
 import { queryClient } from './lib/queryClient'
 import { HomeScreen } from './screens/HomeScreen'
 import { LoginScreen } from './screens/LoginScreen'
+import { ReviewScreen } from './screens/ReviewScreen'
 import { TabLayout } from './screens/TabLayout'
 import { TransactionsScreen } from './screens/TransactionsScreen'
 import { AccountFormScreen } from './screens/settings/AccountFormScreen'
@@ -27,6 +28,7 @@ function AppContent() {
       <Route element={<TabLayout />}>
         <Route index element={<HomeScreen />} />
         <Route path="movimientos" element={<TransactionsScreen />} />
+        <Route path="por-revisar" element={<ReviewScreen />} />
       </Route>
       <Route path="ajustes" element={<SettingsScreen />} />
       <Route path="ajustes/cuentas" element={<AccountsScreen />} />
