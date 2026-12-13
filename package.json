@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "generate-pwa-assets": "pwa-assets-generator",
-    "db:types": "supabase gen types typescript --linked > src/lib/database.types.ts"
+    "db:types": "supabase gen types typescript --remote > src/lib/database.types.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
