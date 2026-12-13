@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { looksLikeHtml, htmlToText } from '../../../supabase/functions/import-email/htmlToText.ts'
 import type { ImportError } from '../../data/review'
 
 const STATUS_LABELS: Record<string, string> = {
@@ -22,12 +23,21 @@ interface ImportErrorItemProps {
 /** An email the importer could not read, with its text to fix the parser. */
 export function ImportErrorItem({ item, busy = false, onResolve }: ImportErrorItemProps) {
   const [copied, setCopied] = useState(false)
+  const [showHtml, setShowHtml] = useState(false)
   const date = item.received_at ?? item.created_at
 
+  // Emails without a text part arrive as HTML: show the text the parser read.
+  const isHtml = item.body ? looksLikeHtml(item.body) : false
+  const text = useMemo(
+    () => (item.body && isHtml ? htmlToText(item.body) : item.body),
+    [item.body, isHtml],
+  )
+  const shown = isHtml && showHtml ? item.body : text
+
   async function copy() {
-    if (!item.body) return
+    if (!shown) return
     try {
-      await navigator.clipboard.writeText(`Asunto: ${item.subject ?? ''}\n\n${item.body}`)
+      await navigator.clipboard.writeText(`Asunto: ${item.subject ?? ''}\n\n${shown}`)
       setCopied(true)
     } catch {
       setCopied(false)
@@ -47,14 +57,26 @@ export function ImportErrorItem({ item, busy = false, onResolve }: ImportErrorIt
       {item.body && (
         <details className="import-error__details">
           <summary>Ver texto recibido</summary>
-          <pre className="import-error__body">{item.body}</pre>
+          {isHtml && (
+            <button
+              type="button"
+              className="button button--link import-error__toggle"
+              onClick={() => {
+                setShowHtml((value) => !value)
+                setCopied(false)
+              }}
+            >
+              {showHtml ? 'Ver texto convertido' : 'Ver HTML original'}
+            </button>
+          )}
+          <pre className="import-error__body">{shown}</pre>
         </details>
       )}
 
       <div className="review-card__actions">
         {item.body && (
           <button type="button" className="button button--secondary" onClick={copy}>
-            {copied ? 'Copiado' : 'Copiar texto'}
+            {copied ? 'Copiado' : isHtml && showHtml ? 'Copiar HTML' : 'Copiar texto'}
           </button>
         )}
         <button type="button" className="button button--secondary" disabled={busy} onClick={onResolve}>

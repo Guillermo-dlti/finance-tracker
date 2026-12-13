@@ -1033,6 +1033,12 @@ legend {
   cursor: pointer;
 }
 
+.import-error__toggle {
+  padding-left: 0;
+  padding-right: 0;
+  margin-bottom: 4px;
+}
+
 .import-error__body {
   margin: 0;
   max-height: 320px;
