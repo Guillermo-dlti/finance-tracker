@@ -3,6 +3,7 @@
 //
 // Request:  POST, header x-import-token, JSON { messageId, receivedAt, subject, body }
 // Response: 200 { status: 'imported' | 'duplicate' | 'unrecognized' | 'no_account' }
+//           JSON { ping: true } only checks the token: 200 { status: 'pong' }
 //           400 bad request, 401 bad token, 405 wrong method, 500 server error
 //
 // Idempotent: sending the same messageId again answers 'duplicate', so the
@@ -253,12 +254,14 @@ Deno.serve(async (req) => {
   )
   if (!userId) return json(401, { error: 'unauthorized' })
 
-  let payload: EmailPayload | null
+  let data: unknown
   try {
-    payload = readPayload(await req.json())
+    data = await req.json()
   } catch {
-    payload = null
+    data = null
   }
+  if ((data as { ping?: unknown } | null)?.ping === true) return json(200, { status: 'pong' })
+  const payload = readPayload(data)
   if (!payload) return json(400, { error: 'bad_request' })
 
   const db = createClient(
