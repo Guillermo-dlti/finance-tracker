@@ -176,30 +176,76 @@ describe('categoryCosts', () => {
 })
 
 describe('fixedCosts', () => {
-  it('sets aside the larger of planned and actual cost', () => {
-    const costs = new Map([
-      ['cat-rent', 1_200_000],
-      ['cat-subs', 20_000],
-      ['cat-gym', 0],
-    ])
+  const gym = [{ categoryId: 'cat-gym', limitCents: 59_900 }]
+  const laptop = [{ categoryId: 'cat-laptop', limitCents: 229_200 }]
+  const fixed = (limits: { categoryId: string; limitCents: number }[], totals: MonthlyTotal[]) =>
+    fixedCosts(
+      limits.map((l) => l.categoryId),
+      limits,
+      categoryCosts(totals, '2026-12'),
+    ).items[0]
+
+  it('a refunded fixed expense is paid and sets nothing aside', () => {
+    expect(
+      fixed(gym, [
+        total('2026-12', 'expense', 74_800, 'cat-gym'),
+        total('2026-12', 'refund', 74_800, 'cat-gym'),
+      ]),
+    ).toEqual({
+      categoryId: 'cat-gym',
+      plannedCents: 59_900,
+      spentCents: 74_800,
+      refundedCents: 74_800,
+      costCents: 0,
+      pendingCents: 0,
+      reservedCents: 0,
+    })
+  })
+
+  it('before paying, sets aside and still owes the planned amount', () => {
+    expect(fixed(gym, [])).toMatchObject({ spentCents: 0, reservedCents: 59_900, pendingCents: 59_900 })
+    expect(fixed(laptop, [])).toMatchObject({
+      plannedCents: 229_200,
+      reservedCents: 229_200,
+      pendingCents: 229_200,
+    })
+  })
+
+  it('after paying, sets aside what it cost and owes nothing', () => {
+    expect(fixed(gym, [total('2026-12', 'expense', 59_900, 'cat-gym')])).toMatchObject({
+      spentCents: 59_900,
+      costCents: 59_900,
+      reservedCents: 59_900,
+      pendingCents: 0,
+    })
+  })
+
+  it('sums what is set aside and what is still to pay', () => {
     const limits = [
       { categoryId: 'cat-rent', limitCents: 1_200_000 },
       { categoryId: 'cat-subs', limitCents: 60_000 },
       { categoryId: 'cat-food', limitCents: 500_000 },
     ]
-    expect(fixedCosts(['cat-rent', 'cat-subs', 'cat-gym'], limits, costs)).toEqual({
-      items: [
-        { categoryId: 'cat-rent', plannedCents: 1_200_000, costCents: 1_200_000, reservedCents: 1_200_000, pendingCents: 0 },
-        { categoryId: 'cat-subs', plannedCents: 60_000, costCents: 20_000, reservedCents: 60_000, pendingCents: 40_000 },
-        { categoryId: 'cat-gym', plannedCents: 0, costCents: 0, reservedCents: 0, pendingCents: 0 },
-      ],
-      totalCents: 1_260_000,
-      pendingCents: 40_000,
-    })
+    const totals = [
+      total('2026-12', 'expense', 1_200_000, 'cat-rent'),
+      total('2026-12', 'expense', 20_000, 'cat-subs'),
+    ]
+    const summary = fixedCosts(['cat-rent', 'cat-subs', 'cat-gym'], limits, categoryCosts(totals, '2026-12'))
+    expect(summary.items.map((i) => [i.reservedCents, i.pendingCents])).toEqual([
+      [1_200_000, 0],
+      [60_000, 40_000],
+      [0, 0],
+    ])
+    expect(summary.totalCents).toBe(1_260_000)
+    expect(summary.pendingCents).toBe(40_000)
   })
 
   it('counts the actual cost when it passes the plan', () => {
-    const summary = fixedCosts(['cat-rent'], [{ categoryId: 'cat-rent', limitCents: 1_000 }], new Map([['cat-rent', 1_500]]))
+    const summary = fixedCosts(
+      ['cat-rent'],
+      [{ categoryId: 'cat-rent', limitCents: 1_000 }],
+      categoryCosts([total('2026-12', 'expense', 1_500, 'cat-rent')], '2026-12'),
+    )
     expect(summary.totalCents).toBe(1_500)
     expect(summary.pendingCents).toBe(0)
   })

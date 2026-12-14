@@ -166,7 +166,7 @@ export function categoryCosts(
   return { categories, unassignedRefundCents }
 }
 
-/** Te costó per category, for limits and fixed categories. */
+/** Te costó per category, for limits. */
 export function costMap(costs: CategoryCosts): Map<string, number> {
   return new Map(costs.categories.map((c) => [c.categoryId, c.costCents]))
 }
@@ -175,11 +175,16 @@ export interface FixedItem {
   categoryId: string
   /** Planned monthly amount (the month's limit of the category); 0 if none. */
   plannedCents: number
+  /** Gastaste in the category: what was paid, before refunds. */
+  spentCents: number
+  /** Refunds split into the category. */
+  refundedCents: number
+  /** Te costó: spent − refunded. */
   costCents: number
-  /** What the budget sets aside: max(planned, cost). */
-  reservedCents: number
-  /** Planned but not paid yet: max(0, planned − cost). */
+  /** Por pagar: planned but not paid yet, max(0, planned − spent). */
   pendingCents: number
+  /** Apartado: what the budget sets aside, cost + pending. */
+  reservedCents: number
 }
 
 export interface FixedSummary {
@@ -191,24 +196,33 @@ export interface FixedSummary {
 }
 
 /**
- * Fixed categories of the month: each sets aside the larger of its planned
- * amount and what it already cost, so "Libre para lo demás" is real from day 1.
+ * Fixed categories of the month. Whether one is paid goes by gross spending
+ * (a refunded fixed expense is still paid), so Por pagar = max(0, planned −
+ * spent). What it sets aside is what it cost plus what is still to pay, so
+ * "Libre para lo demás" is real from day 1 and a refund frees its part.
  */
 export function fixedCosts(
   fixedCategoryIds: string[],
   limits: CategoryLimit[],
-  costs: Map<string, number>,
+  costs: CategoryCosts,
 ): FixedSummary {
   const planned = new Map(limits.map((l) => [l.categoryId, l.limitCents]))
+  const byId = new Map(costs.categories.map((c) => [c.categoryId, c]))
   const items = fixedCategoryIds.map((categoryId) => {
     const plannedCents = planned.get(categoryId) ?? 0
-    const costCents = costs.get(categoryId) ?? 0
+    const row = byId.get(categoryId)
+    const spentCents = row?.spentCents ?? 0
+    const refundedCents = row?.refundedCents ?? 0
+    const costCents = spentCents - refundedCents
+    const pendingCents = Math.max(0, plannedCents - spentCents)
     return {
       categoryId,
       plannedCents,
+      spentCents,
+      refundedCents,
       costCents,
-      reservedCents: Math.max(plannedCents, costCents),
-      pendingCents: Math.max(0, plannedCents - costCents),
+      pendingCents,
+      reservedCents: costCents + pendingCents,
     }
   })
   return {
@@ -246,7 +260,7 @@ export function budgetTicket(
 ): BudgetTicket {
   const plan = budgetPlan(config.sources, config.savingsPct)
   const sums = monthSums(totals, month)
-  const fixed = fixedCosts(fixedCategoryIds, config.limits, costMap(categoryCosts(totals, month)))
+  const fixed = fixedCosts(fixedCategoryIds, config.limits, categoryCosts(totals, month))
   const committed = sums.costCents + fixed.pendingCents
   const left = remaining(plan.budgetCents, committed, today)
   return {

@@ -146,9 +146,11 @@ function BudgetDetails({
                     <>
                       {formatCents(item.plannedCents)} planeado ·{' '}
                       {item.pendingCents === 0 ? (
-                        <span className="amount--income">pagado ✓</span>
+                        <span className="amount--income">
+                          pagado ✓{item.refundedCents > 0 && ' · reembolsado'}
+                        </span>
                       ) : (
-                        <span className="muted">{formatCents(item.costCents)} pagado</span>
+                        <span className="muted">{formatCents(item.spentCents)} pagado</span>
                       )}
                     </>
                   ) : (

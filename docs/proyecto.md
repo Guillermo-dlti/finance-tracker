@@ -66,7 +66,11 @@ En toda la app se usan tres términos, y siempre se muestra la cuenta completa, 
 - **Ahorro:** un porcentaje de los ingresos planeados, elegido con un slider.
 - **Presupuesto del mes** = ingresos planeados − ahorro.
 - **Configuración por mes:** fuentes, porcentaje y límites se guardan para cada mes. Cambiarlos no altera los meses pasados. Un mes nuevo copia la configuración del último mes configurado.
-- **Gastos fijos:** monto mensual planeado de cada categoría fija (se guarda por mes, con los límites). Cada fija aparta lo mayor entre su monto planeado y lo que ya te costó, así "Libre para lo demás" es real desde el día 1.
+- **Gastos fijos:** monto mensual planeado de cada categoría fija (se guarda por mes, con los límites). Por cada fija:
+  - **Por pagar** = máx(0, planeado − Gastaste en la categoría). Se usa el gasto bruto: un fijo reembolsado ya está pagado.
+  - **Apartado** = Te costó + Por pagar. Así "Libre para lo demás" es real desde el día 1, y si te reembolsan un fijo su parte se libera.
+  - En la lista se muestra "pagado ✓" cuando ya no falta nada por pagar, "pagado ✓ · reembolsado" si además tuvo reembolso, o "$X pagado" (lo que gastaste) si aún falta.
+  - Ejemplo: GYM planeado $599. Antes de pagarlo aparta $599 y faltan $599; pagado, aparta $599 y faltan $0; si pagaste $748 y te los reembolsaron completos, aparta $0 y faltan $0.
 - **Límites por categoría (opcionales):** solo en las categorías de gasto no fijas que se elijan, con su propia barra y avisos sobre lo que te costó.
 - **Avisos** al llegar al 80 % y al pasar el 100 %, tanto del presupuesto total como de cada límite.
 
@@ -92,6 +96,7 @@ LO QUE LLEVAS                     AHORRO DEL MES
   Reembolsos sin asignar: −$500
 ```
 
+- **Fijos** = suma de lo apartado por cada fija.
 - **Te quedan** = Puedes gastar − Te costó − Fijos por pagar, y cuánto toca por día en lo que resta del mes (contando hoy). Si Te costó pasa lo que puedes gastar: "Te pasaste por $X".
 - **Barra apilada**: siempre mide "Puedes gastar". Lleva como máximo 4 segmentos de color: las 3 categorías que más te costaron y "Otras" con el resto, cada uno con su emoji y nombre corto si cabe (si no, solo el emoji). Luego los fijos por pagar rayados y lo que queda en gris claro con "Te quedan $X". Los reembolsos no se dibujan: el área de gasto mide lo que te costó, repartida entre las categorías según lo que costó cada una. Si te pasas, la barra queda llena y debajo aparece una barra roja proporcional con "Te pasaste por $X" (o "Con los fijos por pagar te pasarías por $X").
 - **¿En qué se fue?**: lista de todas las categorías de mayor a menor "te costó", con el mismo color que en la barra, emoji y monto ("$gastado − $reembolsado = $te costó" si tuvo reembolso). "Otras" se expande. Tocar una categoría abre Movimientos filtrado por esa categoría y mes. Los reembolsos sin asignar van como una línea al final.
@@ -118,7 +123,7 @@ LO QUE LLEVAS                     AHORRO DEL MES
 | Ingreso | El de su fecha; si llega en los últimos 5 días del mes, el mes siguiente (el sueldo llega el último día hábil y es para el mes siguiente) | Su mes / mes siguiente |
 | Reembolso | El de su fecha | Mes anterior / su mes (para alinearlo con el gasto que cubre) |
 
-- **Reembolsos** (ingresos en una categoría "Es reembolso"): no cuentan como ingreso. Se restan de lo gastado del mes (Te costó = Gastaste − Te reembolsaron) y cada parte repartida se resta de su categoría en las gráficas, en su límite y en su gasto fijo. Lo no repartido ("Sin asignar") solo baja el total.
+- **Reembolsos** (ingresos en una categoría "Es reembolso"): no cuentan como ingreso. Se restan de lo gastado del mes (Te costó = Gastaste − Te reembolsaron) y cada parte repartida se resta de su categoría en las gráficas, en su límite y en lo apartado de su gasto fijo (no en lo que falta por pagar, que va por lo gastado). Lo no repartido ("Sin asignar") solo baja el total.
 - El mes de presupuesto solo afecta presupuesto, ahorro, gráficas y el resumen de Inicio. La lista de movimientos y los saldos van por fecha.
 
 Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito como reembolso repartido completo a Gasolina; a fin de mes pago la TDC desde débito con una transferencia. El gasto y el reembolso se anulan, así que la gasolina no mueve el presupuesto ni el ahorro, y la transferencia no cuenta. Los saldos cuadran: la TDC queda en $0 y el débito sin cambio neto.
