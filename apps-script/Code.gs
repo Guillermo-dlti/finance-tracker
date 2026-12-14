@@ -162,7 +162,8 @@ function send_(config, message) {
   }
 
   var status = JSON.parse(response.getContentText()).status;
-  if (status === 'imported' || status === 'duplicate') return 'ok';
+  // ignored: a Santander notice that is not a transaction (promotion, statement).
+  if (status === 'imported' || status === 'duplicate' || status === 'ignored') return 'ok';
   Logger.log('No importado (' + status + '): ' + message.getId());
   return 'error';
 }

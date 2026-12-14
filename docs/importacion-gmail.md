@@ -62,13 +62,14 @@ npm run import:test -- spei-in.txt         3333=<terminación de tu cuenta de d�
 npm run import:test -- spei-in.html        3333=<terminación de tu cuenta de débito>  # correo solo en HTML
 npm run import:test -- transfer-out.txt    3333=<terminación de tu cuenta de débito>
 npm run import:test -- card-payment.txt    1111=<terminación de tu TDC>
-npm run import:test -- promo.txt           # debe responder "unrecognized"
+npm run import:test -- promo.txt           # debe responder "ignored"
 ```
 
 Qué esperar:
 
 - `{"status":"imported"}`: el movimiento aparece en "Por revisar".
 - Repetir con `--message-id <el messageId que imprimió>` responde `duplicate`, sin crear otro.
+- `ignored`: el correo no es un movimiento (promoción, estado de cuenta, aviso). Ver "Correos ignorados" abajo.
 - `no_account`: alguna terminación no está en tus cuentas, o no la reemplazaste.
 - `HTTP 401`: el token de `.env.local` no coincide con el secreto.
 
@@ -120,6 +121,21 @@ Listo: una compra con tarjeta debe aparecer en "Por revisar" en menos de 15 minu
   - **Descartar**: no cuenta en nada.
   - **Posible duplicado**: si ya capturaste a mano un movimiento con la misma cuenta, monto y fecha, aparece un aviso con el botón "Es duplicado, descartar".
   - **Pago de TDC**: el correo no trae monto. Se sugiere lo gastado en el periodo cerrado de la tarjeta, contando solo lo ya confirmado. Confirma primero las compras pendientes de ese periodo para que la sugerencia salga completa.
+
+## Correos ignorados
+
+Santander también manda promociones, avisos de estado de cuenta y otros correos que no son movimientos. Cuando el lector no reconoce un correo, la función lo marca como **ignorado** (y no como "no reconocido") si:
+
+- el asunto es de un aviso conocido (`estado de cuenta`, `promoción`), o
+- el texto no trae ninguna terminación de cuenta o tarjeta (`terminación 1234`, `**1234`).
+
+Todos los movimientos de Santander vistos hasta ahora traen terminación, así que un tipo nuevo de movimiento (por ejemplo, un retiro en cajero) sigue apareciendo en "Correos no reconocidos" para corregir el lector. La regla vive en `supabase/functions/import-email/notMovement.ts`.
+
+- De un correo ignorado solo se guardan el asunto y la fecha, nunca el cuerpo.
+- El Apps Script lo trata como procesado (etiqueta `procesado`).
+- En la app, "Por revisar → Ver correos ignorados" lista sus asuntos para comprobar que no se ignoró nada importante.
+
+> **Al actualizar a esta versión**, vuelve a pegar `apps-script/Code.gs` en el editor de Apps Script y guarda. Con la versión anterior, un correo ignorado quedaría con la etiqueta `santander-error`. Los "no reconocidos" que ya tenías no cambian: márcalos como resueltos.
 
 ## Cuando un correo no se reconoce
 

@@ -87,19 +87,21 @@ select lives_ok(
 );
 
 select throws_ok(
-  $$ insert into public.transactions (user_id, type, amount_cents, occurred_on, account_id, category_id, covers_category_id)
+  $$ insert into public.transactions (user_id, type, amount_cents, occurred_on, account_id, category_id, refund_splits)
      values ('00000000-0000-4000-8000-00000000a201', 'income', 1000, '2026-12-10',
-             '00000000-0000-4000-8000-00000000b201', (select sueldo from ids), (select gasolina from ids)) $$,
+             '00000000-0000-4000-8000-00000000b201', (select sueldo from ids),
+             jsonb_build_array(jsonb_build_object('category_id', (select gasolina from ids), 'amount_cents', 1000))) $$,
   '23514', null,
-  'only a refund can cover an expense category'
+  'only a refund can be split into an expense category'
 );
 
 select throws_ok(
-  $$ insert into public.transactions (user_id, type, amount_cents, occurred_on, account_id, category_id, covers_category_id)
+  $$ insert into public.transactions (user_id, type, amount_cents, occurred_on, account_id, category_id, refund_splits)
      values ('00000000-0000-4000-8000-00000000a201', 'income', 1000, '2026-12-10',
-             '00000000-0000-4000-8000-00000000b201', (select reembolso from ids), (select sueldo from ids)) $$,
+             '00000000-0000-4000-8000-00000000b201', (select reembolso from ids),
+             jsonb_build_array(jsonb_build_object('category_id', (select sueldo from ids), 'amount_cents', 1000))) $$,
   '23514', null,
-  'the covered category must be an expense category'
+  'a refund can only be split into expense categories'
 );
 
 -- ---------------------------------------------------------------------------
@@ -107,14 +109,15 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 
 select lives_ok(
-  $$ insert into public.transactions (user_id, type, amount_cents, occurred_on, account_id, to_account_id, category_id, covers_category_id)
+  $$ insert into public.transactions (user_id, type, amount_cents, occurred_on, account_id, to_account_id, category_id, refund_splits)
      values
        ('00000000-0000-4000-8000-00000000a201', 'expense', 100000, '2026-12-10',
-        '00000000-0000-4000-8000-00000000b202', null, (select gasolina from ids), null),
+        '00000000-0000-4000-8000-00000000b202', null, (select gasolina from ids), '[]'),
        ('00000000-0000-4000-8000-00000000a201', 'income', 100000, '2026-12-12',
-        '00000000-0000-4000-8000-00000000b201', null, (select reembolso from ids), (select gasolina from ids)),
+        '00000000-0000-4000-8000-00000000b201', null, (select reembolso from ids),
+        jsonb_build_array(jsonb_build_object('category_id', (select gasolina from ids), 'amount_cents', 100000))),
        ('00000000-0000-4000-8000-00000000a201', 'transfer', 100000, '2026-12-30',
-        '00000000-0000-4000-8000-00000000b201', '00000000-0000-4000-8000-00000000b202', null, null) $$,
+        '00000000-0000-4000-8000-00000000b201', '00000000-0000-4000-8000-00000000b202', null, '[]') $$,
   'the gasoline case can be recorded'
 );
 

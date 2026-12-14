@@ -2,9 +2,12 @@
 // and stores it as a transaction pending review.
 //
 // Request:  POST, header x-import-token, JSON { messageId, receivedAt, subject, body }
-// Response: 200 { status: 'imported' | 'duplicate' | 'unrecognized' | 'no_account' }
+// Response: 200 { status: 'imported' | 'duplicate' | 'ignored' | 'unrecognized' | 'no_account' }
 //           JSON { ping: true } only checks the token: 200 { status: 'pong' }
 //           400 bad request, 401 bad token, 405 wrong method, 500 server error
+//
+// 'ignored': a Santander email that is not a transaction (promotion, notice);
+// only its subject and date are logged (see notMovement.ts).
 //
 // Idempotent: sending the same messageId again answers 'duplicate', so the
 // Apps Script can resend without creating duplicates. A message that failed
@@ -17,6 +20,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { authenticate } from './auth.ts'
 import { classify, type AccountRef, type TransactionDraft } from './classify.ts'
+import { isNotMovement } from './notMovement.ts'
 import { toPlainText } from './htmlToText.ts'
 import { parseSantander } from './parsers/santander.ts'
 
@@ -27,7 +31,12 @@ interface EmailPayload {
   body: string
 }
 
-type ImportStatus = 'imported' | 'duplicate' | 'unrecognized' | 'no_account'
+type ImportStatus = 'imported' | 'duplicate' | 'ignored' | 'unrecognized' | 'no_account'
+
+interface RefundSplit {
+  category_id: string
+  amount_cents: number
+}
 
 const MAX_BODY = 100_000
 
@@ -63,7 +72,7 @@ function likeExact(text: string): string {
 
 interface Suggestion {
   categoryId: string | null
-  coversCategoryId: string | null
+  refundSplits: RefundSplit[]
 }
 
 class Importer {
@@ -85,7 +94,12 @@ class Importer {
 
     // Some emails have no text part: getPlainBody() then returns the HTML.
     // The log keeps the original body so the app can show both versions.
-    const parsed = parseSantander(this.email.subject, toPlainText(this.email.body))
+    const text = toPlainText(this.email.body)
+    const parsed = parseSantander(this.email.subject, text)
+    if (!parsed && isNotMovement(this.email.subject, text)) {
+      await this.logIgnored()
+      return { status: 'ignored' }
+    }
     if (!parsed) {
       await this.logFailure('unrecognized', 'El lector de Santander no reconoció el formato')
       return { status: 'unrecognized' }
@@ -109,7 +123,7 @@ class Importer {
         user_id: this.userId,
         ...draft,
         category_id: suggestion.categoryId,
-        covers_category_id: suggestion.coversCategoryId,
+        refund_splits: suggestion.refundSplits,
         possible_duplicate_of: duplicateOf,
         status: 'pending_review',
         source: 'gmail',
@@ -166,7 +180,7 @@ class Importer {
   }
 
   /**
-   * Category (and, for refunds, the covered expense category) of the last
+   * Category (and, for refunds, how it was split) of the last
    * confirmed transaction from the same merchant and payment concept; then
    * from the same merchant; then a manual transaction whose description is
    * the merchant name. For SPEI the merchant is the sender, so the concept
@@ -174,13 +188,13 @@ class Importer {
    * is left automatic.
    */
   private async suggest(draft: TransactionDraft): Promise<Suggestion> {
-    const none: Suggestion = { categoryId: null, coversCategoryId: null }
+    const none: Suggestion = { categoryId: null, refundSplits: [] }
     if (draft.type === 'transfer' || !draft.merchant) return none
 
     const base = () =>
       this.db
         .from('transactions')
-        .select('category_id, covers_category_id')
+        .select('category_id, amount_cents, refund_splits')
         .eq('user_id', this.userId)
         .eq('status', 'confirmed')
         .eq('type', draft.type)
@@ -208,26 +222,48 @@ class Importer {
       if (row) {
         return {
           categoryId: row.category_id,
-          coversCategoryId: await this.stillCovers(row.category_id, row.covers_category_id),
+          refundSplits: await this.suggestSplits(
+            row.category_id,
+            row.amount_cents,
+            row.refund_splits as unknown as RefundSplit[],
+            draft.amount_cents,
+          ),
         }
       }
     }
     return none
   }
 
-  /** Keeps a covered category only while the suggested category is still a refund. */
-  private async stillCovers(
+  /**
+   * The split of the previous refund, while its category is still a refund:
+   * the same split when the amount is the same (a recurring refund); the whole
+   * new amount when it went to a single category; otherwise none. Archived
+   * categories are dropped.
+   */
+  private async suggestSplits(
     categoryId: string | null,
-    coversCategoryId: string | null,
-  ): Promise<string | null> {
-    if (!categoryId || !coversCategoryId) return null
+    previousAmount: number | null,
+    previousSplits: RefundSplit[],
+    amount: number | null,
+  ): Promise<RefundSplit[]> {
+    if (!categoryId || amount === null || previousSplits.length === 0) return []
+    const ids = [categoryId, ...previousSplits.map((s) => s.category_id)]
     const { data, error } = await this.db
       .from('categories')
-      .select('is_refund')
-      .eq('id', categoryId)
-      .maybeSingle()
+      .select('id, is_refund, archived')
+      .eq('user_id', this.userId)
+      .in('id', ids)
     if (error) throw error
-    return data?.is_refund ? coversCategoryId : null
+    const byId = new Map(data.map((c) => [c.id, c]))
+    if (!byId.get(categoryId)?.is_refund) return []
+    if (previousSplits.some((s) => !byId.get(s.category_id) || byId.get(s.category_id)!.archived)) {
+      return []
+    }
+    if (previousAmount === amount) return previousSplits
+    if (previousSplits.length === 1) {
+      return [{ category_id: previousSplits[0].category_id, amount_cents: amount }]
+    }
+    return []
   }
 
   /** A manual transaction with the same account, amount and date. */
@@ -261,6 +297,16 @@ class Importer {
       error: null,
       body: null,
       transaction_id: transactionId,
+      resolved: true,
+    })
+  }
+
+  private async logIgnored(): Promise<void> {
+    await this.upsertLog({
+      status: 'ignored',
+      error: null,
+      body: null,
+      transaction_id: null,
       resolved: true,
     })
   }
