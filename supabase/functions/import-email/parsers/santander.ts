@@ -52,8 +52,10 @@ export function flatten(text: string): string {
     .trim()
 }
 
-// Amount like "$1,234.50 MXN" / "$ 150.00 MXP". Group 1: the number.
-const AMOUNT = String.raw`\$\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(?:MXN|MXP)?`
+// Amount like "$1,234.50 MXN" / "$ 150.00 MXP". Some emails repeat the sign
+// or the currency ("$$2,410.50 MXP MXN"), so both may appear any number of
+// times. Group 1: the number.
+const AMOUNT = String.raw`(?:\$\s*)+(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?:\s*(?:MXN|MXP)\b)*`
 // "terminación 1111", "terminacion: 1111", "terminación **1111" (after flatten).
 const LAST_FOUR = String.raw`terminaci[oó]n\s*:?\s*(\d{4})\b`
 
@@ -184,7 +186,7 @@ function parseSpeiIncome(text: string): SpeiIncome | null {
 
 function parseTransferOut(text: string): TransferOut | null {
   const re = new RegExp(
-    String.raw`realizaste una transferencia de tu cuenta\s+${LAST_FOUR}\s*a la cuenta\s+${LAST_FOUR}(?:\s+en\s+(.+?))?\s*\.?\s*(?=Detalles de la operaci[oó]n|Importe\s*:)`,
+    String.raw`realizaste una transferencia de tu cuenta\s+${LAST_FOUR}\s*a la cuenta\s+${LAST_FOUR}(?:\s+en\s+(.+?))?\s*\.?\s*(?=Detalles? de la operaci[oó]n|Importe\s*:)`,
     'iu',
   )
   const match = re.exec(text)

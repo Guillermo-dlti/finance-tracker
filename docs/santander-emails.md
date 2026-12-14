@@ -12,11 +12,12 @@ Verificado en diciembre de 2026 con correos reales (guardados fuera del repo).
 | 2. Compra débito | `Pago/Compra con Tarjeta Santander` | `notificacion@operaciones.santander.com.mx` | igual que la compra TDC |
 | 3. Abono SPEI | `Has recibido un depósito a tu cuenta` | `notificacion@operaciones.santander.com.mx` | solo HTML |
 | 4. Transferencia enviada | `Confirmación de transferencia` | `santander@envio.santander.com.mx` | solo HTML (UTF-8, 8bit) |
+| 4b. Transferencia enviada (plantilla nueva) | `Confirmación de transferencia` | `notificacion@operaciones.santander.com.mx` | igual que la compra TDC |
 | 5. Pago de TDC propia | `Pago de tarjeta de crédito propias.` | `notificaciones@notificaciones.santander.com.mx` | solo HTML (ISO-8859-1, quoted-printable) más el logo GIF |
 
 - Hay tres remitentes distintos, todos bajo `santander.com.mx`: por eso el filtro de Gmail usa el dominio.
 - En todos, `getPlainBody()` devuelve HTML: en las compras porque Santander pone HTML en la parte text/plain, y en los demás porque no hay parte de texto. La función lo convierte a texto (`supabase/functions/import-email/htmlToText.ts`) antes del lector. Los ejemplos de abajo son ese texto ya convertido; el lector debe ser tolerante a espacios y saltos de línea.
-- Fixtures con la misma estructura MIME y HTML que los reales, y datos inventados, en `supabase/functions/import-email/parsers/fixtures/santander/`: `credit-purchase.eml`, `debit-purchase.eml`, `spei-in.html`, `transfer-out.eml` y `card-payment.eml`. Las pruebas los leen como el Apps Script (`parsers/readEml.ts`) y los pasan por `toPlainText` + `parseSantander`.
+- Fixtures con la misma estructura MIME y HTML que los reales, y datos inventados, en `supabase/functions/import-email/parsers/fixtures/santander/`: `credit-purchase.eml`, `debit-purchase.eml`, `spei-in.html`, `transfer-out.eml`, `transfer-out-variant.eml` y `card-payment.eml`. Las pruebas los leen como el Apps Script (`parsers/readEml.ts`) y los pasan por `toPlainText` + `parseSantander`.
 
 ## 1. Compra con tarjeta de crédito
 
@@ -158,6 +159,40 @@ Comunícate de inmediato a SuperLínea
 
 - Si la terminación destino pertenece a una cuenta propia: transferencia entre cuentas. Si no: gasto en la cuenta origen.
 - Ojo: la moneda aparece como `MXP`.
+
+### 4b. Variante con la plantilla nueva
+
+Remitente: `notificacion@operaciones.santander.com.mx`, con la misma estructura MIME que las compras (fixture `transfer-out-variant.eml`). Texto convertido:
+
+```
+12/01/2027
+
+Confirmación de transferencia
+
+Estimado Cliente, realizaste una transferencia de tu cuenta
+terminación 3333 a la cuenta terminación 5555 en BANCO EJEMPLO.
+
+Detalle de la operación
+
+Importe:
+
+$$2,410.50 MXP MXN
+
+Fecha:
+
+12/01/2027
+
+Hora:
+
+14:05 hrs hrs.
+
+Referencia:
+
+7654321
+```
+
+- `Detalle` en singular, una fecha suelta antes del título y cada valor en su propia línea.
+- El importe trae el signo `$` repetido y dos monedas (`MXP MXN`). El lector acepta cualquier número de `$` antes del monto y cualquier número de `MXN`/`MXP` después, en todos los tipos de correo.
 
 ## 5. Pago de tarjeta de crédito propia
 

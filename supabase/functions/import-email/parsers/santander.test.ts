@@ -159,6 +159,21 @@ describe('parseSantander', () => {
       },
     },
     {
+      // Same as transfer-out.eml but in the newer template: "Detalle" instead
+      // of "Detalles", one field per line and "Importe: $$… MXP MXN".
+      file: 'transfer-out-variant.eml',
+      from: 'Santander <notificacion@operaciones.santander.com.mx>',
+      subject: 'Confirmación de transferencia',
+      result: {
+        kind: 'transfer_out',
+        fromLastFour: '3333',
+        toLastFour: '5555',
+        toBank: 'BANCO EJEMPLO',
+        amountCents: 241050,
+        date: '2027-01-12',
+      },
+    },
+    {
       file: 'card-payment.eml',
       from: 'Avisos Santander <notificaciones@notificaciones.santander.com.mx>',
       subject: 'Pago de tarjeta de crédito propias.',
@@ -215,6 +230,28 @@ describe('parseSantander', () => {
       toLastFour: '5555',
       toBank: null,
     })
+  })
+
+  for (const amount of ['$$150.00 MXP MXN', '$ $150.00 MXN MXN', '$150.00', '$$$150 MXN']) {
+    it(`reads a transfer amount written as "${amount}"`, () => {
+      const { subject, body } = loadFixture('transfer-out.txt')
+      const text = body.replace('$150.00 MXP', () => amount)
+      expect(text).toContain(amount)
+      expect(parseSantander(subject, text)).toMatchObject({ kind: 'transfer_out', amountCents: 15000 })
+    })
+  }
+
+  it('reads a purchase amount with a repeated dollar sign and currency', () => {
+    const { subject, body } = loadFixture('credit-purchase.txt')
+    const text = body.replace('$1,234.50 MXN.', () => '$$1,234.50 MXP MXN.')
+    expect(text).toContain('$$1,234.50 MXP MXN.')
+    expect(parseSantander(subject, text)).toEqual(expected['credit-purchase.txt'])
+  })
+
+  it('reads an SPEI amount with a repeated dollar sign and currency', () => {
+    const text =
+      'recibiste vía SPEI un abono por $$1.5 MXP MXN a tu cuenta terminación 3333. Fecha: 02/01/2027'
+    expect(parseSantander('', text)).toMatchObject({ kind: 'spei_in', amountCents: 150 })
   })
 
   it('reads an SPEI without the optional detail fields', () => {
