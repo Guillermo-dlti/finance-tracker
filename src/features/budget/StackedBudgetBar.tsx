@@ -1,134 +1,113 @@
 import type { CSSProperties } from 'react'
 import type { BarSegment, StackedBar } from '../../lib/budget'
 import { formatCents } from '../../lib/money'
+import { textColorOn } from '../../lib/palette'
 import type { Category } from '../../lib/types'
-import { segmentName, UNASSIGNED_KEY } from './budgetSummary'
 
-const pct = (cents: number, scale: number) => `${(Math.max(0, cents) / scale) * 100}%`
+const OTHERS_COLOR = '#4b5563'
 
-function segmentStyle(segment: BarSegment, categoriesById: Map<string, Category>): CSSProperties {
-  if (segment.kind !== 'category') return {}
-  return { '--segment-color': categoriesById.get(segment.categoryIds[0])?.color } as CSSProperties
+const pct = (cents: number, total: number) => `${total > 0 ? (cents / total) * 100 : 0}%`
+
+/** First word of a category name, for the label inside its segment. */
+function shortName(name: string): string {
+  return name.split(/\s+/)[0]
+}
+
+function Segment({
+  segment,
+  budgetCents,
+  leftCents,
+  categoriesById,
+  compact,
+}: {
+  segment: BarSegment
+  budgetCents: number
+  leftCents: number
+  categoriesById: Map<string, Category>
+  compact: boolean
+}) {
+  const style: CSSProperties = { width: pct(segment.cents, budgetCents) }
+  let icon = ''
+  let name = ''
+  if (segment.kind === 'category') {
+    const c = categoriesById.get(segment.categoryIds[0])
+    const color = c?.color ?? OTHERS_COLOR
+    Object.assign(style, { background: color, color: textColorOn(color) })
+    icon = c?.icon ?? '📦'
+    name = shortName(c?.name ?? 'Categoría')
+  } else if (segment.kind === 'others') {
+    Object.assign(style, { background: OTHERS_COLOR, color: textColorOn(OTHERS_COLOR) })
+    name = 'Otras'
+  }
+
+  return (
+    <span className={`budget-bar__segment budget-bar__segment--${segment.kind}`} style={style}>
+      {segment.kind === 'left' && !compact ? (
+        <span className="budget-bar__label budget-bar__label--left">
+          Te quedan {formatCents(leftCents)}
+        </span>
+      ) : segment.kind === 'category' || segment.kind === 'others' ? (
+        <span className="budget-bar__label">
+          {icon && (
+            <span className="budget-bar__icon" aria-hidden="true">
+              {icon}
+            </span>
+          )}
+          {!compact && <span className="budget-bar__name">{name}</span>}
+        </span>
+      ) : null}
+    </span>
+  )
 }
 
 /**
- * The month's budget as one bar: a segment per category by what it cost (in
- * its color), fixed still to pay (hatched), what is left (gray). Refunds
- * without a category are drawn hatched in green over the end of the
- * categories. Past the budget, the bar grows, a line marks where the budget
- * ends and the excess is outlined in red.
+ * The month's budget as one bar that always measures what you can spend: the
+ * top categories by what they cost (in their color, with emoji and short name
+ * when it fits), "Otras", fixed still to pay (hatched) and what is left (light
+ * gray). Refunds are not drawn. Past the budget the bar is full and a second,
+ * red bar below shows by how much, in proportion.
  *
- * `compact` (Home) is a picture only. The full version has a legend whose
- * items select a segment; tapping the bar selects too.
+ * `compact` (Home) is shorter and shows only emojis.
  */
 export function StackedBudgetBar({
   bar,
   categoriesById,
   compact = false,
-  selected,
-  onSelect,
   label,
 }: {
   bar: StackedBar
   categoriesById: Map<string, Category>
   compact?: boolean
-  selected?: string | null
-  onSelect?: (key: string | null) => void
   /** Accessible summary of the bar. */
   label: string
 }) {
-  const { scaleCents, budgetCents, overCents, refundOverlay } = bar
-  const toggle = (key: string) => onSelect?.(selected === key ? null : key)
-
-  const track = (
-    <div
-      className={`stacked__track${compact ? ' stacked__track--compact' : ''}`}
-      role="img"
-      aria-label={label}
-    >
-      {bar.segments.map((s) => (
-        <span
-          key={s.key}
-          className={`stacked__segment stacked__segment--${s.kind}${
-            selected && selected !== s.key ? ' stacked__segment--dim' : ''
-          }`}
-          style={{
-            ...segmentStyle(s, categoriesById),
-            left: pct(s.startCents, scaleCents),
-            width: pct(s.cents, scaleCents),
-          }}
-          onClick={compact ? undefined : () => toggle(s.key)}
-        />
-      ))}
-      {refundOverlay && (
-        <span
-          className="stacked__refund"
-          style={{
-            left: pct(refundOverlay.startCents, scaleCents),
-            width: pct(refundOverlay.cents, scaleCents),
-          }}
-          onClick={compact ? undefined : () => toggle(UNASSIGNED_KEY)}
-        />
-      )}
-      {overCents > 0 && (
-        <>
-          <span
-            className="stacked__over"
-            style={{ left: pct(budgetCents, scaleCents), width: pct(overCents, scaleCents) }}
-          />
-          <span className="stacked__limit" style={{ left: pct(budgetCents, scaleCents) }} />
-        </>
-      )}
-    </div>
-  )
-
-  if (compact) return <div className="stacked">{track}</div>
-
+  const { budgetCents, overCents } = bar
   return (
-    <div className="stacked">
-      {track}
-      <div className="stacked__scale" aria-hidden="true">
-        <span>$0</span>
-        <span>
-          {overCents > 0 ? 'Puedes gastar ' : ''}
-          {formatCents(budgetCents)}
-          {overCents > 0 && <strong className="amount--expense"> · te pasas {formatCents(overCents)}</strong>}
-        </span>
-      </div>
-      <ul className="stacked__legend">
+    <div className={`budget-bar${compact ? ' budget-bar--compact' : ''}`} role="img" aria-label={label}>
+      <div className="budget-bar__track">
         {bar.segments.map((s) => (
-          <li key={s.key}>
-            <button
-              type="button"
-              className="stacked__key"
-              aria-pressed={selected === s.key}
-              onClick={() => toggle(s.key)}
-            >
-              <span
-                className={`stacked__swatch stacked__segment--${s.kind}`}
-                style={segmentStyle(s, categoriesById)}
-                aria-hidden="true"
-              />
-              <span className="stacked__key-name">{segmentName(s, categoriesById)}</span>
-              <span className="stacked__key-amount">{formatCents(s.cents)}</span>
-            </button>
-          </li>
+          <Segment
+            key={s.key}
+            segment={s}
+            budgetCents={budgetCents}
+            leftCents={bar.leftCents}
+            categoriesById={categoriesById}
+            compact={compact}
+          />
         ))}
-        {refundOverlay && (
-          <li>
-            <button
-              type="button"
-              className="stacked__key"
-              aria-pressed={selected === UNASSIGNED_KEY}
-              onClick={() => toggle(UNASSIGNED_KEY)}
-            >
-              <span className="stacked__swatch stacked__refund--swatch" aria-hidden="true" />
-              <span className="stacked__key-name">Reembolsos sin asignar</span>
-              <span className="stacked__key-amount">−{formatCents(refundOverlay.cents)}</span>
-            </button>
-          </li>
-        )}
-      </ul>
+      </div>
+      {overCents > 0 && (
+        <div className="budget-bar__over">
+          <span
+            className="budget-bar__over-fill"
+            style={{ width: pct(Math.min(overCents, budgetCents || overCents), budgetCents || overCents) }}
+          />
+          <span className="budget-bar__over-text">
+            {bar.overOnlyByPending ? 'Con los fijos por pagar te pasarías por' : 'Te pasaste por'}{' '}
+            {formatCents(overCents)}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
@@ -6,7 +5,7 @@ import { useBudgetMonth, useBudgetYear } from '../data/budget'
 import { useLookups } from '../data/lookups'
 import { useMonthlyTotals } from '../data/totals'
 import { BudgetResult } from '../features/budget/BudgetResult'
-import { SegmentDetail } from '../features/budget/SegmentDetail'
+import { SpendingList } from '../features/budget/SpendingList'
 import { StackedBudgetBar } from '../features/budget/StackedBudgetBar'
 import { TicketLines } from '../features/budget/TicketLines'
 import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
@@ -14,6 +13,7 @@ import { budgetWarning } from '../features/budget/budgetText'
 import {
   budgetLevel,
   budgetTicket,
+  categoryBreakdown,
   categoryCosts,
   costMap,
   stackedBar,
@@ -104,7 +104,6 @@ function BudgetDetails({
   year: number
 }) {
   const month = monthOf(today)
-  const [selected, setSelected] = useState<string | null>(null)
   const fixedIds = fixedCategoryIds(categoriesById, config)
   const ticket = budgetTicket(config, totals, month, fixedIds, today)
   const costs = categoryCosts(totals, month)
@@ -182,36 +181,19 @@ function BudgetDetails({
             { label: 'Te costó', cents: ticket.costCents, op: '=', strong: true },
           ]}
         />
-        <TicketLines
-          lines={[
-            { label: 'Puedes gastar', cents: ticket.budgetCents },
-            { label: 'Te costó', cents: ticket.costCents, op: '−' },
-            ...(ticket.fixed.pendingCents > 0
-              ? [{ label: 'Fijos por pagar', cents: ticket.fixed.pendingCents, op: '−' as const }]
-              : []),
-          ]}
-        />
+        <StackedBudgetBar bar={bar} categoriesById={categoriesById} label={barLabel(ticket)} />
         <BudgetResult ticket={ticket} />
-        <StackedBudgetBar
-          bar={bar}
+      </section>
+
+      <section className="card" aria-labelledby="where-title">
+        <h2 id="where-title" className="card__title">
+          ¿En qué se fue?
+        </h2>
+        <SpendingList
+          breakdown={categoryBreakdown(costs)}
+          month={month}
           categoriesById={categoriesById}
-          selected={selected}
-          onSelect={setSelected}
-          label={barLabel(ticket)}
         />
-        {selected && (
-          <SegmentDetail
-            selected={selected}
-            segments={bar.segments}
-            costs={costs.categories}
-            unassignedRefundCents={costs.unassignedRefundCents}
-            fixed={ticket.fixed}
-            budgetCents={ticket.budgetCents}
-            leftCents={ticket.leftCents}
-            month={month}
-            categoriesById={categoriesById}
-          />
-        )}
       </section>
 
       <section className="card" aria-labelledby="savings-title">

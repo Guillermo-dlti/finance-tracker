@@ -48,6 +48,8 @@ Los ingresos tienen además:
 
 Una categoría de ingreso puede marcarse **"Es reembolso"**. La categoría por defecto "Reembolso" viene marcada.
 
+Cada categoría de gasto activa tiene un color propio de una paleta de 16 (`src/lib/palette.ts`, elegida para distinguirse; sin grises ni rojo, que quedan para "Otras", lo que queda y "Te pasaste"). Dos categorías de gasto activas nunca comparten color (índice único en la base de datos); al elegir color, los ya usados salen apagados. Los ingresos pueden repetir color.
+
 Una categoría de gasto puede marcarse **"Es gasto fijo"** (renta, suscripciones…). Su monto mensual planeado se captura en el presupuesto de cada mes.
 
 **3. Presupuesto mensual**
@@ -76,24 +78,29 @@ PRESUPUESTO                       GASTOS FIJOS (si hay categorías fijas)
 − Ahorro (20 %)       −$8,000       Puedes gastar         $32,000
 = Puedes gastar       $32,000     − Fijos                −$12,600
                                   = Libre para lo demás   $19,400
-LO QUE LLEVAS
-  Gastaste            $21,500     AHORRO DEL MES
-− Te reembolsaron     −$1,500       Ingresos reales       $40,000
-= Te costó            $20,000     − Te costó             −$20,000
-  Puedes gastar − Te costó        = Ahorraste             $20,000
-  − Fijos por pagar                 Meta $8,000 · vas $12,000 arriba
-  Te quedan $11,400 · $633 por día   (o "Te pasaste por $X")
-[██Casa███|▓Comida▓|░fijos░|  queda  ]
+LO QUE LLEVAS                     AHORRO DEL MES
+  Gastaste            $21,500       Ingresos reales       $40,000
+− Te reembolsaron     −$1,500     − Te costó             −$20,000
+= Te costó            $20,000     = Ahorraste             $20,000
+[🏠 Casa|🍽️ Comida|🛒|Otras|░░|Te quedan $11,400]   Meta $8,000 · vas $12,000 arriba
+  Te quedan $11,400 · $633 por día (o "Te pasaste por $X")
+
+¿EN QUÉ SE FUE?
+  ● 🏠 Casa                      $12,000 ›
+  ● 🍽️ Comida   $4,950 − $750 = $4,200 ›
+  ● Otras (5)                     $1,700 ⌄
+  Reembolsos sin asignar: −$500
 ```
 
 - **Te quedan** = Puedes gastar − Te costó − Fijos por pagar, y cuánto toca por día en lo que resta del mes (contando hoy). Si Te costó pasa lo que puedes gastar: "Te pasaste por $X".
-- **Barra apilada** del tamaño de "Puedes gastar": un segmento por categoría según lo que te costó, en su color (las de menos de 3 % se agrupan en "Otras"), los fijos por pagar rayados y lo que queda en gris. Los reembolsos sin asignar se dibujan rayados en verde sobre el final de los gastos. Si te pasas, la barra crece, una línea marca el límite y el exceso se ve en rojo. Al tocar un segmento (o su fila en la leyenda) se ve su detalle: "Gastaste − te reembolsaron = te costó" y el enlace a sus movimientos.
+- **Barra apilada**: siempre mide "Puedes gastar". Lleva como máximo 4 segmentos de color: las 3 categorías que más te costaron y "Otras" con el resto, cada uno con su emoji y nombre corto si cabe (si no, solo el emoji). Luego los fijos por pagar rayados y lo que queda en gris claro con "Te quedan $X". Los reembolsos no se dibujan: el área de gasto mide lo que te costó, repartida entre las categorías según lo que costó cada una. Si te pasas, la barra queda llena y debajo aparece una barra roja proporcional con "Te pasaste por $X" (o "Con los fijos por pagar te pasarías por $X").
+- **¿En qué se fue?**: lista de todas las categorías de mayor a menor "te costó", con el mismo color que en la barra, emoji y monto ("$gastado − $reembolsado = $te costó" si tuvo reembolso). "Otras" se expande. Tocar una categoría abre Movimientos filtrado por esa categoría y mes. Los reembolsos sin asignar van como una línea al final.
 - Avisos al 80 % y al pasar el 100 % de lo que puedes gastar (contando los fijos por pagar), y de cada límite.
 - Límites por categoría y vista acumulada del año: ahorro real (Ahorraste) contra meta por mes y el total. Los meses sin configuración muestran la meta como "—" y no entran en el total.
 
 **4. Gráficas y resúmenes**
 
-- Resumen del mes en Inicio: ingresos, te costó y balance; y el resumen del presupuesto con los tres términos ("Gastaste − te reembolsaron = te costó de $X"), la barra apilada en versión compacta y "Te quedan $X · $Y por día" o "Te pasaste por $X".
+- Resumen del mes en Inicio: ingresos, te costó y balance; y el resumen del presupuesto con los tres términos ("Gastaste − te reembolsaron = te costó de $X"), la misma barra en versión compacta (solo emojis, sin lista) y "Te quedan $X · $Y por día" o "Te pasaste por $X".
 - Por categoría del mes, en barras horizontales, con selector **Te costó | Gastaste | Reembolsos**. En "Te costó" cada barra muestra en dos tonos lo que pagaste tú (color sólido) y lo reembolsado (el mismo color, claro), con el texto "$gastado − $reembolsado = $te costó". En "Reembolsos" aparece también "Sin asignar". Debajo, la cuenta del mes: Gastaste − te reembolsaron = te costó.
 - Tendencia de ingresos y "te costó" de los últimos 6 meses.
 - Filtro de mes y de cuenta.

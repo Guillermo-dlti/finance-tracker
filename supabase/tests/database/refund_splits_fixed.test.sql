@@ -21,9 +21,10 @@ insert into public.accounts (id, user_id, name, type, statement_day) values
   ('00000000-0000-4000-8000-00000000b301', '00000000-0000-4000-8000-00000000a301', 'Débito de prueba', 'debit', null),
   ('00000000-0000-4000-8000-00000000b302', '00000000-0000-4000-8000-00000000a301', 'TDC de prueba', 'credit', 4);
 
-insert into public.categories (id, user_id, kind, name) values
-  ('00000000-0000-4000-8000-00000000c301', '00000000-0000-4000-8000-00000000a301', 'expense', 'Gimnasio de prueba'),
-  ('00000000-0000-4000-8000-00000000c302', '00000000-0000-4000-8000-00000000a301', 'expense', 'Sin usar');
+-- Expense colors must be unique per user: palette colors the defaults leave free.
+insert into public.categories (id, user_id, kind, name, color) values
+  ('00000000-0000-4000-8000-00000000c301', '00000000-0000-4000-8000-00000000a301', 'expense', 'Gimnasio de prueba', '#86c42d'),
+  ('00000000-0000-4000-8000-00000000c302', '00000000-0000-4000-8000-00000000a301', 'expense', 'Sin usar', '#1a588f');
 
 create temp table ids as
 select

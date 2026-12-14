@@ -271,108 +271,110 @@ export interface BarSegment {
   kind: SegmentKind
   /** Category segments: the category; others: the categories grouped. */
   categoryIds: string[]
-  /** Start and size on the bar scale, in cents. */
-  startCents: number
+  /** Size on the bar, in cents; the bar always measures what you can spend. */
   cents: number
 }
 
 export interface StackedBar {
-  /** Category costs, then fixed still to pay, then what is left. */
+  /** Top categories by cost, "others", fixed still to pay, what is left. */
   segments: BarSegment[]
-  /**
-   * Refunds that lower the total without a category ("Sin asignar", plus
-   * categories refunded beyond their spending), drawn over the end of the
-   * category segments. Null when there are none.
-   */
-  refundOverlay: { startCents: number; cents: number } | null
-  /** Where the budget ends; the bar is longer only when it is passed. */
+  /** The bar's length: Puedes gastar. */
   budgetCents: number
-  /** Total length of the bar, in cents. */
-  scaleCents: number
+  /** Te quedan (0 when nothing is left). */
+  leftCents: number
   /** Past the budget, counting fixed still to pay; 0 when it fits. */
   overCents: number
+  /** True when the excess is only fixed still to pay (nothing was overspent yet). */
+  overOnlyByPending: boolean
 }
 
+/** Categories shown on their own in the bar and the list; the rest are "Otras". */
+export const TOP_CATEGORIES = 3
+
 /**
- * Segments of the stacked budget bar: one per category by what it cost
- * (largest first), with categories below `minShare` of the bar grouped as
- * "others", then fixed still to pay, then what is left of the budget.
+ * Segments of the budget bar. It always measures what you can spend. The
+ * spending area is what the month cost (refunds are not drawn: the area
+ * already has them subtracted), split among the categories in proportion to
+ * what each cost: the top 3 on their own, the rest as "others". Then fixed
+ * still to pay, then what is left. When the budget is passed the bar is full
+ * and `overCents` says by how much.
  */
 export function stackedBar(
   costs: CategoryCosts,
   budgetCents: number,
   pendingFixedCents: number,
-  minShare = 0.03,
 ): StackedBar {
   const positive = costs.categories.filter((c) => c.costCents > 0)
-  const negative = costs.categories.reduce((sum, c) => sum + Math.min(0, c.costCents), 0)
-  const categoriesCents = positive.reduce((sum, c) => sum + c.costCents, 0)
-  const refundCents = costs.unassignedRefundCents - negative
-  const costCents = categoriesCents - refundCents
-  const committed = Math.max(0, costCents) + pendingFixedCents
-  const scaleCents = Math.max(budgetCents, categoriesCents, committed, 1)
+  const positiveCents = positive.reduce((sum, c) => sum + c.costCents, 0)
+  const costCents =
+    costs.categories.reduce((sum, c) => sum + c.costCents, 0) - costs.unassignedRefundCents
+  const budget = Math.max(0, budgetCents)
+  const spentArea = Math.min(Math.max(0, costCents), budget)
+  const pendingArea = Math.min(pendingFixedCents, budget - spentArea)
+  const leftCents = budget - spentArea - pendingArea
 
-  const big = positive.filter((c) => c.costCents >= scaleCents * minShare)
-  const small = positive.filter((c) => c.costCents < scaleCents * minShare)
-  // A single small category keeps its own segment: grouping one is pointless.
-  const shown = small.length > 1 ? big : positive
+  // Integer split of the spending area, in proportion to each category's cost.
+  const top = positive.slice(0, TOP_CATEGORIES)
+  const rest = positive.slice(TOP_CATEGORIES)
+  const groups: Omit<BarSegment, 'cents'>[] = top.map((c) => ({
+    key: c.categoryId,
+    kind: 'category',
+    categoryIds: [c.categoryId],
+  }))
+  const groupCents = top.map((c) => c.costCents)
+  if (rest.length > 0) {
+    groups.push({ key: 'others', kind: 'others', categoryIds: rest.map((c) => c.categoryId) })
+    groupCents.push(rest.reduce((sum, c) => sum + c.costCents, 0))
+  }
 
   const segments: BarSegment[] = []
-  let cursor = 0
-  for (const c of shown) {
-    segments.push({
-      key: c.categoryId,
-      kind: 'category',
-      categoryIds: [c.categoryId],
-      startCents: cursor,
-      cents: c.costCents,
-    })
-    cursor += c.costCents
+  let assigned = 0
+  let cumulative = 0
+  groups.forEach((g, i) => {
+    cumulative += groupCents[i]
+    // Rounding the running total keeps the parts adding up to the area.
+    const end = positiveCents > 0 ? Math.round((cumulative * spentArea) / positiveCents) : 0
+    const cents = end - assigned
+    assigned = end
+    if (cents > 0) segments.push({ ...g, cents })
+  })
+  if (pendingArea > 0) {
+    segments.push({ key: 'pending', kind: 'pending', categoryIds: [], cents: pendingArea })
   }
-  if (small.length > 1) {
-    const cents = small.reduce((sum, c) => sum + c.costCents, 0)
-    segments.push({
-      key: 'others',
-      kind: 'others',
-      categoryIds: small.map((c) => c.categoryId),
-      startCents: cursor,
-      cents,
-    })
-    cursor += cents
+  if (leftCents > 0) {
+    segments.push({ key: 'left', kind: 'left', categoryIds: [], cents: leftCents })
   }
 
-  const refundOverlay =
-    refundCents > 0
-      ? { startCents: Math.max(0, cursor - refundCents), cents: Math.min(refundCents, cursor) }
-      : null
-  cursor = Math.max(0, costCents)
-
-  if (pendingFixedCents > 0) {
-    segments.push({
-      key: 'pending',
-      kind: 'pending',
-      categoryIds: [],
-      startCents: cursor,
-      cents: pendingFixedCents,
-    })
-    cursor += pendingFixedCents
-  }
-  if (cursor < budgetCents) {
-    segments.push({
-      key: 'left',
-      kind: 'left',
-      categoryIds: [],
-      startCents: cursor,
-      cents: budgetCents - cursor,
-    })
-  }
-
+  const overCents = Math.max(0, Math.max(0, costCents) + pendingFixedCents - budget)
   return {
     segments,
-    refundOverlay,
-    budgetCents,
-    scaleCents,
-    overCents: Math.max(0, committed - budgetCents),
+    budgetCents: budget,
+    leftCents,
+    overCents,
+    overOnlyByPending: overCents > 0 && costCents <= budget,
+  }
+}
+
+export interface CategoryBreakdown {
+  /** The top categories by cost, as in the bar. */
+  top: CategoryCost[]
+  /** Every other category with spending or refunds, largest cost first. */
+  others: CategoryCost[]
+  othersCostCents: number
+  unassignedRefundCents: number
+}
+
+/** "¿En qué se fue?": the same top 3 as the bar, then the rest as "Otras". */
+export function categoryBreakdown(costs: CategoryCosts): CategoryBreakdown {
+  const listed = costs.categories.filter((c) => c.spentCents > 0 || c.refundedCents > 0)
+  const positive = listed.filter((c) => c.costCents > 0)
+  const top = positive.slice(0, TOP_CATEGORIES)
+  const others = listed.filter((c) => !top.includes(c))
+  return {
+    top,
+    others,
+    othersCostCents: others.reduce((sum, c) => sum + c.costCents, 0),
+    unassignedRefundCents: costs.unassignedRefundCents,
   }
 }
 

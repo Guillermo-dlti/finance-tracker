@@ -14,10 +14,11 @@ insert into auth.users (id, aud, role, email) values
   ('00000000-0000-4000-8000-00000000a101', 'authenticated', 'authenticated', 'pgtap-budget-1@example.invalid'),
   ('00000000-0000-4000-8000-00000000a102', 'authenticated', 'authenticated', 'pgtap-budget-2@example.invalid');
 
-insert into public.categories (id, user_id, name, kind, archived) values
-  ('00000000-0000-4000-8000-00000000d101', '00000000-0000-4000-8000-00000000a101', 'Prueba gasto', 'expense', false),
-  ('00000000-0000-4000-8000-00000000d102', '00000000-0000-4000-8000-00000000a101', 'Prueba archivada', 'expense', false),
-  ('00000000-0000-4000-8000-00000000d103', '00000000-0000-4000-8000-00000000a101', 'Prueba ingreso', 'income', false);
+-- Expense colors must be unique per user: palette colors the defaults leave free.
+insert into public.categories (id, user_id, name, kind, color, archived) values
+  ('00000000-0000-4000-8000-00000000d101', '00000000-0000-4000-8000-00000000a101', 'Prueba gasto', 'expense', '#86c42d', false),
+  ('00000000-0000-4000-8000-00000000d102', '00000000-0000-4000-8000-00000000a101', 'Prueba archivada', 'expense', '#1a588f', false),
+  ('00000000-0000-4000-8000-00000000d103', '00000000-0000-4000-8000-00000000a101', 'Prueba ingreso', 'income', '#9196e2', false);
 
 -- Act as user 1 through the API role.
 set local role authenticated;

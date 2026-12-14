@@ -4,14 +4,15 @@ import { QueryState } from '../../components/QueryState'
 import { Sheet } from '../../components/Sheet'
 import { useCategories, useSaveCategory, useSetCategoryArchived } from '../../data/categories'
 import { dbErrorMessage } from '../../lib/dbErrors'
+import {
+  CATEGORY_PALETTE,
+  COLOR_NAMES,
+  firstFreeColor,
+  usedExpenseColors,
+} from '../../lib/palette'
 import type { Category, CategoryKind } from '../../lib/types'
 
 const KIND_LABELS: Record<CategoryKind, string> = { expense: 'Gastos', income: 'Ingresos' }
-
-const CATEGORY_COLORS = [
-  '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#0891b2',
-  '#2563eb', '#4f46e5', '#9333ea', '#db2777', '#dc2626', '#6b7280',
-]
 
 const ICON_SUGGESTIONS = [
   '🍽️', '🛒', '🚌', '⛽', '🏠', '💡', '🩺', '👕', '🎬', '📺', '📚', '🎁',
@@ -82,6 +83,7 @@ export function CategoriesScreen() {
           <CategoryForm
             key={editing.category?.id ?? `new-${kind}`}
             category={editing.category}
+            allCategories={categories.data ?? []}
             kind={kind}
             nextSortOrder={nextSortOrder}
             onDone={() => setEditing(null)}
@@ -122,13 +124,16 @@ function CategoryMenu({
   )
 }
 
-function CategoryForm({
+export function CategoryForm({
   category,
+  allCategories,
   kind,
   nextSortOrder,
   onDone,
 }: {
   category?: Category
+  /** Every category, to keep expense colors unique. */
+  allCategories: Category[]
   kind: CategoryKind
   nextSortOrder: number
   onDone: () => void
@@ -137,16 +142,30 @@ function CategoryForm({
   const setArchived = useSetCategoryArchived()
   const [name, setName] = useState(category?.name ?? '')
   const [icon, setIcon] = useState(category?.icon ?? '📦')
-  const [color, setColor] = useState(category?.color ?? CATEGORY_COLORS[0])
+  const effectiveKind = category?.kind ?? kind
+  // Expense categories never share a color: colors used by another active
+  // expense category are disabled, and a new one starts on the first free one.
+  const used =
+    effectiveKind === 'expense' ? usedExpenseColors(allCategories, category?.id) : new Map<string, string>()
+  const [color, setColor] = useState(
+    () => category?.color ?? firstFreeColor(used) ?? CATEGORY_PALETTE[0],
+  )
+  const usedBy = (c: string) => {
+    const id = used.get(c.toLowerCase())
+    return id ? allCategories.find((x) => x.id === id)?.name : undefined
+  }
+  const noFreeColor = effectiveKind === 'expense' && !category && firstFreeColor(used) === null
   const [isRefund, setIsRefund] = useState(category?.is_refund ?? false)
   const [isFixed, setIsFixed] = useState(category?.is_fixed ?? false)
-  const effectiveKind = category?.kind ?? kind
   const [validationError, setValidationError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!name.trim()) return setValidationError('Escribe un nombre.')
     if (!icon.trim()) return setValidationError('Elige un emoji.')
+    if (usedBy(color) && !(category?.archived)) {
+      return setValidationError(`Ese color ya lo usa ${usedBy(color)}. Elige otro.`)
+    }
     setValidationError(null)
     save.mutate(
       {
@@ -218,18 +237,33 @@ function CategoryForm({
       <fieldset className="field">
         <legend className="field__label">Color</legend>
         <div className="color-picker">
-          {CATEGORY_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`color-picker__item${color === c ? ' color-picker__item--active' : ''}`}
-              style={{ '--swatch': c } as CSSProperties}
-              aria-label={`Color ${c}`}
-              aria-pressed={color === c}
-              onClick={() => setColor(c)}
-            />
-          ))}
+          {CATEGORY_PALETTE.map((c) => {
+            const owner = usedBy(c)
+            return (
+              <button
+                key={c}
+                type="button"
+                className={`color-picker__item${color === c ? ' color-picker__item--active' : ''}`}
+                style={{ '--swatch': c } as CSSProperties}
+                aria-label={owner ? `Color ${COLOR_NAMES[c]}, usado por ${owner}` : `Color ${COLOR_NAMES[c]}`}
+                title={owner ? `Usado por ${owner}` : undefined}
+                aria-pressed={color === c}
+                disabled={Boolean(owner)}
+                onClick={() => setColor(c)}
+              />
+            )
+          })}
         </div>
+        {effectiveKind === 'expense' && (
+          <span className="field__hint">
+            Cada categoría de gasto tiene su propio color; los que ya usa otra salen apagados.
+          </span>
+        )}
+        {noFreeColor && (
+          <p className="alert" role="alert">
+            Ya usaste los 16 colores; archiva una categoría para liberar uno.
+          </p>
+        )}
       </fieldset>
 
       {effectiveKind === 'expense' && (

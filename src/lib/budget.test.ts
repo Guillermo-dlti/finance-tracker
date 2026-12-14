@@ -3,6 +3,7 @@ import {
   budgetLevel,
   budgetPlan,
   budgetTicket,
+  categoryBreakdown,
   categoryCosts,
   costMap,
   fixedCosts,
@@ -277,48 +278,94 @@ describe('stackedBar', () => {
     })),
     unassignedRefundCents: unassigned,
   })
+  const parts = (bar: ReturnType<typeof stackedBar>) => bar.segments.map((s) => [s.key, s.cents])
 
-  it('lays categories, fixed still to pay and what is left along the budget', () => {
+  it('always measures what you can spend: categories, fixed still to pay, what is left', () => {
     const bar = stackedBar(costs([['cat-rent', 6_000], ['cat-food', 2_000]]), 10_000, 500)
-    expect(bar.segments).toEqual([
-      { key: 'cat-rent', kind: 'category', categoryIds: ['cat-rent'], startCents: 0, cents: 6_000 },
-      { key: 'cat-food', kind: 'category', categoryIds: ['cat-food'], startCents: 6_000, cents: 2_000 },
-      { key: 'pending', kind: 'pending', categoryIds: [], startCents: 8_000, cents: 500 },
-      { key: 'left', kind: 'left', categoryIds: [], startCents: 8_500, cents: 1_500 },
+    expect(parts(bar)).toEqual([
+      ['cat-rent', 6_000],
+      ['cat-food', 2_000],
+      ['pending', 500],
+      ['left', 1_500],
     ])
-    expect(bar.scaleCents).toBe(10_000)
-    expect(bar.overCents).toBe(0)
-    expect(bar.refundOverlay).toBeNull()
-  })
-
-  it('groups categories under 3 % as others', () => {
-    const bar = stackedBar(costs([['cat-a', 5_000], ['cat-b', 200], ['cat-c', 100]]), 10_000, 0)
-    expect(bar.segments.map((s) => [s.key, s.cents])).toEqual([
-      ['cat-a', 5_000],
-      ['others', 300],
-      ['left', 4_700],
-    ])
-    expect(bar.segments[1].categoryIds).toEqual(['cat-b', 'cat-c'])
-  })
-
-  it('keeps a single small category on its own', () => {
-    const bar = stackedBar(costs([['cat-a', 5_000], ['cat-b', 100]]), 10_000, 0)
-    expect(bar.segments.map((s) => s.key)).toEqual(['cat-a', 'cat-b', 'left'])
-  })
-
-  it('draws unassigned refunds over the end of the categories', () => {
-    const bar = stackedBar(costs([['cat-a', 6_000], ['cat-b', 2_000]], 1_000), 10_000, 0)
-    expect(bar.refundOverlay).toEqual({ startCents: 7_000, cents: 1_000 })
-    // What is left starts at te costó (8,000 − 1,000).
-    expect(bar.segments.at(-1)).toEqual({ key: 'left', kind: 'left', categoryIds: [], startCents: 7_000, cents: 3_000 })
-  })
-
-  it('grows past the budget and says by how much', () => {
-    const bar = stackedBar(costs([['cat-a', 9_000], ['cat-b', 2_000]]), 10_000, 500)
-    expect(bar.scaleCents).toBe(11_500)
     expect(bar.budgetCents).toBe(10_000)
+    expect(bar.leftCents).toBe(1_500)
+    expect(bar.overCents).toBe(0)
+  })
+
+  it('shows the top 3 categories and groups the rest as others', () => {
+    const bar = stackedBar(
+      costs([['a', 4_000], ['b', 2_000], ['c', 1_000], ['d', 500], ['e', 300]]),
+      10_000,
+      0,
+    )
+    expect(parts(bar)).toEqual([
+      ['a', 4_000],
+      ['b', 2_000],
+      ['c', 1_000],
+      ['others', 800],
+      ['left', 2_200],
+    ])
+    expect(bar.segments[3].categoryIds).toEqual(['d', 'e'])
+  })
+
+  it('does not draw refunds: unassigned ones shrink the categories in proportion', () => {
+    const bar = stackedBar(costs([['a', 6_000], ['b', 2_000]], 1_000), 10_000, 0)
+    // Te costó 7,000 split 3:1.
+    expect(parts(bar)).toEqual([
+      ['a', 5_250],
+      ['b', 1_750],
+      ['left', 3_000],
+    ])
+    expect(bar.segments.reduce((sum, s) => sum + s.cents, 0)).toBe(10_000)
+  })
+
+  it('leaves out categories refunded beyond what they cost', () => {
+    const bar = stackedBar(costs([['a', 3_000], ['b', -500]]), 10_000, 0)
+    expect(parts(bar)).toEqual([
+      ['a', 2_500],
+      ['left', 7_500],
+    ])
+  })
+
+  it('is full when the budget is passed and says by how much', () => {
+    const bar = stackedBar(costs([['a', 9_000], ['b', 2_000]]), 10_000, 500)
+    expect(parts(bar)).toEqual([
+      ['a', 8_182],
+      ['b', 1_818],
+    ])
     expect(bar.overCents).toBe(1_500)
-    expect(bar.segments.map((s) => s.kind)).toEqual(['category', 'category', 'pending'])
+    expect(bar.overOnlyByPending).toBe(false)
+  })
+
+  it('fixed still to pay can be what passes the budget', () => {
+    const bar = stackedBar(costs([['a', 9_000]]), 10_000, 2_000)
+    expect(parts(bar)).toEqual([
+      ['a', 9_000],
+      ['pending', 1_000],
+    ])
+    expect(bar.overCents).toBe(1_000)
+    expect(bar.overOnlyByPending).toBe(true)
+  })
+})
+
+describe('categoryBreakdown', () => {
+  const cost = (categoryId: string, spentCents: number, refundedCents = 0) => ({
+    categoryId,
+    spentCents,
+    refundedCents,
+    costCents: spentCents - refundedCents,
+  })
+
+  it('lists the same top 3 as the bar and the rest under others', () => {
+    const breakdown = categoryBreakdown({
+      categories: [cost('a', 5_000), cost('b', 3_000, 500), cost('c', 1_000), cost('d', 400), cost('e', 800, 800)],
+      unassignedRefundCents: 200,
+    })
+    expect(breakdown.top.map((c) => c.categoryId)).toEqual(['a', 'b', 'c'])
+    expect(breakdown.others.map((c) => c.categoryId)).toEqual(['d', 'e'])
+    expect(breakdown.othersCostCents).toBe(400)
+    expect(breakdown.unassignedRefundCents).toBe(200)
   })
 })
 
