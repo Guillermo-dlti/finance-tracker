@@ -112,6 +112,7 @@ function CategoryMenu({
               />
               <span aria-hidden="true">{c.icon}</span>
               <span>{c.name}</span>
+              {c.is_fixed && <span className="badge">Fijo</span>}
             </span>
             <span aria-hidden="true">›</span>
           </button>
@@ -138,6 +139,7 @@ function CategoryForm({
   const [icon, setIcon] = useState(category?.icon ?? '📦')
   const [color, setColor] = useState(category?.color ?? CATEGORY_COLORS[0])
   const [isRefund, setIsRefund] = useState(category?.is_refund ?? false)
+  const [isFixed, setIsFixed] = useState(category?.is_fixed ?? false)
   const effectiveKind = category?.kind ?? kind
   const [validationError, setValidationError] = useState<string | null>(null)
 
@@ -155,6 +157,7 @@ function CategoryForm({
           color,
           kind: effectiveKind,
           is_refund: effectiveKind === 'income' && isRefund,
+          is_fixed: effectiveKind === 'expense' && isFixed,
         },
         sortOrder: nextSortOrder,
       },
@@ -229,6 +232,24 @@ function CategoryForm({
         </div>
       </fieldset>
 
+      {effectiveKind === 'expense' && (
+        <div className="field">
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={isFixed}
+              aria-describedby="category-fixed-hint"
+              onChange={(e) => setIsFixed(e.target.checked)}
+            />
+            <span className="field__label">Es gasto fijo</span>
+          </label>
+          <span id="category-fixed-hint" className="field__hint">
+            Como la renta o las suscripciones. Su monto planeado se aparta del presupuesto desde el
+            día 1; lo capturas en Presupuesto → Editar.
+          </span>
+        </div>
+      )}
+
       {effectiveKind === 'income' && (
         <div className="field">
           <label className="checkbox-field">
@@ -241,8 +262,8 @@ function CategoryForm({
             <span className="field__label">Es reembolso</span>
           </label>
           <span id="category-refund-hint" className="field__hint">
-            No cuenta como ingreso: se resta de lo gastado del mes y, si indicas qué gasto cubre, de
-            esa categoría.
+            No cuenta como ingreso: se resta de lo que gastaste en el mes. Al registrarlo puedes
+            repartirlo entre las categorías de gasto que cubre.
           </span>
         </div>
       )}

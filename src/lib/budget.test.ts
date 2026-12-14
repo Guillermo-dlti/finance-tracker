@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   budgetLevel,
   budgetPlan,
+  budgetTicket,
+  categoryCosts,
+  costMap,
+  fixedCosts,
   monthSums,
   percentUsed,
   remaining,
-  spendingByCategory,
-  spentByCategory,
+  stackedBar,
   trend,
-  uncategorizedRefunds,
   yearOverview,
   type BudgetConfig,
   type MonthlyTotal,
@@ -101,37 +103,222 @@ describe('monthSums', () => {
   const totals = [
     total('2026-12', 'expense', 300),
     total('2026-12', 'expense', 200, 'cat-b', CARD),
+    total('2026-12', 'refund', 50, 'cat-b'),
     total('2026-12', 'income', 1000),
     total('2026-11', 'expense', 999),
   ]
 
-  it('adds a month across accounts', () => {
-    expect(monthSums(totals, '2026-12')).toEqual({ incomeCents: 1000, expenseCents: 500, refundCents: 0 })
+  it('adds a month across accounts: gastaste − te reembolsaron = te costó', () => {
+    expect(monthSums(totals, '2026-12')).toEqual({
+      incomeCents: 1000,
+      spentCents: 500,
+      refundCents: 50,
+      costCents: 450,
+    })
   })
 
   it('filters by account', () => {
-    expect(monthSums(totals, '2026-12', CARD)).toEqual({ incomeCents: 0, expenseCents: 200, refundCents: 0 })
+    expect(monthSums(totals, '2026-12', CARD)).toEqual({
+      incomeCents: 0,
+      spentCents: 200,
+      refundCents: 0,
+      costCents: 200,
+    })
   })
 })
 
-describe('spendingByCategory', () => {
+describe('categoryCosts', () => {
   const totals = [
     total('2026-12', 'expense', 300, 'cat-a', DEBIT),
     total('2026-12', 'expense', 100, 'cat-a', CARD),
     total('2026-12', 'expense', 500, 'cat-b', CARD),
+    total('2026-12', 'refund', 450, 'cat-b', DEBIT),
+    total('2026-12', 'refund', 70, null, DEBIT),
     total('2026-12', 'income', 9999, 'cat-income'),
     total('2026-11', 'expense', 9999, 'cat-c'),
   ]
 
-  it('groups expenses by category, largest first', () => {
-    expect(spendingByCategory(totals, '2026-12')).toEqual([
-      { categoryId: 'cat-b', cents: 500 },
-      { categoryId: 'cat-a', cents: 400 },
-    ])
+  it('gives spent, refunded and cost per category, largest cost first', () => {
+    expect(categoryCosts(totals, '2026-12')).toEqual({
+      categories: [
+        { categoryId: 'cat-a', spentCents: 400, refundedCents: 0, costCents: 400 },
+        { categoryId: 'cat-b', spentCents: 500, refundedCents: 450, costCents: 50 },
+      ],
+      unassignedRefundCents: 70,
+    })
   })
 
   it('filters by account', () => {
-    expect(spendingByCategory(totals, '2026-12', DEBIT)).toEqual([{ categoryId: 'cat-a', cents: 300 }])
+    expect(categoryCosts(totals, '2026-12', CARD)).toEqual({
+      categories: [
+        { categoryId: 'cat-b', spentCents: 500, refundedCents: 0, costCents: 500 },
+        { categoryId: 'cat-a', spentCents: 100, refundedCents: 0, costCents: 100 },
+      ],
+      unassignedRefundCents: 0,
+    })
+  })
+
+  it('a refund split across two categories lowers each one', () => {
+    const split = [
+      total('2026-12', 'expense', 100_000, 'cat-gym'),
+      total('2026-12', 'expense', 90_000, 'cat-fun'),
+      total('2026-12', 'refund', 74_800, 'cat-gym'),
+      total('2026-12', 'refund', 75_200, 'cat-fun'),
+    ]
+    expect(costMap(categoryCosts(split, '2026-12'))).toEqual(
+      new Map([
+        ['cat-gym', 25_200],
+        ['cat-fun', 14_800],
+      ]),
+    )
+  })
+})
+
+describe('fixedCosts', () => {
+  it('sets aside the larger of planned and actual cost', () => {
+    const costs = new Map([
+      ['cat-rent', 1_200_000],
+      ['cat-subs', 20_000],
+      ['cat-gym', 0],
+    ])
+    const limits = [
+      { categoryId: 'cat-rent', limitCents: 1_200_000 },
+      { categoryId: 'cat-subs', limitCents: 60_000 },
+      { categoryId: 'cat-food', limitCents: 500_000 },
+    ]
+    expect(fixedCosts(['cat-rent', 'cat-subs', 'cat-gym'], limits, costs)).toEqual({
+      items: [
+        { categoryId: 'cat-rent', plannedCents: 1_200_000, costCents: 1_200_000, reservedCents: 1_200_000, pendingCents: 0 },
+        { categoryId: 'cat-subs', plannedCents: 60_000, costCents: 20_000, reservedCents: 60_000, pendingCents: 40_000 },
+        { categoryId: 'cat-gym', plannedCents: 0, costCents: 0, reservedCents: 0, pendingCents: 0 },
+      ],
+      totalCents: 1_260_000,
+      pendingCents: 40_000,
+    })
+  })
+
+  it('counts the actual cost when it passes the plan', () => {
+    const summary = fixedCosts(['cat-rent'], [{ categoryId: 'cat-rent', limitCents: 1_000 }], new Map([['cat-rent', 1_500]]))
+    expect(summary.totalCents).toBe(1_500)
+    expect(summary.pendingCents).toBe(0)
+  })
+})
+
+describe('budgetTicket', () => {
+  const config: BudgetConfig = {
+    month: '2026-12',
+    savingsPct: 20,
+    sources: [{ name: 'Sueldo', amountCents: 4_000_000 }],
+    limits: [
+      { categoryId: 'cat-rent', limitCents: 1_200_000 },
+      { categoryId: 'cat-subs', limitCents: 60_000 },
+    ],
+  }
+  const totals = [
+    total('2026-12', 'income', 4_000_000, 'cat-salary'),
+    total('2026-12', 'expense', 1_200_000, 'cat-rent'),
+    total('2026-12', 'expense', 495_000, 'cat-food'),
+    total('2026-12', 'expense', 455_000, 'cat-gym'),
+    total('2026-12', 'refund', 75_000, 'cat-food'),
+    total('2026-12', 'refund', 75_000, null),
+  ]
+
+  it('shows every operation of the month', () => {
+    const t = budgetTicket(config, totals, '2026-12', ['cat-rent', 'cat-subs'], '2026-12-14')
+    expect(t).toMatchObject({
+      plannedIncomeCents: 4_000_000,
+      savingsGoalCents: 800_000,
+      budgetCents: 3_200_000, // Puedes gastar
+      freeCents: 3_200_000 - 1_260_000, // Libre para lo demás
+      spentCents: 2_150_000, // Gastaste
+      refundCents: 150_000, // Te reembolsaron
+      costCents: 2_000_000, // Te costó
+      overCents: 0,
+      leftCents: 3_200_000 - 2_000_000 - 60_000, // minus fixed still to pay
+      daysLeft: 18,
+      perDayCents: Math.floor(1_140_000 / 18),
+      incomeCents: 4_000_000,
+      savedCents: 2_000_000, // Ahorraste
+      level: 'ok',
+    })
+    expect(t.fixed.pendingCents).toBe(60_000)
+  })
+
+  it('says by how much the budget was passed', () => {
+    const over = [...totals, total('2026-12', 'expense', 1_500_000, 'cat-food')]
+    const t = budgetTicket(config, over, '2026-12', [], '2026-12-14')
+    expect(t.overCents).toBe(300_000)
+    expect(t.leftCents).toBe(-300_000)
+    expect(t.perDayCents).toBe(0)
+    expect(t.level).toBe('over')
+  })
+
+  it('fixed still to pay can leave nothing even before passing the budget', () => {
+    const t = budgetTicket(
+      { ...config, limits: [{ categoryId: 'cat-subs', limitCents: 1_300_000 }] },
+      totals,
+      '2026-12',
+      ['cat-subs'],
+      '2026-12-14',
+    )
+    expect(t.overCents).toBe(0)
+    expect(t.leftCents).toBe(3_200_000 - 2_000_000 - 1_300_000)
+    expect(t.level).toBe('over')
+  })
+})
+
+describe('stackedBar', () => {
+  const costs = (categories: [string, number][], unassigned = 0) => ({
+    categories: categories.map(([categoryId, costCents]) => ({
+      categoryId,
+      spentCents: costCents,
+      refundedCents: 0,
+      costCents,
+    })),
+    unassignedRefundCents: unassigned,
+  })
+
+  it('lays categories, fixed still to pay and what is left along the budget', () => {
+    const bar = stackedBar(costs([['cat-rent', 6_000], ['cat-food', 2_000]]), 10_000, 500)
+    expect(bar.segments).toEqual([
+      { key: 'cat-rent', kind: 'category', categoryIds: ['cat-rent'], startCents: 0, cents: 6_000 },
+      { key: 'cat-food', kind: 'category', categoryIds: ['cat-food'], startCents: 6_000, cents: 2_000 },
+      { key: 'pending', kind: 'pending', categoryIds: [], startCents: 8_000, cents: 500 },
+      { key: 'left', kind: 'left', categoryIds: [], startCents: 8_500, cents: 1_500 },
+    ])
+    expect(bar.scaleCents).toBe(10_000)
+    expect(bar.overCents).toBe(0)
+    expect(bar.refundOverlay).toBeNull()
+  })
+
+  it('groups categories under 3 % as others', () => {
+    const bar = stackedBar(costs([['cat-a', 5_000], ['cat-b', 200], ['cat-c', 100]]), 10_000, 0)
+    expect(bar.segments.map((s) => [s.key, s.cents])).toEqual([
+      ['cat-a', 5_000],
+      ['others', 300],
+      ['left', 4_700],
+    ])
+    expect(bar.segments[1].categoryIds).toEqual(['cat-b', 'cat-c'])
+  })
+
+  it('keeps a single small category on its own', () => {
+    const bar = stackedBar(costs([['cat-a', 5_000], ['cat-b', 100]]), 10_000, 0)
+    expect(bar.segments.map((s) => s.key)).toEqual(['cat-a', 'cat-b', 'left'])
+  })
+
+  it('draws unassigned refunds over the end of the categories', () => {
+    const bar = stackedBar(costs([['cat-a', 6_000], ['cat-b', 2_000]], 1_000), 10_000, 0)
+    expect(bar.refundOverlay).toEqual({ startCents: 7_000, cents: 1_000 })
+    // What is left starts at te costó (8,000 − 1,000).
+    expect(bar.segments.at(-1)).toEqual({ key: 'left', kind: 'left', categoryIds: [], startCents: 7_000, cents: 3_000 })
+  })
+
+  it('grows past the budget and says by how much', () => {
+    const bar = stackedBar(costs([['cat-a', 9_000], ['cat-b', 2_000]]), 10_000, 500)
+    expect(bar.scaleCents).toBe(11_500)
+    expect(bar.budgetCents).toBe(10_000)
+    expect(bar.overCents).toBe(1_500)
+    expect(bar.segments.map((s) => s.kind)).toEqual(['category', 'category', 'pending'])
   })
 })
 
@@ -143,9 +330,9 @@ describe('trend', () => {
       total('2027-01', 'expense', 999),
     ]
     expect(trend(totals, '2026-12', 3)).toEqual([
-      { month: '2026-10', incomeCents: 500, expenseCents: 0, refundCents: 0 },
-      { month: '2026-11', incomeCents: 0, expenseCents: 0, refundCents: 0 },
-      { month: '2026-12', incomeCents: 0, expenseCents: 100, refundCents: 0 },
+      { month: '2026-10', incomeCents: 500, spentCents: 0, refundCents: 0, costCents: 0 },
+      { month: '2026-11', incomeCents: 0, spentCents: 0, refundCents: 0, costCents: 0 },
+      { month: '2026-12', incomeCents: 0, spentCents: 100, refundCents: 0, costCents: 100 },
     ])
   })
 
@@ -181,9 +368,9 @@ describe('yearOverview', () => {
   it('compares savings with the goal through the current month', () => {
     const overview = yearOverview(totals, [config('2026-02', 20), config('2026-03', 10)], 2026, '2026-03-15')
     expect(overview.rows).toEqual([
-      { month: '2026-01', incomeCents: 10_000, expenseCents: 9_000, refundCents: 0, savingsCents: 1_000, goalCents: null, inProgress: false },
-      { month: '2026-02', incomeCents: 10_000, expenseCents: 7_000, refundCents: 0, savingsCents: 3_000, goalCents: 2_000, inProgress: false },
-      { month: '2026-03', incomeCents: 10_000, expenseCents: 2_000, refundCents: 0, savingsCents: 8_000, goalCents: 1_000, inProgress: true },
+      { month: '2026-01', incomeCents: 10_000, spentCents: 9_000, refundCents: 0, costCents: 9_000, savingsCents: 1_000, goalCents: null, inProgress: false },
+      { month: '2026-02', incomeCents: 10_000, spentCents: 7_000, refundCents: 0, costCents: 7_000, savingsCents: 3_000, goalCents: 2_000, inProgress: false },
+      { month: '2026-03', incomeCents: 10_000, spentCents: 2_000, refundCents: 0, costCents: 2_000, savingsCents: 8_000, goalCents: 1_000, inProgress: true },
     ])
   })
 
@@ -213,33 +400,34 @@ describe('refunds', () => {
 
   it('gasoline refunded in full leaves budget spending and savings untouched', () => {
     const sums = monthSums(gasolineCase, '2026-12')
-    expect(sums).toEqual({ incomeCents: 2_000_000, expenseCents: 30_000, refundCents: 100_000 })
-    expect(sums.incomeCents - sums.expenseCents).toBe(1_970_000)
+    expect(sums).toEqual({ incomeCents: 2_000_000, spentCents: 130_000, refundCents: 100_000, costCents: 30_000 })
+    expect(sums.incomeCents - sums.costCents).toBe(1_970_000)
   })
 
-  it('subtracts a covered refund from its category and its limit', () => {
-    expect(spentByCategory(gasolineCase, '2026-12').get(GAS)).toBe(0)
+  it('subtracts a split refund from its category and its limit', () => {
+    expect(costMap(categoryCosts(gasolineCase, '2026-12')).get(GAS)).toBe(0)
   })
 
-  it('leaves fully refunded categories out of the chart', () => {
-    expect(spendingByCategory(gasolineCase, '2026-12')).toEqual([{ categoryId: FOOD, cents: 30_000 }])
-  })
-
-  it('a partial refund leaves the rest in the category', () => {
-    const totals = [total('2026-12', 'expense', 1_000, GAS), total('2026-12', 'refund', 400, GAS)]
-    expect(spendingByCategory(totals, '2026-12')).toEqual([{ categoryId: GAS, cents: 600 }])
+  it('a refunded category shows what was spent and what was paid back', () => {
+    expect(categoryCosts(gasolineCase, '2026-12').categories).toContainEqual({
+      categoryId: GAS,
+      spentCents: 100_000,
+      refundedCents: 100_000,
+      costCents: 0,
+    })
   })
 
   it('a refund without a category only lowers the month total', () => {
     const totals = [total('2026-12', 'expense', 1_000, FOOD), total('2026-12', 'refund', 250, null)]
-    expect(monthSums(totals, '2026-12').expenseCents).toBe(750)
-    expect(spendingByCategory(totals, '2026-12')).toEqual([{ categoryId: FOOD, cents: 1_000 }])
-    expect(uncategorizedRefunds(totals, '2026-12')).toBe(250)
-    expect(uncategorizedRefunds(totals, '2026-12', CARD)).toBe(0)
+    expect(monthSums(totals, '2026-12').costCents).toBe(750)
+    const costs = categoryCosts(totals, '2026-12')
+    expect(costs.categories).toEqual([{ categoryId: FOOD, spentCents: 1_000, refundedCents: 0, costCents: 1_000 }])
+    expect(costs.unassignedRefundCents).toBe(250)
+    expect(categoryCosts(totals, '2026-12', CARD).unassignedRefundCents).toBe(0)
   })
 
   it('counts refunds by account when filtering', () => {
-    expect(monthSums(gasolineCase, '2026-12', CARD).expenseCents).toBe(100_000)
-    expect(monthSums(gasolineCase, '2026-12', DEBIT).expenseCents).toBe(-70_000)
+    expect(monthSums(gasolineCase, '2026-12', CARD).costCents).toBe(100_000)
+    expect(monthSums(gasolineCase, '2026-12', DEBIT).costCents).toBe(-70_000)
   })
 })

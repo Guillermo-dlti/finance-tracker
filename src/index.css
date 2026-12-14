@@ -1239,13 +1239,21 @@ legend {
 }
 
 .category-bars__track {
-  display: block;
+  display: flex;
   width: 100%;
   height: 8px;
+  border-radius: 4px;
+  background: var(--color-border);
+  overflow: hidden;
 }
 
-.category-bars__bg {
-  fill: var(--color-border);
+.category-bars__paid {
+  background: var(--bar-color);
+}
+
+/* The refunded part: same color, lighter. */
+.category-bars__refunded {
+  background: color-mix(in srgb, var(--bar-color) 35%, white);
 }
 
 .trend {
@@ -1350,4 +1358,394 @@ legend {
   color: #15803d;
   font-size: 12px;
   font-weight: 600;
+}
+
+/* ---------- Budget ticket and stacked bar ---------- */
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ticket__row dt {
+  display: flex;
+  gap: 6px;
+}
+
+.ticket__row dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.ticket__op {
+  display: inline-block;
+  width: 12px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.ticket__row--result {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border);
+}
+
+.ticket__row--strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.budget-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-result--warning {
+  background: #fffbeb;
+}
+
+.budget-result--over {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.budget-result__note {
+  font-size: 15px;
+  color: #b45309;
+}
+
+.fixed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fixed-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fixed-row__amounts {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stacked__track {
+  position: relative;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.stacked__track--compact {
+  height: 14px;
+  border-radius: 7px;
+}
+
+.stacked__segment,
+.stacked__refund,
+.stacked__over,
+.stacked__limit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.stacked__segment {
+  border-right: 1px solid var(--color-surface);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.stacked__track--compact .stacked__segment {
+  cursor: default;
+}
+
+.stacked__segment--dim {
+  opacity: 0.35;
+}
+
+.stacked__segment--category {
+  background: var(--segment-color, var(--color-muted));
+}
+
+.stacked__segment--others {
+  background: var(--color-muted);
+}
+
+.stacked__segment--pending {
+  background: repeating-linear-gradient(
+    -45deg,
+    #9ca3af 0 4px,
+    var(--color-border) 4px 8px
+  );
+}
+
+.stacked__segment--left {
+  background: var(--color-border);
+  border-right: none;
+}
+
+/* Refunds without a category, drawn over the end of the spending. */
+.stacked__refund,
+.stacked__refund--swatch {
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(21 128 61 / 0.85) 0 3px,
+    rgb(255 255 255 / 0.7) 3px 6px
+  );
+}
+
+.stacked__refund {
+  cursor: pointer;
+}
+
+.stacked__over {
+  border: 2px solid var(--color-error);
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(185 28 28 / 0.25) 0 4px,
+    transparent 4px 8px
+  );
+  pointer-events: none;
+}
+
+.stacked__limit {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-text);
+  pointer-events: none;
+}
+
+.stacked__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stacked__legend {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stacked__key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stacked__key[aria-pressed='true'] {
+  background: var(--color-bg);
+  font-weight: 600;
+}
+
+.stacked__swatch {
+  position: static;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.stacked__key-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stacked__key-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.segment-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.segment-detail__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.segment-detail__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.budget-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.budget-compact__equation,
+.month-equation {
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-compact__equation > span {
+  white-space: nowrap;
+}
+
+.chart-key {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.chart-key__item::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--color-primary);
+}
+
+.chart-key__item--refunded::before {
+  background: color-mix(in srgb, var(--color-primary) 35%, white);
+}
+
+/* ---------- Refund splits, filters, badges, ignored emails ---------- */
+
+.split-fields {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.split-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.split-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.split-row__category {
+  flex: 1;
+  min-width: 0;
+}
+
+.split-row__amount {
+  width: 110px;
+  flex: none;
+  text-align: right;
+}
+
+.split-fields__unassigned {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Five filters do not fit on a narrow iPhone: scroll sideways. */
+.segmented--scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmented--scroll .segmented__item {
+  flex: none;
+  padding-inline: 12px;
+}
+
+.badge {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--color-border);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ignored-emails {
+  font-size: 15px;
+}
+
+.ignored-emails__summary {
+  min-height: var(--tap-size);
+  padding: 12px 0;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.ignored-emails__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ignored-emails__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }

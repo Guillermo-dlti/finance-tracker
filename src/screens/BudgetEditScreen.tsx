@@ -76,8 +76,18 @@ function BudgetForm({
       : [{ key: nextKey++, name: '', amount: '' }],
   )
   const [savingsPct, setSavingsPct] = useState(config?.savingsPct ?? 10)
+  const fixedCategories = expenseCategories.filter((c) => c.is_fixed)
+  const isFixed = (id: string) => allCategories.some((c) => c.id === id && c.is_fixed)
+  // Fixed categories: planned monthly amount, stored as the month's limit.
+  const [fixedAmounts, setFixedAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (config?.limits ?? [])
+        .filter((l) => isFixed(l.categoryId))
+        .map((l) => [l.categoryId, centsToInput(l.limitCents)]),
+    ),
+  )
   const [limits, setLimits] = useState<LimitRow[]>(() =>
-    (config?.limits ?? []).map((l) => ({
+    (config?.limits ?? []).filter((l) => !isFixed(l.categoryId)).map((l) => ({
       key: nextKey++,
       categoryId: l.categoryId,
       amount: centsToInput(l.limitCents),
@@ -91,13 +101,19 @@ function BudgetForm({
     return s.name.trim() && cents ? [{ name: s.name.trim(), amountCents: cents }] : []
   })
   const plan = budgetPlan(parsedSources, savingsPct)
+  const fixedTotal = fixedCategories.reduce(
+    (sum, c) => sum + (parseAmountToCents(fixedAmounts[c.id] ?? '') ?? 0),
+    0,
+  )
 
   const categoryName = (id: string) => {
     const c = allCategories.find((x) => x.id === id)
     return c ? `${c.icon} ${c.name}` : 'Categoría'
   }
   const usedCategoryIds = new Set(limits.map((l) => l.categoryId))
-  const availableCategories = expenseCategories.filter((c) => !usedCategoryIds.has(c.id))
+  const availableCategories = expenseCategories.filter(
+    (c) => !usedCategoryIds.has(c.id) && !c.is_fixed,
+  )
 
   function updateSource(key: number, patch: Partial<SourceRow>) {
     setSources((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
@@ -120,6 +136,13 @@ function BudgetForm({
     if (outSources.length === 0) return setValidationError('Agrega al menos un ingreso planeado.')
 
     const outLimits: CategoryLimit[] = []
+    for (const c of fixedCategories) {
+      const text = (fixedAmounts[c.id] ?? '').trim()
+      if (!text) continue
+      const cents = parseAmountToCents(text)
+      if (!cents) return setValidationError(`Revisa el monto de ${c.icon} ${c.name}.`)
+      outLimits.push({ categoryId: c.id, limitCents: cents })
+    }
     for (const l of limits) {
       const cents = parseAmountToCents(l.amount)
       if (!cents) return setValidationError(`Revisa el límite de ${categoryName(l.categoryId)}.`)
@@ -212,17 +235,63 @@ function BudgetForm({
             <dd>{formatCents(plan.savingsGoalCents)}</dd>
           </div>
           <div>
-            <dt>Presupuesto</dt>
+            <dt>Puedes gastar</dt>
             <dd>{formatCents(plan.budgetCents)}</dd>
           </div>
         </dl>
+      </section>
+
+      <section className="card" aria-labelledby="fixed-edit-title">
+        <h2 id="fixed-edit-title" className="card__title">
+          Gastos fijos
+        </h2>
+        {fixedCategories.length === 0 ? (
+          <p className="muted">
+            Marca categorías como "Es gasto fijo" en Ajustes → Categorías (renta, suscripciones…)
+            para apartar su monto desde el día 1.
+          </p>
+        ) : (
+          <>
+            <p className="muted">
+              Cuánto pagas al mes en cada una. Se aparta de lo que puedes gastar aunque todavía no
+              lo pagues.
+            </p>
+            <ul className="edit-list">
+              {fixedCategories.map((c) => (
+                <li key={c.id} className="edit-row">
+                  <span className="edit-row__name">
+                    {c.icon} {c.name}
+                  </span>
+                  <input
+                    className="field__input edit-row__amount"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="$0.00"
+                    aria-label={`Monto mensual de ${c.name}`}
+                    value={fixedAmounts[c.id] ?? ''}
+                    onChange={(e) =>
+                      setFixedAmounts((prev) => ({ ...prev, [c.id]: e.target.value }))
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+            <p className="budget-progress__amounts">
+              {formatCents(plan.budgetCents)} − {formatCents(fixedTotal)} fijos ={' '}
+              <strong>{formatCents(plan.budgetCents - fixedTotal)}</strong>{' '}
+              <span className="muted">libre para lo demás</span>
+            </p>
+          </>
+        )}
       </section>
 
       <section className="card" aria-labelledby="limits-edit-title">
         <h2 id="limits-edit-title" className="card__title">
           Límites por categoría
         </h2>
-        <p className="muted">Opcional. Te aviso al 80 % y al 100 % de cada límite.</p>
+        <p className="muted">
+          Opcional. Te aviso al 80 % y al 100 % de lo que te costó cada categoría.
+        </p>
         {limits.length > 0 && (
           <ul className="edit-list">
             {limits.map((l) => (

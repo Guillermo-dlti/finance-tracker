@@ -1,21 +1,45 @@
 import { useSearchParams } from 'react-router'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
-import { useTransactions } from '../data/transactions'
+import { useTransactions, type TransactionKind } from '../data/transactions'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { currentMonth, formatDayHeading, todayLocal } from '../lib/dates'
 import type { Transaction } from '../lib/types'
+
+// URL value ("tipo") → filter; "" is every kind.
+const KIND_OPTIONS: [string, string][] = [
+  ['', 'Todos'],
+  ['gastos', 'Gastos'],
+  ['ingresos', 'Ingresos'],
+  ['reembolsos', 'Reembolsos'],
+  ['transferencias', 'Transferencias'],
+]
+const KIND_BY_PARAM: Record<string, TransactionKind | undefined> = {
+  gastos: 'expense',
+  ingresos: 'income',
+  reembolsos: 'refund',
+  transferencias: 'transfer',
+}
 
 export function TransactionsScreen() {
   const [params, setParams] = useSearchParams()
   const month = params.get('mes') || currentMonth()
   const accountId = params.get('cuenta') || undefined
   const categoryId = params.get('categoria') || undefined
+  const kindParam = params.get('tipo') ?? ''
+  const kind = KIND_BY_PARAM[kindParam]
 
   const { openTransactionSheet } = useTransactionSheet()
   const { accounts, categories, accountsById, categoriesById } = useLookups()
-  const transactions = useTransactions({ month, accountId, categoryId })
+  const refundCategoryIds = (categories.data ?? []).filter((c) => c.is_refund).map((c) => c.id)
+  const transactions = useTransactions({
+    month,
+    accountId,
+    categoryId,
+    kind,
+    refundCategoryIds: kind === 'income' || kind === 'refund' ? refundCategoryIds : undefined,
+  })
 
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(params)
@@ -33,6 +57,19 @@ export function TransactionsScreen() {
       <h1 className="screen__title">Movimientos</h1>
 
       <div className="filters">
+        <div className="segmented segmented--scroll" role="group" aria-label="Tipo de movimiento">
+          {KIND_OPTIONS.map(([param, label]) => (
+            <button
+              key={param}
+              type="button"
+              className={`segmented__item${kindParam === param ? ' segmented__item--active' : ''}`}
+              aria-pressed={kindParam === param}
+              onClick={() => setParam('tipo', param)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <label className="field">
           <span className="field__label">Mes</span>
           <input

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import type { EmailImport, ReviewTransaction, Transaction } from '../lib/types'
+import type { EmailImport, RefundSplit, ReviewTransaction, Transaction } from '../lib/types'
 import { accountKeys } from './accounts'
 import { transactionKeys } from './transactions'
 
@@ -9,6 +9,7 @@ export const reviewKeys = {
   pending: ['review', 'pending'] as const,
   errors: ['review', 'errors'] as const,
   count: ['review', 'count'] as const,
+  ignored: ['review', 'ignored'] as const,
 }
 
 export interface PendingReview {
@@ -58,11 +59,30 @@ export function useImportErrors() {
       const { data, error } = await supabase
         .from('email_imports')
         .select('id, message_id, received_at, subject, status, error, body, created_at')
-        .neq('status', 'imported')
+        .in('status', ['unrecognized', 'no_account'])
         .eq('resolved', false)
         .order('created_at', { ascending: false })
       if (error) throw error
       return data as ImportError[]
+    },
+  })
+}
+
+export type IgnoredEmail = Pick<EmailImport, 'id' | 'received_at' | 'subject' | 'created_at'>
+
+/** Latest Santander emails logged as ignored (not transactions), to check them. */
+export function useIgnoredEmails(limit = 50) {
+  return useQuery({
+    queryKey: reviewKeys.ignored,
+    queryFn: async (): Promise<IgnoredEmail[]> => {
+      const { data, error } = await supabase
+        .from('email_imports')
+        .select('id, received_at, subject, created_at')
+        .eq('status', 'ignored')
+        .order('created_at', { ascending: false })
+        .limit(limit)
+      if (error) throw error
+      return data
     },
   })
 }
@@ -80,7 +100,7 @@ export function usePendingCount() {
         supabase
           .from('email_imports')
           .select('id', { count: 'exact', head: true })
-          .neq('status', 'imported')
+          .in('status', ['unrecognized', 'no_account'])
           .eq('resolved', false),
       ])
       if (pending.error) throw pending.error
@@ -104,7 +124,7 @@ export interface ConfirmReviewInput {
   amount_cents: number
   category_id: string | null
   budget_month: string | null
-  covers_category_id: string | null
+  refund_splits: RefundSplit[]
 }
 
 export function useConfirmReview() {

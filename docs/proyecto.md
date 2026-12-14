@@ -26,7 +26,7 @@ El MVP cubre cuatro funciones: cuentas, movimientos, presupuesto y gráficas, m�
 
 **1. Cuentas y tarjetas**
 
-- Crear cuentas de tipo efectivo, débito o crédito, con nombre y saldo inicial.
+- Crear cuentas de tipo efectivo, débito o crédito, con nombre y "Saldo al empezar a registrar" (el saldo antes del primer movimiento que se captura; en crédito, lo que se debía).
 - Saldo actual calculado a partir de los movimientos.
 - En tarjetas de crédito, el saldo es lo que se debe.
 - La tarjeta de crédito guarda su día de corte (el 4 de cada mes) y muestra lo gastado en el periodo actual, del día 5 al 4 siguiente, que es lo que se paga el día 5.
@@ -44,33 +44,58 @@ Cada movimiento tiene monto, fecha, cuenta, categoría (solo gastos e ingresos),
 Los ingresos tienen además:
 
 - **"Cuenta para"**: el mes de presupuesto al que pertenecen. Se propone solo (ver Reglas de cálculo) y se corrige con un selector de dos meses, tanto al registrar como en "Por revisar".
-- **"Cubre gasto de"** (solo reembolsos, opcional): la categoría de gasto que el reembolso cubre, por ejemplo Gasolina.
+- **"Repartir reembolso"** (solo reembolsos, opcional): entre qué categorías de gasto se reparte y cuánto a cada una, por ejemplo $1,500 = $748 GYM + $752 Entretenimiento. Lo que no se reparte queda como **"Sin asignar"**: se resta del total del mes, pero de ninguna categoría.
 
 Una categoría de ingreso puede marcarse **"Es reembolso"**. La categoría por defecto "Reembolso" viene marcada.
+
+Una categoría de gasto puede marcarse **"Es gasto fijo"** (renta, suscripciones…). Su monto mensual planeado se captura en el presupuesto de cada mes.
 
 **3. Presupuesto mensual**
 
 Un solo presupuesto total por mes, no uno por categoría.
 
+En toda la app se usan tres términos, y siempre se muestra la cuenta completa, no solo el resultado:
+
+- **Gastaste:** gastos brutos del mes.
+- **Te reembolsaron:** reembolsos del mes.
+- **Te costó:** Gastaste − Te reembolsaron. Es lo que cuenta contra el presupuesto, el ahorro y los límites.
+
 - **Ingresos planeados:** lista editable de fuentes con su monto mensual (por ejemplo "Sueldo" y "Apoyo familiar").
 - **Ahorro:** un porcentaje de los ingresos planeados, elegido con un slider.
 - **Presupuesto del mes** = ingresos planeados − ahorro.
 - **Configuración por mes:** fuentes, porcentaje y límites se guardan para cada mes. Cambiarlos no altera los meses pasados. Un mes nuevo copia la configuración del último mes configurado.
-- **Límites por categoría (opcionales):** solo en las categorías de gasto que se elijan, con su propia barra y avisos.
+- **Gastos fijos:** monto mensual planeado de cada categoría fija (se guarda por mes, con los límites). Cada fija aparta lo mayor entre su monto planeado y lo que ya te costó, así "Libre para lo demás" es real desde el día 1.
+- **Límites por categoría (opcionales):** solo en las categorías de gasto no fijas que se elijan, con su propia barra y avisos sobre lo que te costó.
 - **Avisos** al llegar al 80 % y al pasar el 100 %, tanto del presupuesto total como de cada límite.
 
-La pantalla Presupuesto muestra, para el mes en curso:
+La pantalla Presupuesto es un desglose tipo ticket del mes en curso, con cada operación visible:
 
-- Gastado contra presupuesto, con barra, cuánto queda y cuánto queda por día en lo que resta del mes (contando hoy). Lo gastado ya tiene restados los reembolsos.
-- Ingresos reales contra planeados.
-- Ahorro real (ingresos reales − gastos netos) contra la meta.
-- Vista acumulada del año: ahorro real contra meta por mes y el total. Los meses sin configuración muestran la meta como "—" y no entran en el total.
+```
+PRESUPUESTO                       GASTOS FIJOS (si hay categorías fijas)
+  Ingresos planeados  $40,000       🏠 Casa  $12,000 planeado · pagado ✓
+− Ahorro (20 %)       −$8,000       Puedes gastar         $32,000
+= Puedes gastar       $32,000     − Fijos                −$12,600
+                                  = Libre para lo demás   $19,400
+LO QUE LLEVAS
+  Gastaste            $21,500     AHORRO DEL MES
+− Te reembolsaron     −$1,500       Ingresos reales       $40,000
+= Te costó            $20,000     − Te costó             −$20,000
+  Puedes gastar − Te costó        = Ahorraste             $20,000
+  − Fijos por pagar                 Meta $8,000 · vas $12,000 arriba
+  Te quedan $11,400 · $633 por día   (o "Te pasaste por $X")
+[██Casa███|▓Comida▓|░fijos░|  queda  ]
+```
+
+- **Te quedan** = Puedes gastar − Te costó − Fijos por pagar, y cuánto toca por día en lo que resta del mes (contando hoy). Si Te costó pasa lo que puedes gastar: "Te pasaste por $X".
+- **Barra apilada** del tamaño de "Puedes gastar": un segmento por categoría según lo que te costó, en su color (las de menos de 3 % se agrupan en "Otras"), los fijos por pagar rayados y lo que queda en gris. Los reembolsos sin asignar se dibujan rayados en verde sobre el final de los gastos. Si te pasas, la barra crece, una línea marca el límite y el exceso se ve en rojo. Al tocar un segmento (o su fila en la leyenda) se ve su detalle: "Gastaste − te reembolsaron = te costó" y el enlace a sus movimientos.
+- Avisos al 80 % y al pasar el 100 % de lo que puedes gastar (contando los fijos por pagar), y de cada límite.
+- Límites por categoría y vista acumulada del año: ahorro real (Ahorraste) contra meta por mes y el total. Los meses sin configuración muestran la meta como "—" y no entran en el total.
 
 **4. Gráficas y resúmenes**
 
-- Resumen del mes en Inicio: ingresos, gastos, balance y un resumen corto del presupuesto.
-- Gasto por categoría del mes, en barras horizontales.
-- Tendencia de ingresos y gastos de los últimos 6 meses.
+- Resumen del mes en Inicio: ingresos, te costó y balance; y el resumen del presupuesto con los tres términos ("Gastaste − te reembolsaron = te costó de $X"), la barra apilada en versión compacta y "Te quedan $X · $Y por día" o "Te pasaste por $X".
+- Por categoría del mes, en barras horizontales, con selector **Te costó | Gastaste | Reembolsos**. En "Te costó" cada barra muestra en dos tonos lo que pagaste tú (color sólido) y lo reembolsado (el mismo color, claro), con el texto "$gastado − $reembolsado = $te costó". En "Reembolsos" aparece también "Sin asignar". Debajo, la cuenta del mes: Gastaste − te reembolsaron = te costó.
+- Tendencia de ingresos y "te costó" de los últimos 6 meses.
 - Filtro de mes y de cuenta.
 - Gráficas dibujadas con SVG propio, sin librería: son dos gráficas sencillas, así no crece el peso de la PWA y se adaptan al toque y a los estilos de la app.
 
@@ -86,10 +111,10 @@ La pantalla Presupuesto muestra, para el mes en curso:
 | Ingreso | El de su fecha; si llega en los últimos 5 días del mes, el mes siguiente (el sueldo llega el último día hábil y es para el mes siguiente) | Su mes / mes siguiente |
 | Reembolso | El de su fecha | Mes anterior / su mes (para alinearlo con el gasto que cubre) |
 
-- **Reembolsos** (ingresos en una categoría "Es reembolso"): no cuentan como ingreso. Se restan de lo gastado del mes y, si indican qué categoría cubren, también de esa categoría en las gráficas y en su límite.
+- **Reembolsos** (ingresos en una categoría "Es reembolso"): no cuentan como ingreso. Se restan de lo gastado del mes (Te costó = Gastaste − Te reembolsaron) y cada parte repartida se resta de su categoría en las gráficas, en su límite y en su gasto fijo. Lo no repartido ("Sin asignar") solo baja el total.
 - El mes de presupuesto solo afecta presupuesto, ahorro, gráficas y el resumen de Inicio. La lista de movimientos y los saldos van por fecha.
 
-Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito como reembolso que cubre Gasolina; a fin de mes pago la TDC desde débito con una transferencia. El gasto y el reembolso se anulan, así que la gasolina no mueve el presupuesto ni el ahorro, y la transferencia no cuenta. Los saldos cuadran: la TDC queda en $0 y el débito sin cambio neto.
+Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito como reembolso repartido completo a Gasolina; a fin de mes pago la TDC desde débito con una transferencia. El gasto y el reembolso se anulan, así que la gasolina no mueve el presupuesto ni el ahorro, y la transferencia no cuenta. Los saldos cuadran: la TDC queda en $0 y el débito sin cambio neto.
 
 **5. Importación desde Gmail**
 
@@ -116,18 +141,18 @@ Siete tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) par
 | Tabla | Campos principales | Notas |
 | --- | --- | --- |
 | `accounts` | id, nombre, tipo (efectivo / débito / crédito), saldo inicial, terminaciones (lista de últimos 4 dígitos), archivada | Una cuenta puede tener varias terminaciones: la de débito usa la del número de cuenta en SPEI y transferencias, y la de la tarjeta física en compras |
-| `categories` | id, nombre, tipo (gasto / ingreso), ícono, color, es reembolso | Se crean categorías por defecto al registrarse; editables. "Es reembolso" solo en categorías de ingreso |
-| `transactions` | id, tipo (gasto / ingreso / transferencia), monto, fecha, cuenta, cuenta destino, categoría, descripción, nota, estado, origen, id del correo, mes de presupuesto, categoría cubierta, concepto | Ver reglas abajo |
+| `categories` | id, nombre, tipo (gasto / ingreso), ícono, color, es reembolso, es fija | Se crean categorías por defecto al registrarse; editables. "Es reembolso" solo en categorías de ingreso; "es fija" solo en categorías de gasto |
+| `transactions` | id, tipo (gasto / ingreso / transferencia), monto, fecha, cuenta, cuenta destino, categoría, descripción, nota, estado, origen, id del correo, mes de presupuesto, reparto del reembolso, concepto | Ver reglas abajo |
 | `budget_months` | id, mes (día 1), porcentaje de ahorro | Una fila por mes configurado |
 | `budget_income_sources` | id, mes, nombre, monto | Fuentes de ingreso planeado de ese mes |
-| `budget_category_limits` | id, mes, categoría (de gasto), límite | Límites opcionales de ese mes |
-| `email_imports` | id, id del correo, asunto, estado (importado / no reconocido / sin cuenta), motivo, texto, movimiento, resuelto | Registro de cada correo que recibe `import-email`. El texto solo se guarda si falló, para corregir el lector |
+| `budget_category_limits` | id, mes, categoría (de gasto), límite | Límites opcionales de ese mes. En una categoría fija, es su monto mensual planeado |
+| `email_imports` | id, id del correo, asunto, estado (importado / no reconocido / sin cuenta / ignorado), motivo, texto, movimiento, resuelto | Registro de cada correo que recibe `import-email`. El texto solo se guarda si falló, para corregir el lector; de los ignorados solo el asunto y la fecha |
 
 Además:
 
 - La función `ensure_budget_month(mes)` copia al mes pedido la configuración del último mes anterior que tenga una. Si el mes ya tiene configuración, no hace nada. La app solo la llama para el mes en curso.
 - La función `effective_budget_month` calcula el mes de presupuesto de un movimiento según las reglas de cálculo.
-- La vista `monthly_totals` suma los movimientos confirmados por mes de presupuesto, cuenta y categoría, separados en gastos, ingresos y reembolsos (estos con la categoría que cubren). El presupuesto, las gráficas y el resumen de Inicio leen de ella.
+- La vista `monthly_totals` suma los movimientos confirmados por mes de presupuesto, cuenta y categoría, separados en gastos, ingresos y reembolsos. Los reembolsos salen una fila por categoría repartida y una con categoría vacía para lo no repartido ("Sin asignar"). El presupuesto, las gráficas y el resumen de Inicio leen de ella.
 
 Reglas de `transactions`:
 
@@ -140,7 +165,7 @@ Reglas de `transactions`:
 - **Posible duplicado** (`possible_duplicate_of`): el movimiento manual con la misma cuenta, monto y fecha que uno importado.
 - El monto puede quedar vacío solo mientras está por revisar (pago de TDC, cuyo correo no trae monto).
 - **Mes de presupuesto** (`budget_month`): solo en ingresos y opcional. Vacío significa automático (se recalcula si cambia la fecha). Si tiene valor, es como mucho un mes antes o después del mes de la fecha.
-- **Categoría cubierta** (`covers_category_id`): solo en reembolsos y opcional; debe ser una categoría de gasto.
+- **Reparto del reembolso** (`refund_splits`): lista `[{category_id, amount_cents}]`, vacía por defecto. Solo en reembolsos con monto; cada categoría es de gasto del mismo usuario, aparece una vez y con monto positivo, y la suma no pasa del monto del reembolso. Va en la misma fila para que guardar el movimiento y su reparto sea una sola escritura. Como no tiene llave foránea, un trigger impide borrar una categoría que aparezca en algún reparto (igual que una con movimientos: se archiva). Reemplazó a `covers_category_id`; los datos se migraron como reparto del monto completo.
 - **Concepto** (`concept`): el concepto de pago de un SPEI, como lo escribió el banco; sirve para sugerir la categoría.
 
 ## Flujo de importación desde Gmail
@@ -153,9 +178,10 @@ El Apps Script solo mueve correos; toda la interpretación vive en una función 
 4. Por cada correo, el script envía a la función `import-email` de Supabase el ID del mensaje, la fecha, el asunto y el cuerpo en texto. Se autentica con un token secreto guardado en las propiedades del script, nunca en el código.
 5. La función valida el token y pasa el correo por el lector de Santander, que extrae monto, comercio, fecha, últimos 4 dígitos y si es cargo o abono.
 6. Con los últimos 4 dígitos encuentra la cuenta y guarda el movimiento como `por_revisar`, con origen `gmail`. Si el ID del correo ya existe, no hace nada.
-7. Sugiere la categoría (y, en reembolsos, la categoría que cubren): la del último movimiento confirmado con el mismo comercio y el mismo concepto de pago; si no hay, con el mismo comercio. En SPEI el comercio es el remitente, así que el concepto distingue depósitos distintos que vienen de la misma cuenta. El mes de presupuesto queda automático.
-8. Si todo salió bien, el script le pone la etiqueta `procesado` al hilo. Si el lector no reconoció el formato, le pone `santander-error` (gana sobre `procesado`), para verlo en Gmail; el texto recibido se ve en la app para corregir el lector. Las etiquetas son solo referencia visual.
-9. En la app, la bandeja "Por revisar" muestra lo importado para confirmar, corregir o descartar.
+7. Sugiere la categoría (y, en reembolsos, el reparto): la del último movimiento confirmado con el mismo comercio y el mismo concepto de pago; si no hay, con el mismo comercio. El reparto se copia igual si el monto es el mismo (un reembolso que se repite); si el anterior iba a una sola categoría, se propone el monto completo a esa; si no, queda sin repartir. En SPEI el comercio es el remitente, así que el concepto distingue depósitos distintos que vienen de la misma cuenta. El mes de presupuesto queda automático.
+8. Si el lector no reconoce el correo y no es un movimiento (asunto de aviso conocido, como estado de cuenta o promoción, o texto sin ninguna terminación de cuenta o tarjeta), se registra como **ignorado**: no aparece en "Correos no reconocidos" y en Gmail queda como `procesado`. Un movimiento nuevo casi seguro trae terminación, así que sigue apareciendo como no reconocido. Detalle en `docs/importacion-gmail.md`.
+9. Si todo salió bien, el script le pone la etiqueta `procesado` al hilo. Si el lector no reconoció el formato, le pone `santander-error` (gana sobre `procesado`), para verlo en Gmail; el texto recibido se ve en la app para corregir el lector. Las etiquetas son solo referencia visual.
+10. En la app, la bandeja "Por revisar" muestra lo importado para confirmar, corregir o descartar, y al final "Ver correos ignorados" con su asunto y fecha.
 
 Reglas para que no se complique después:
 
@@ -192,10 +218,10 @@ La app tiene cinco pantallas, con navegación por pestañas abajo, pensada para 
 | Pantalla | Qué muestra | Acciones |
 | --- | --- | --- |
 | Inicio | Balance del mes, resumen del presupuesto (barra, cuánto queda y por día), cuentas, últimos movimientos, contador de "Por revisar" | Botón grande "+" para registrar |
-| Movimientos | Lista por fecha, filtros por cuenta, categoría y mes | Editar, borrar, buscar |
+| Movimientos | Lista por fecha, filtro por tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias), por cuenta, categoría y mes | Editar, borrar, buscar |
 | Por revisar | Movimientos importados de Gmail | Confirmar, cambiar categoría, descartar |
-| Presupuesto | Gastado contra presupuesto, ingresos reales contra planeados, ahorro contra meta, límites por categoría y vista del año | Editar fuentes de ingreso, % de ahorro y límites del mes en curso |
-| Gráficas | Gasto por categoría del mes, tendencia de ingresos y gastos de 6 meses | Cambiar mes y cuenta |
+| Presupuesto | Ticket: Puedes gastar, gastos fijos, lo que llevas (Gastaste − Te reembolsaron = Te costó), te quedan o te pasaste, barra apilada por categoría, ahorro del mes contra meta, límites y vista del año | Editar fuentes de ingreso, % de ahorro, montos de gastos fijos y límites del mes en curso; tocar un segmento para ver su detalle |
+| Gráficas | Por categoría del mes (Te costó, Gastaste o Reembolsos), tendencia de ingresos y "te costó" de 6 meses | Cambiar mes, cuenta y modo |
 
 Ajustes (cuentas, categorías, cerrar sesión) se abre desde Inicio. El registro rápido es una hoja que sube desde abajo, no una pantalla aparte.
 

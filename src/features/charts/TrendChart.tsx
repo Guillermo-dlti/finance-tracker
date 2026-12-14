@@ -13,8 +13,9 @@ const GROUP = 40
 const BAR = 14
 
 /**
- * Grouped bars of income and expenses per month. Tapping a month selects it
- * and shows its amounts below; no floating tooltip (awkward on touch).
+ * Grouped bars of income and "te costó" (spending minus refunds) per month.
+ * Tapping a month selects it and shows its amounts below; no floating tooltip
+ * (awkward on touch).
  */
 export function TrendChart({
   data,
@@ -25,7 +26,7 @@ export function TrendChart({
   selected: string
   onSelect: (month: string) => void
 }) {
-  const max = Math.max(1, ...data.flatMap((p) => [p.incomeCents, p.expenseCents]))
+  const max = Math.max(1, ...data.flatMap((p) => [p.incomeCents, p.costCents]))
   const width = data.length * GROUP
   const point = data.find((p) => p.month === selected)
   const h = (cents: number) => (Math.max(0, cents) / max) * HEIGHT
@@ -55,9 +56,9 @@ export function TrendChart({
               <rect
                 className="trend__expense"
                 x={x + BAR + 2}
-                y={HEIGHT - h(p.expenseCents)}
+                y={HEIGHT - h(p.costCents)}
                 width={BAR}
-                height={h(p.expenseCents)}
+                height={h(p.costCents)}
                 rx={2}
               />
             </g>
@@ -71,7 +72,7 @@ export function TrendChart({
             type="button"
             className={`trend__month${p.month === selected ? ' trend__month--active' : ''}`}
             aria-pressed={p.month === selected}
-            aria-label={`${monthLabel(p.month)}: ingresos ${formatCents(p.incomeCents)}, gastos ${formatCents(p.expenseCents)}`}
+            aria-label={`${monthLabel(p.month)}: ingresos ${formatCents(p.incomeCents)}, te costó ${formatCents(p.costCents)}`}
             onClick={() => onSelect(p.month)}
           >
             {monthLabel(p.month)}
@@ -80,7 +81,7 @@ export function TrendChart({
       </div>
       <div className="trend__legend" aria-hidden="true">
         <span className="trend__key trend__key--income">Ingresos</span>
-        <span className="trend__key trend__key--expense">Gastos</span>
+        <span className="trend__key trend__key--expense">Te costó</span>
       </div>
       {point && (
         <dl className="summary">
@@ -89,12 +90,12 @@ export function TrendChart({
             <dd className="amount--income">{formatCents(point.incomeCents)}</dd>
           </div>
           <div>
-            <dt>Gastos</dt>
-            <dd className="amount--expense">{formatCents(point.expenseCents)}</dd>
+            <dt>Te costó</dt>
+            <dd className="amount--expense">{formatCents(point.costCents)}</dd>
           </div>
           <div>
             <dt>Balance</dt>
-            <dd>{formatCents(point.incomeCents - point.expenseCents)}</dd>
+            <dd>{formatCents(point.incomeCents - point.costCents)}</dd>
           </div>
         </dl>
       )}

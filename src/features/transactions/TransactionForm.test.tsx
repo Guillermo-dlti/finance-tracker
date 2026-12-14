@@ -29,6 +29,7 @@ const category = (id: string, name: string, kind: Category['kind']): Category =>
   sort_order: 0,
   archived: false,
   is_refund: false,
+  is_fixed: false,
 })
 
 const accounts = [
@@ -39,6 +40,7 @@ const accounts = [
 ]
 const categories = [
   category('cat-food', 'Comida', 'expense'),
+  category('cat-gym', 'Gimnasio', 'expense'),
   category('cat-salary', 'Sueldo', 'income'),
   { ...category('cat-refund', 'Reembolso', 'income'), is_refund: true },
 ]
@@ -76,7 +78,7 @@ describe('TransactionForm', () => {
       description: null,
       note: null,
       budget_month: null,
-      covers_category_id: null,
+      refund_splits: [],
     })
   })
 
@@ -162,7 +164,7 @@ describe('TransactionForm', () => {
       merchant: null,
       possible_duplicate_of: null,
       budget_month: null,
-      covers_category_id: null,
+      refund_splits: [],
       concept: null,
     }
     const onDelete = vi.fn()
@@ -225,12 +227,74 @@ describe('TransactionForm', () => {
       const group = screen.getByRole('group', { name: 'Cuenta para' })
       expect(within(group).getByRole('button', { name: 'diciembre' })).toHaveAttribute('aria-pressed', 'true')
       expect(within(group).getByRole('button', { name: 'noviembre' })).toBeInTheDocument()
-      await user.selectOptions(screen.getByRole('combobox', { name: 'Cubre gasto de' }), 'cat-food')
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
       expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ budget_month: null, covers_category_id: 'cat-food' }),
+        expect.objectContaining({ budget_month: null, refund_splits: [] }),
       )
+    })
+
+    it('a refund can be split across expense categories, with the rest unassigned', async () => {
+      const { onSubmit, user } = setup()
+      await user.click(screen.getByRole('button', { name: 'Ingreso' }))
+      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '1,500')
+      await user.click(screen.getByRole('button', { name: /Reembolso/ }))
+
+      // The first part proposes the whole refund.
+      await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 1' }), 'cat-gym')
+      const first = screen.getByRole('textbox', { name: 'Monto de la parte 1' })
+      expect(first).toHaveValue('1500.00')
+      await user.clear(first)
+      await user.type(first, '748')
+      expect(screen.getByText(/Sin asignar: \$752\.00/)).toBeInTheDocument()
+
+      // The second part proposes what is left.
+      await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
+      expect(screen.getByRole('textbox', { name: 'Monto de la parte 2' })).toHaveValue('752.00')
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 2' }), 'cat-food')
+      await user.clear(screen.getByRole('textbox', { name: 'Monto de la parte 2' }))
+      await user.type(screen.getByRole('textbox', { name: 'Monto de la parte 2' }), '700')
+      expect(screen.getByText(/Sin asignar: \$52\.00/)).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount_cents: 150000,
+          refund_splits: [
+            { category_id: 'cat-gym', amount_cents: 74800 },
+            { category_id: 'cat-food', amount_cents: 70000 },
+          ],
+        }),
+      )
+    })
+
+    it('does not save a split larger than the refund', async () => {
+      const { onSubmit, user } = setup()
+      await user.click(screen.getByRole('button', { name: 'Ingreso' }))
+      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await user.click(screen.getByRole('button', { name: /Reembolso/ }))
+      await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 1' }), 'cat-gym')
+      await user.clear(screen.getByRole('textbox', { name: 'Monto de la parte 1' }))
+      await user.type(screen.getByRole('textbox', { name: 'Monto de la parte 1' }), '150')
+
+      expect(screen.getByText(/Repartiste \$50\.00 de más/)).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(screen.getByRole('alert')).toHaveTextContent('Repartiste $50.00 más que el reembolso.')
+    })
+
+    it('a category already used is not offered again', async () => {
+      const { user } = setup()
+      await user.click(screen.getByRole('button', { name: 'Ingreso' }))
+      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await user.click(screen.getByRole('button', { name: /Reembolso/ }))
+      await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 1' }), 'cat-gym')
+      await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
+      const second = screen.getByRole('combobox', { name: 'Categoría de la parte 2' })
+      expect(within(second).queryByRole('option', { name: /Gimnasio/ })).not.toBeInTheDocument()
     })
 
     it('expenses have neither field', async () => {
@@ -241,7 +305,7 @@ describe('TransactionForm', () => {
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
       expect(onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ budget_month: null, covers_category_id: null }),
+        expect.objectContaining({ budget_month: null, refund_splits: [] }),
       )
     })
   })

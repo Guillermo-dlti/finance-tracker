@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type FormEvent } from 'react'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
 import { IncomeBudgetFields } from './IncomeBudgetFields'
 import { budgetMonthFromDb, resolveBudgetMonth } from './budgetMonth'
+import { splitRowsFromDb, splitsToDb, type SplitRow } from './refundSplits'
 import {
   TRANSACTION_TYPE_LABELS,
   type Account,
@@ -50,11 +51,11 @@ export function TransactionForm({
   const [description, setDescription] = useState(initial?.description ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
   // Incomes: chosen budget month ("YYYY-MM", null = automatic) and, for
-  // refunds, the expense category covered.
+  // refunds, how the refund is split across expense categories.
   const [budgetMonth, setBudgetMonth] = useState<string | null>(
     budgetMonthFromDb(initial?.budget_month),
   )
-  const [coversCategoryId, setCoversCategoryId] = useState(initial?.covers_category_id ?? '')
+  const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(initial?.refund_splits))
   const [showDetails, setShowDetails] = useState(
     Boolean(initial?.description || initial?.note || (initial && initial.occurred_on !== today)),
   )
@@ -100,6 +101,8 @@ export function TransactionForm({
       return setValidationError('Elige una categoría.')
     }
     if (!occurredOn) return setValidationError('Elige una fecha.')
+    const split = isRefund ? splitsToDb(splitRows, cents) : { splits: [] }
+    if ('error' in split) return setValidationError(split.error)
 
     setValidationError(null)
     onSubmit({
@@ -112,7 +115,7 @@ export function TransactionForm({
       description: description.trim() || null,
       note: note.trim() || null,
       budget_month: type === 'income' ? resolveBudgetMonth(occurredOn, isRefund, budgetMonth) : null,
-      covers_category_id: isRefund && coversCategoryId ? coversCategoryId : null,
+      refund_splits: split.splits,
     })
   }
 
@@ -233,8 +236,9 @@ export function TransactionForm({
               budgetMonth={budgetMonth}
               onBudgetMonthChange={setBudgetMonth}
               categories={categories}
-              coversCategoryId={coversCategoryId}
-              onCoversCategoryChange={setCoversCategoryId}
+              refundCents={parseAmountToCents(amount)}
+              splits={splitRows}
+              onSplitsChange={setSplitRows}
             />
           )}
         </>

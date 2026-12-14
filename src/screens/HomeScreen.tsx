@@ -6,11 +6,20 @@ import { useLookups } from '../data/lookups'
 import { usePendingCount } from '../data/review'
 import { useAccountTransactionsSince, useRecentTransactions } from '../data/transactions'
 import { useMonthlyTotals } from '../data/totals'
-import { BudgetProgress } from '../features/budget/BudgetProgress'
+import { BudgetResult } from '../features/budget/BudgetResult'
+import { StackedBudgetBar } from '../features/budget/StackedBudgetBar'
+import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { creditPeriodCharges } from '../lib/balances'
-import { budgetPlan, monthSums } from '../lib/budget'
+import {
+  budgetTicket,
+  categoryCosts,
+  monthSums,
+  stackedBar,
+  type BudgetTicket,
+  type CategoryCosts,
+} from '../lib/budget'
 import {
   creditPeriod,
   formatMonth,
@@ -21,7 +30,7 @@ import {
   type Period,
 } from '../lib/dates'
 import { formatCents } from '../lib/money'
-import { ACCOUNT_TYPE_LABELS, type Account } from '../lib/types'
+import { ACCOUNT_TYPE_LABELS, type Account, type Category } from '../lib/types'
 
 export function HomeScreen() {
   const today = todayLocal()
@@ -101,18 +110,18 @@ export function HomeScreen() {
               <dd className="amount--income">{formatCents(summary.incomeCents)}</dd>
             </div>
             <div>
-              <dt>Gastos</dt>
-              <dd className="amount--expense">{formatCents(summary.expenseCents)}</dd>
+              <dt>Te costó</dt>
+              <dd className="amount--expense">{formatCents(summary.costCents)}</dd>
             </div>
             <div>
               <dt>Balance</dt>
-              <dd>{formatCents(summary.incomeCents - summary.expenseCents)}</dd>
+              <dd>{formatCents(summary.incomeCents - summary.costCents)}</dd>
             </div>
           </dl>
         )}
       </section>
 
-      <BudgetSummaryCard month={month} today={today} />
+      <BudgetSummaryCard month={month} today={today} categoriesById={categoriesById} />
 
       <section className="card" aria-labelledby="accounts-title">
         <h2 id="accounts-title" className="card__title">
@@ -173,7 +182,15 @@ export function HomeScreen() {
   )
 }
 
-function BudgetSummaryCard({ month, today }: { month: string; today: string }) {
+function BudgetSummaryCard({
+  month,
+  today,
+  categoriesById,
+}: {
+  month: string
+  today: string
+  categoriesById: Map<string, Category>
+}) {
   const config = useBudgetMonth(month)
   const totals = useMonthlyTotals(month, month)
 
@@ -200,14 +217,54 @@ function BudgetSummaryCard({ month, today }: { month: string; today: string }) {
           Configura tu presupuesto
         </Link>
       ) : (
-        <BudgetProgress
-          budgetCents={budgetPlan(config.data.sources, config.data.savingsPct).budgetCents}
-          spentCents={monthSums(totals.data, month).expenseCents}
-          refundCents={monthSums(totals.data, month).refundCents}
-          today={today}
+        <CompactBudget
+          ticket={budgetTicket(
+            config.data,
+            totals.data,
+            month,
+            fixedCategoryIds(categoriesById, config.data),
+            today,
+          )}
+          costs={categoryCosts(totals.data, month)}
+          categoriesById={categoriesById}
         />
       )}
     </section>
+  )
+}
+
+function CompactBudget({
+  ticket,
+  costs,
+  categoriesById,
+}: {
+  ticket: BudgetTicket
+  costs: CategoryCosts
+  categoriesById: Map<string, Category>
+}) {
+  const bar = stackedBar(costs, ticket.budgetCents, ticket.fixed.pendingCents)
+  return (
+    <div className="budget-compact">
+      <p className="budget-compact__equation">
+        <span>
+          <span className="muted">Gastaste</span> {formatCents(ticket.spentCents)}
+        </span>{' '}
+        <span>
+          − <span className="muted">te reembolsaron</span> {formatCents(ticket.refundCents)}
+        </span>{' '}
+        <span>
+          = <span className="muted">te costó</span> <strong>{formatCents(ticket.costCents)}</strong>
+        </span>{' '}
+        <span className="muted">de {formatCents(ticket.budgetCents)}</span>
+      </p>
+      <StackedBudgetBar
+        bar={bar}
+        categoriesById={categoriesById}
+        compact
+        label={barLabel(ticket)}
+      />
+      <BudgetResult ticket={ticket} />
+    </div>
   )
 }
 

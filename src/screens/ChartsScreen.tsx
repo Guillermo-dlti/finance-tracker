@@ -3,12 +3,14 @@ import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import { useMonthlyTotals } from '../data/totals'
 import { CategoryBars } from '../features/charts/CategoryBars'
+import { CHART_MODE_LABELS, type ChartMode } from '../features/charts/chartModes'
 import { TrendChart } from '../features/charts/TrendChart'
-import { spendingByCategory, trend, uncategorizedRefunds } from '../lib/budget'
+import { categoryCosts, monthSums, trend } from '../lib/budget'
 import { addMonths, currentMonth, formatMonth } from '../lib/dates'
 import { formatCents } from '../lib/money'
 
 const TREND_MONTHS = 6
+const MODES: ChartMode[] = ['cost', 'spent', 'refunds']
 
 export function ChartsScreen() {
   const thisMonth = currentMonth()
@@ -17,6 +19,7 @@ export function ChartsScreen() {
   // the window; the picker moves the window when it leaves it.
   const [windowEnd, setWindowEnd] = useState(thisMonth)
   const [accountId, setAccountId] = useState('')
+  const [mode, setMode] = useState<ChartMode>('cost')
   const { accounts, categoriesById } = useLookups()
   const windowStart = addMonths(windowEnd, -(TREND_MONTHS - 1))
   const totals = useMonthlyTotals(windowStart, windowEnd)
@@ -77,18 +80,33 @@ export function ChartsScreen() {
         <>
           <section className="card" aria-labelledby="by-category-title">
             <h2 id="by-category-title" className="card__title">
-              Gasto por categoría
+              Por categoría
             </h2>
-            <CategoryBars
-              data={spendingByCategory(totals.data, month, account)}
-              categoriesById={categoriesById}
-            />
-            {uncategorizedRefunds(totals.data, month, account) > 0 && (
-              <p className="muted">
-                Reembolsos sin categoría: −
-                {formatCents(uncategorizedRefunds(totals.data, month, account))}
+            <div className="segmented" role="group" aria-label="Qué mostrar">
+              {MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`segmented__item${mode === m ? ' segmented__item--active' : ''}`}
+                  aria-pressed={mode === m}
+                  onClick={() => setMode(m)}
+                >
+                  {CHART_MODE_LABELS[m]}
+                </button>
+              ))}
+            </div>
+            {mode === 'cost' && (
+              <p className="chart-key" aria-hidden="true">
+                <span className="chart-key__item chart-key__item--paid">Pagaste tú</span>
+                <span className="chart-key__item chart-key__item--refunded">Te reembolsaron</span>
               </p>
             )}
+            <CategoryBars
+              mode={mode}
+              costs={categoryCosts(totals.data, month, account)}
+              categoriesById={categoriesById}
+            />
+            <MonthEquation sums={monthSums(totals.data, month, account)} />
           </section>
 
           <section className="card" aria-labelledby="trend-title">
@@ -104,5 +122,16 @@ export function ChartsScreen() {
         </>
       )}
     </main>
+  )
+}
+
+/** The month in the three terms: gastaste − te reembolsaron = te costó. */
+function MonthEquation({ sums }: { sums: ReturnType<typeof monthSums> }) {
+  return (
+    <p className="month-equation">
+      <span className="muted">Gastaste</span> {formatCents(sums.spentCents)} −{' '}
+      <span className="muted">te reembolsaron</span> {formatCents(sums.refundCents)} ={' '}
+      <span className="muted">te costó</span> <strong>{formatCents(sums.costCents)}</strong>
+    </p>
   )
 }

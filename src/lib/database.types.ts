@@ -202,6 +202,7 @@ export type Database = {
           created_at: string
           icon: string
           id: string
+          is_fixed: boolean
           is_refund: boolean
           kind: string
           name: string
@@ -216,6 +217,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          is_fixed?: boolean
           is_refund?: boolean
           kind: string
           name: string
@@ -229,6 +231,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          is_fixed?: boolean
           is_refund?: boolean
           kind?: string
           name?: string
@@ -299,7 +302,6 @@ export type Database = {
           budget_month: string | null
           category_id: string | null
           concept: string | null
-          covers_category_id: string | null
           created_at: string
           description: string | null
           email_message_id: string | null
@@ -308,6 +310,7 @@ export type Database = {
           note: string | null
           occurred_on: string
           possible_duplicate_of: string | null
+          refund_splits: NonNullable<Json>
           source: string
           status: string
           to_account_id: string | null
@@ -322,7 +325,6 @@ export type Database = {
           budget_month?: string | null
           category_id?: string | null
           concept?: string | null
-          covers_category_id?: string | null
           created_at?: string
           description?: string | null
           email_message_id?: string | null
@@ -331,6 +333,7 @@ export type Database = {
           note?: string | null
           occurred_on?: string
           possible_duplicate_of?: string | null
+          refund_splits?: NonNullable<Json>
           source?: string
           status?: string
           to_account_id?: string | null
@@ -344,7 +347,6 @@ export type Database = {
           budget_month?: string | null
           category_id?: string | null
           concept?: string | null
-          covers_category_id?: string | null
           created_at?: string
           description?: string | null
           email_message_id?: string | null
@@ -353,6 +355,7 @@ export type Database = {
           note?: string | null
           occurred_on?: string
           possible_duplicate_of?: string | null
+          refund_splits?: NonNullable<Json>
           source?: string
           status?: string
           to_account_id?: string | null
@@ -378,13 +381,6 @@ export type Database = {
           {
             foreignKeyName: "transactions_category_fk"
             columns: ["category_id", "user_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id", "user_id"]
-          },
-          {
-            foreignKeyName: "transactions_covers_category_fk"
-            columns: ["covers_category_id", "user_id"]
             isOneToOne: false
             referencedRelation: "categories"
             referencedColumns: ["id", "user_id"]
@@ -433,22 +429,7 @@ export type Database = {
           user_id: string | null
         }
         ComputedFields: never
-        Relationships: [
-          {
-            foreignKeyName: "transactions_account_fk"
-            columns: ["account_id", "user_id"]
-            isOneToOne: false
-            referencedRelation: "account_balances"
-            referencedColumns: ["account_id", "user_id"]
-          },
-          {
-            foreignKeyName: "transactions_account_fk"
-            columns: ["account_id", "user_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["id", "user_id"]
-          },
-        ]
+        Relationships: []
       }
     }
     Functions: {

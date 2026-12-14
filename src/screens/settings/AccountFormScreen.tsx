@@ -84,7 +84,7 @@ function AccountForm({ account }: { account?: Account }) {
     if (!name.trim()) return setValidationError('Escribe un nombre.')
 
     const balance = initialBalance.trim() === '' ? 0 : parseSignedAmountToCents(initialBalance)
-    if (balance === null) return setValidationError('El saldo inicial no es válido.')
+    if (balance === null) return setValidationError('El saldo al empezar a registrar no es válido.')
 
     // Don't lose a typed last-four that wasn't added with the button.
     let finalLastFour = lastFour
@@ -158,21 +158,20 @@ function AccountForm({ account }: { account?: Account }) {
       </div>
 
       <label className="field">
-        <span className="field__label">
-          {type === 'credit' ? 'Lo que debes hoy' : 'Saldo inicial'}
-        </span>
+        <span className="field__label">Saldo al empezar a registrar</span>
         <input
           className="field__input"
           type="text"
           inputMode="decimal"
           placeholder="0.00"
+          aria-describedby="initial-balance-hint"
           value={initialBalance}
           onChange={(e) => setInitialBalance(e.target.value)}
         />
-        <span className="field__hint">
+        <span id="initial-balance-hint" className="field__hint">
           {type === 'credit'
-            ? 'Deuda de la tarjeta al empezar a registrar movimientos.'
-            : 'Saldo al empezar a registrar movimientos.'}
+            ? 'Lo que debías en la tarjeta antes del primer movimiento que vas a capturar. Lo que debes va en positivo; si tenías saldo a favor, con signo menos.'
+            : 'El saldo que tenía la cuenta antes del primer movimiento que vas a capturar.'}
         </span>
       </label>
 

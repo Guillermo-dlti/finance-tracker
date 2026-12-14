@@ -3,6 +3,7 @@ import { useLookups } from '../data/lookups'
 import {
   useConfirmReview,
   useDiscardReview,
+  useIgnoredEmails,
   useImportErrors,
   usePendingReview,
   useResolveImportError,
@@ -86,6 +87,8 @@ export function ReviewScreen() {
           Todo al día. Aquí aparecen las compras y movimientos que llegan por correo de Santander.
         </p>
       )}
+
+      <IgnoredEmails />
     </main>
   )
 }
@@ -146,5 +149,42 @@ function ErrorItem({ item }: { item: ImportError }) {
   const resolve = useResolveImportError()
   return (
     <ImportErrorItem item={item} busy={resolve.isPending} onResolve={() => resolve.mutate(item.id)} />
+  )
+}
+
+const receivedFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
+
+/**
+ * Santander emails that are not transactions (promotions, notices), logged
+ * as ignored. Collapsed: it is only there to check nothing important was
+ * ignored.
+ */
+function IgnoredEmails() {
+  const ignored = useIgnoredEmails()
+  const list = ignored.data ?? []
+  if (ignored.error) return <QueryState error={ignored.error} onRetry={() => ignored.refetch()} />
+  if (list.length === 0) return null
+
+  return (
+    <details className="ignored-emails">
+      <summary className="ignored-emails__summary">
+        Ver correos ignorados ({list.length}
+        {list.length >= 50 ? '+' : ''})
+      </summary>
+      <p className="field__hint">
+        Correos de Santander que no son movimientos (promociones, avisos). Si alguno sí era un
+        movimiento, captúralo a mano.
+      </p>
+      <ul className="ignored-emails__list">
+        {list.map((item) => (
+          <li key={item.id} className="ignored-emails__item">
+            <span>{item.subject || '(sin asunto)'}</span>
+            <span className="muted">
+              {receivedFormatter.format(new Date(item.received_at ?? item.created_at))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }

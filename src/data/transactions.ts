@@ -4,10 +4,16 @@ import { supabase } from '../lib/supabase'
 import type { Transaction, TransactionInput } from '../lib/types'
 import { accountKeys } from './accounts'
 
+/** Movimientos filter by kind: incomes and refunds are told apart by category. */
+export type TransactionKind = 'expense' | 'income' | 'refund' | 'transfer'
+
 export interface TransactionFilters {
   month: string
   accountId?: string
   categoryId?: string
+  kind?: TransactionKind
+  /** Income categories marked as refund; needed by the income / refund kinds. */
+  refundCategoryIds?: string[]
 }
 
 export const transactionKeys = {
@@ -41,6 +47,21 @@ export function useTransactions(filters: TransactionFilters) {
         )
       }
       if (filters.categoryId) query = query.eq('category_id', filters.categoryId)
+      const refundIds = filters.refundCategoryIds ?? []
+      switch (filters.kind) {
+        case 'expense':
+        case 'transfer':
+          query = query.eq('type', filters.kind)
+          break
+        case 'income':
+          query = query.eq('type', 'income')
+          if (refundIds.length > 0) query = query.not('category_id', 'in', `(${refundIds.join(',')})`)
+          break
+        case 'refund':
+          if (refundIds.length === 0) return []
+          query = query.eq('type', 'income').in('category_id', refundIds)
+          break
+      }
       const { data, error } = await query
       if (error) throw error
       return data as Transaction[]

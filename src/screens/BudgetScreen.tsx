@@ -1,16 +1,22 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
 import { useBudgetMonth, useBudgetYear } from '../data/budget'
 import { useLookups } from '../data/lookups'
 import { useMonthlyTotals } from '../data/totals'
-import { BudgetProgress } from '../features/budget/BudgetProgress'
+import { BudgetResult } from '../features/budget/BudgetResult'
+import { SegmentDetail } from '../features/budget/SegmentDetail'
+import { StackedBudgetBar } from '../features/budget/StackedBudgetBar'
+import { TicketLines } from '../features/budget/TicketLines'
+import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
 import { budgetWarning } from '../features/budget/budgetText'
 import {
   budgetLevel,
-  budgetPlan,
-  monthSums,
-  spentByCategory,
+  budgetTicket,
+  categoryCosts,
+  costMap,
+  stackedBar,
   yearOverview,
   type BudgetConfig,
   type MonthlyTotal,
@@ -98,75 +104,164 @@ function BudgetDetails({
   year: number
 }) {
   const month = monthOf(today)
-  const plan = budgetPlan(config.sources, config.savingsPct)
-  const sums = monthSums(totals, month)
-  const savingsCents = sums.incomeCents - sums.expenseCents
-  const byCategory = spentByCategory(totals, month)
+  const [selected, setSelected] = useState<string | null>(null)
+  const fixedIds = fixedCategoryIds(categoriesById, config)
+  const ticket = budgetTicket(config, totals, month, fixedIds, today)
+  const costs = categoryCosts(totals, month)
+  const costByCategory = costMap(costs)
+  const bar = stackedBar(costs, ticket.budgetCents, ticket.fixed.pendingCents)
   const overview = yearOverview(totals, yearConfigs, year, today)
+  const limits = config.limits.filter((l) => !fixedIds.includes(l.categoryId))
+  const name = (id: string) => {
+    const c = categoriesById.get(id)
+    return c ? `${c.icon} ${c.name}` : 'Categoría'
+  }
+  const savedVsGoal = ticket.savedCents - ticket.savingsGoalCents
 
   return (
     <>
-      <section className="card" aria-labelledby="spent-title">
-        <h2 id="spent-title" className="card__title">
-          Gastado
+      <section className="card" aria-labelledby="plan-title">
+        <h2 id="plan-title" className="card__title">
+          Presupuesto
         </h2>
-        <BudgetProgress
-          budgetCents={plan.budgetCents}
-          spentCents={sums.expenseCents}
-          refundCents={sums.refundCents}
-          today={today}
+        <TicketLines
+          lines={[
+            { label: 'Ingresos planeados', cents: ticket.plannedIncomeCents },
+            { label: `Ahorro (${ticket.savingsPct} %)`, cents: ticket.savingsGoalCents, op: '−' },
+            { label: 'Puedes gastar', cents: ticket.budgetCents, op: '=', strong: true },
+          ]}
         />
       </section>
 
-      <section className="card" aria-labelledby="income-title">
-        <h2 id="income-title" className="card__title">
-          Ingresos
+      {fixedIds.length > 0 && (
+        <section className="card" aria-labelledby="fixed-title">
+          <h2 id="fixed-title" className="card__title">
+            Gastos fijos
+          </h2>
+          <ul className="fixed-list">
+            {ticket.fixed.items.map((item) => (
+              <li key={item.categoryId} className="fixed-row">
+                <span>{name(item.categoryId)}</span>
+                <span className="fixed-row__amounts">
+                  {item.plannedCents > 0 ? (
+                    <>
+                      {formatCents(item.plannedCents)} planeado ·{' '}
+                      {item.pendingCents === 0 ? (
+                        <span className="amount--income">pagado ✓</span>
+                      ) : (
+                        <span className="muted">{formatCents(item.costCents)} pagado</span>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {formatCents(item.costCents)} <span className="muted">· sin monto planeado</span>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <TicketLines
+            lines={[
+              { label: 'Puedes gastar', cents: ticket.budgetCents },
+              { label: 'Fijos', cents: ticket.fixed.totalCents, op: '−' },
+              { label: 'Libre para lo demás', cents: ticket.freeCents, op: '=', strong: true },
+            ]}
+          />
+        </section>
+      )}
+
+      <section className="card" aria-labelledby="spent-title">
+        <h2 id="spent-title" className="card__title">
+          Lo que llevas
         </h2>
-        <p className="budget-progress__amounts">
-          <strong className="amount--income">{formatCents(sums.incomeCents)}</strong>
-          <span className="muted"> de {formatCents(plan.plannedIncomeCents)} planeados</span>
-        </p>
-        <ProgressBar
-          value={sums.incomeCents}
-          max={plan.plannedIncomeCents}
-          level="neutral"
-          label="Ingresos recibidos"
-          valueText={`${formatCents(sums.incomeCents)} de ${formatCents(plan.plannedIncomeCents)}`}
+        <TicketLines
+          lines={[
+            { label: 'Gastaste', cents: ticket.spentCents },
+            { label: 'Te reembolsaron', cents: ticket.refundCents, op: '−' },
+            { label: 'Te costó', cents: ticket.costCents, op: '=', strong: true },
+          ]}
         />
+        <TicketLines
+          lines={[
+            { label: 'Puedes gastar', cents: ticket.budgetCents },
+            { label: 'Te costó', cents: ticket.costCents, op: '−' },
+            ...(ticket.fixed.pendingCents > 0
+              ? [{ label: 'Fijos por pagar', cents: ticket.fixed.pendingCents, op: '−' as const }]
+              : []),
+          ]}
+        />
+        <BudgetResult ticket={ticket} />
+        <StackedBudgetBar
+          bar={bar}
+          categoriesById={categoriesById}
+          selected={selected}
+          onSelect={setSelected}
+          label={barLabel(ticket)}
+        />
+        {selected && (
+          <SegmentDetail
+            selected={selected}
+            segments={bar.segments}
+            costs={costs.categories}
+            unassignedRefundCents={costs.unassignedRefundCents}
+            fixed={ticket.fixed}
+            budgetCents={ticket.budgetCents}
+            leftCents={ticket.leftCents}
+            month={month}
+            categoriesById={categoriesById}
+          />
+        )}
       </section>
 
       <section className="card" aria-labelledby="savings-title">
         <h2 id="savings-title" className="card__title">
-          Ahorro
+          Ahorro del mes
         </h2>
-        <p className="budget-progress__amounts">
-          <strong className={savingsCents < 0 ? 'amount--expense' : undefined}>
-            {formatCents(savingsCents)}
-          </strong>
+        <TicketLines
+          lines={[
+            { label: 'Ingresos reales', cents: ticket.incomeCents, tone: 'income' },
+            { label: 'Te costó', cents: ticket.costCents, op: '−' },
+            {
+              label: 'Ahorraste',
+              cents: ticket.savedCents,
+              op: '=',
+              strong: true,
+              tone: ticket.savedCents < 0 ? 'expense' : undefined,
+            },
+          ]}
+        />
+        <p>
           <span className="muted">
-            {' '}
-            de {formatCents(plan.savingsGoalCents)} ({config.savingsPct} %)
+            Meta {formatCents(ticket.savingsGoalCents)} ({ticket.savingsPct} %) ·{' '}
           </span>
+          {savedVsGoal >= 0 ? (
+            <span className="amount--income">✓ vas {formatCents(savedVsGoal)} arriba</span>
+          ) : (
+            <span className="amount--expense">te faltan {formatCents(-savedVsGoal)}</span>
+          )}
         </p>
-        <p className="muted">Ingresos reales − gastos del mes (sin contar reembolsos).</p>
+        <p className="muted">
+          Ingresos recibidos: {formatCents(ticket.incomeCents)} de{' '}
+          {formatCents(ticket.plannedIncomeCents)} planeados.
+        </p>
       </section>
 
-      {config.limits.length > 0 && (
+      {limits.length > 0 && (
         <section className="card" aria-labelledby="limits-title">
           <h2 id="limits-title" className="card__title">
             Límites por categoría
           </h2>
           <ul className="limit-list">
-            {config.limits.map((limit) => {
-              const category = categoriesById.get(limit.categoryId)
-              const spent = byCategory.get(limit.categoryId) ?? 0
+            {limits.map((limit) => {
+              const spent = costByCategory.get(limit.categoryId) ?? 0
               const warning = budgetWarning(spent, limit.limitCents)
               const level = budgetLevel(spent, limit.limitCents)
-              const name = category ? `${category.icon} ${category.name}` : 'Categoría'
+              const categoryName = categoriesById.get(limit.categoryId)?.name ?? 'la categoría'
               return (
                 <li key={limit.categoryId} className="limit-row">
                   <div className="limit-row__header">
-                    <span>{name}</span>
+                    <span>{name(limit.categoryId)}</span>
                     <span className="limit-row__amounts">
                       {formatCents(spent)}
                       <span className="muted"> / {formatCents(limit.limitCents)}</span>
@@ -176,7 +271,7 @@ function BudgetDetails({
                     value={spent}
                     max={limit.limitCents}
                     level={level}
-                    label={`Gastado en ${category?.name ?? 'la categoría'}`}
+                    label={`Te costó ${categoryName}`}
                     valueText={`${formatCents(spent)} de ${formatCents(limit.limitCents)}`}
                   />
                   {warning && (
@@ -197,7 +292,7 @@ function BudgetDetails({
           <thead>
             <tr>
               <th scope="col">Mes</th>
-              <th scope="col">Real</th>
+              <th scope="col">Ahorraste</th>
               <th scope="col">Meta</th>
             </tr>
           </thead>

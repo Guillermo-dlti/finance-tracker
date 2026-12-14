@@ -17,6 +17,10 @@ export function dbErrorMessage(error: unknown): string {
     return 'Ese registro ya existe.'
   }
   if (e.code === '23503') {
+    if (/used in a refund split/.test(text)) {
+      return 'No se puede borrar porque está en el reparto de un reembolso. Archívala en su lugar.'
+    }
+    if (/split category does not exist/.test(text)) return 'Una categoría del reparto ya no existe.'
     return 'No se puede borrar porque tiene movimientos. Archívalo en su lugar.'
   }
   if (e.code === '23514') {
@@ -26,11 +30,20 @@ export function dbErrorMessage(error: unknown): string {
     if (/transactions_budget_month_check/.test(text)) {
       return 'El mes de presupuesto debe ser el de la fecha o uno junto a él.'
     }
-    if (/covers_requires_refund|only refunds can cover/.test(text)) {
-      return 'Solo un reembolso puede cubrir un gasto.'
+    if (/refund_splits_requires_refund|only refunds can be split/.test(text)) {
+      return 'Solo un reembolso se puede repartir entre categorías.'
     }
-    if (/covers_expense_category|covered category must be/.test(text)) {
-      return 'El reembolso debe cubrir una categoría de gasto.'
+    if (/refund_splits_expense|split into expense/.test(text)) {
+      return 'El reembolso solo se reparte entre categorías de gasto.'
+    }
+    if (/refund_splits_total|more than the refund/.test(text)) {
+      return 'Repartiste más que el monto del reembolso.'
+    }
+    if (/split|refund/.test(text)) {
+      return 'Revisa el reparto del reembolso: cada parte necesita categoría y monto.'
+    }
+    if (/categories_fixed_only_expense/.test(text)) {
+      return 'Solo las categorías de gasto pueden ser fijas.'
     }
     if (/categories_refund_only_income/.test(text)) {
       return 'Solo las categorías de ingreso pueden ser reembolso.'

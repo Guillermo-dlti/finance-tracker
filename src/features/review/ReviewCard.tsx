@@ -4,9 +4,15 @@ import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import { IncomeBudgetFields } from '../transactions/IncomeBudgetFields'
 import { budgetMonthFromDb, resolveBudgetMonth } from '../transactions/budgetMonth'
 import {
+  splitRowsFromDb,
+  splitsToDb,
+  type SplitRow,
+} from '../transactions/refundSplits'
+import {
   TRANSACTION_TYPE_LABELS,
   type Account,
   type Category,
+  type RefundSplit,
   type ReviewTransaction,
   type Transaction,
 } from '../../lib/types'
@@ -27,7 +33,7 @@ export interface ReviewCardProps {
     amount_cents: number
     category_id: string | null
     budget_month: string | null
-    covers_category_id: string | null
+    refund_splits: RefundSplit[]
   }) => void
   onDiscard: () => void
 }
@@ -49,7 +55,7 @@ export function ReviewCard({
   const [editedAmount, setEditedAmount] = useState<string | null>(null)
   const [categoryId, setCategoryId] = useState<string>(t.category_id ?? '')
   const [budgetMonth, setBudgetMonth] = useState<string | null>(budgetMonthFromDb(t.budget_month))
-  const [coversCategoryId, setCoversCategoryId] = useState(t.covers_category_id ?? '')
+  const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(t.refund_splits))
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const isTransfer = t.type === 'transfer'
@@ -73,13 +79,15 @@ export function ReviewCard({
     const cents = parseAmountToCents(amount)
     if (!cents || cents <= 0) return setValidationError('Escribe un monto mayor a cero.')
     if (!isTransfer && !categoryId) return setValidationError('Elige una categoría.')
+    const split = isRefund ? splitsToDb(splitRows, cents) : { splits: [] }
+    if ('error' in split) return setValidationError(split.error)
     setValidationError(null)
     onConfirm({
       amount_cents: cents,
       category_id: isTransfer ? null : categoryId,
       budget_month:
         t.type === 'income' ? resolveBudgetMonth(t.occurred_on, isRefund, budgetMonth) : null,
-      covers_category_id: isRefund && coversCategoryId ? coversCategoryId : null,
+      refund_splits: split.splits,
     })
   }
 
@@ -162,8 +170,9 @@ export function ReviewCard({
               budgetMonth={budgetMonth}
               onBudgetMonthChange={setBudgetMonth}
               categories={categories}
-              coversCategoryId={coversCategoryId}
-              onCoversCategoryChange={setCoversCategoryId}
+              refundCents={parseAmountToCents(amount)}
+              splits={splitRows}
+              onSplitsChange={setSplitRows}
             />
           )}
         </div>

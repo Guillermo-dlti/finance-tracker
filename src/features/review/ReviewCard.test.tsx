@@ -29,6 +29,7 @@ const category = (id: string, name: string, kind: Category['kind']): Category =>
   sort_order: 0,
   archived: false,
   is_refund: false,
+  is_fixed: false,
 })
 
 const debit = account('acc-debit', 'Débito')
@@ -57,7 +58,7 @@ const imported = (extra: Partial<ReviewTransaction> = {}): ReviewTransaction => 
   email_message_id: 'msg-1',
   possible_duplicate_of: null,
   budget_month: null,
-  covers_category_id: null,
+  refund_splits: [],
   concept: null,
   ...extra,
 })
@@ -87,7 +88,7 @@ describe('ReviewCard', () => {
     expect(screen.getByText('Categoría (sugerida)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
-    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 123450, category_id: 'cat-food', budget_month: null, covers_category_id: null })
+    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 123450, category_id: 'cat-food', budget_month: null, refund_splits: [] })
   })
 
   it('lets correcting the category and the amount', async () => {
@@ -99,7 +100,7 @@ describe('ReviewCard', () => {
     await user.type(amount, '99.90')
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
-    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 9990, category_id: 'cat-other', budget_month: null, covers_category_id: null })
+    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 9990, category_id: 'cat-other', budget_month: null, refund_splits: [] })
   })
 
   it('asks for a category when there is no suggestion', async () => {
@@ -153,7 +154,7 @@ describe('ReviewCard', () => {
     expect(screen.getByRole('textbox', { name: 'Monto' })).toHaveValue('5000.00')
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
-    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 500000, category_id: null, budget_month: null, covers_category_id: null })
+    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 500000, category_id: null, budget_month: null, refund_splits: [] })
   })
 
   it('does not confirm a card payment without amount', async () => {
@@ -192,11 +193,41 @@ describe('ReviewCard', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(onConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({ budget_month: '2026-12-01', covers_category_id: null }),
+      expect.objectContaining({ budget_month: '2026-12-01', refund_splits: [] }),
     )
   })
 
-  it('a refund can name the expense it covers', async () => {
+  it('a suggested split is shown and can be confirmed as is', async () => {
+    const { onConfirm, user } = setup({
+      transaction: imported({
+        type: 'income',
+        account_id: 'acc-debit',
+        occurred_on: '2026-12-12',
+        amount_cents: 150000,
+        category_id: 'cat-refund',
+        refund_splits: [
+          { category_id: 'cat-food', amount_cents: 74800 },
+          { category_id: 'cat-other', amount_cents: 75200 },
+        ],
+      }),
+      account: debit,
+    })
+
+    expect(screen.getByRole('combobox', { name: 'Categoría de la parte 2' })).toHaveValue('cat-other')
+    expect(screen.getByText(/Sin asignar: \$0\.00/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        refund_splits: [
+          { category_id: 'cat-food', amount_cents: 74800 },
+          { category_id: 'cat-other', amount_cents: 75200 },
+        ],
+      }),
+    )
+  })
+
+  it('a refund can be split into the expense category it pays back', async () => {
     const { onConfirm, user } = setup({
       transaction: imported({
         type: 'income',
@@ -207,11 +238,15 @@ describe('ReviewCard', () => {
       account: debit,
     })
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Cubre gasto de' }), 'cat-food')
+    await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 1' }), 'cat-food')
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(onConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({ budget_month: null, covers_category_id: 'cat-food' }),
+      expect.objectContaining({
+        budget_month: null,
+        refund_splits: [{ category_id: 'cat-food', amount_cents: 123450 }],
+      }),
     )
   })
 })
