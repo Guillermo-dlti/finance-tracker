@@ -16,7 +16,7 @@ export function GroupedSection({
 }: {
   title?: string
   /** Link at the right of the header, e.g. "Ver todos". */
-  action?: { label: string; to: string }
+  action?: { label: string; to: string } | { label: string; onClick: () => void }
   footer?: ReactNode
   padded?: boolean
   /** `ul` when the rows are list items. */
@@ -29,11 +29,16 @@ export function GroupedSection({
       {(title || action) && (
         <div className="section__header">
           {title && <h2 className="section__title">{title}</h2>}
-          {action && (
-            <Link to={action.to} className="section__action">
-              {action.label}
-            </Link>
-          )}
+          {action &&
+            ('to' in action ? (
+              <Link to={action.to} className="section__action">
+                {action.label}
+              </Link>
+            ) : (
+              <button type="button" className="section__action" onClick={action.onClick}>
+                {action.label}
+              </button>
+            ))}
         </div>
       )}
       <Group className={`group${padded ? ' group--padded' : ''}`}>{children}</Group>

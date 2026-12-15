@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { radioKeyDown, radioTabIndex } from './radioKeys'
 
 /**
@@ -30,9 +30,19 @@ export function ChipGroup<T extends string>({
   /** Extra chip after the options, e.g. "Ver todas". */
   after?: ReactNode
 }) {
+  const rowRef = useRef<HTMLDivElement>(null)
+  // Bring the chosen chip into view when the row is scrolled sideways.
+  useEffect(() => {
+    if (!scroll) return
+    const chip = rowRef.current?.querySelector<HTMLElement>(
+      '[aria-pressed="true"], [aria-checked="true"]',
+    )
+    chip?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+  }, [scroll, value])
   const anyChecked = options.some((o) => o.value === value)
   return (
     <div
+      ref={rowRef}
       className={`chip-row${scroll ? ' chip-row--scroll' : ''}`}
       role={radio ? 'radiogroup' : 'group'}
       aria-label={label}

@@ -626,3 +626,10 @@ a.row:active {
 .field-row__input--left {
   text-align: left;
 }
+
+button.section__action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+}

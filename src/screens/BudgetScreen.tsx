@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
@@ -132,6 +133,10 @@ function BudgetDetails({
   const costByCategory = costMap(costs)
   const bar = stackedBar(costs, ticket.budgetCents, ticket.fixed.pendingCents)
   const overview = yearOverview(totals, yearConfigs, year, today)
+  const [fullYear, setFullYear] = useState(false)
+  const pastRows = overview.rows.filter((row) => row.month <= month)
+  const hiddenMonths = overview.rows.length - pastRows.length
+  const yearRows = fullYear || pastRows.length === 0 ? overview.rows : pastRows
   const limits = config.limits.filter((l) => !fixedIds.includes(l.categoryId))
   const name = (id: string) => categoriesById.get(id)?.name ?? 'Categoría'
   const hero = budgetHero(ticket)
@@ -269,8 +274,13 @@ function BudgetDetails({
       <GroupedSection
         title={`Ahorro en ${year}`}
         footer="El total solo suma los meses con presupuesto."
+        action={
+          !fullYear && hiddenMonths > 0 && pastRows.length > 0
+            ? { label: 'Ver año completo', onClick: () => setFullYear(true) }
+            : undefined
+        }
       >
-        {overview.rows.map((row) => {
+        {yearRows.map((row) => {
           const reached = row.goalCents !== null && !row.inProgress && row.savingsCents >= row.goalCents
           return (
             <ListRow
