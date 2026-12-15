@@ -39,7 +39,9 @@ Hay tres tipos de movimiento:
 - **Ingreso:** entra dinero a una cuenta.
 - **Transferencia:** dinero que pasa de una cuenta a otra (por ejemplo, pagar la tarjeta de crédito desde débito). No cuenta como gasto ni como ingreso, así un pago de tarjeta no se cuenta doble.
 
-Cada movimiento tiene monto, fecha, cuenta, categoría (solo gastos e ingresos), descripción o comercio y nota opcional. La captura manual debe tomar menos de 10 segundos: monto, categoría y guardar, con la fecha de hoy y la última cuenta usada como valores por defecto.
+Cada movimiento tiene monto, fecha, cuenta, categoría (solo gastos e ingresos), descripción o comercio y nota opcional. La captura manual debe tomar menos de 10 segundos: monto, categoría y guardar, con la fecha de hoy y la última cuenta usada como valores por defecto. El monto se escribe con un teclado numérico propio (dígitos, punto y borrar; máximo 9 enteros y 2 decimales) y la categoría se elige en una hoja con las 5 más recientes arriba y todas abajo en orden alfabético.
+
+En Movimientos, deslizar una fila a la izquierda la borra con un aviso "Movimiento borrado · Deshacer" de 5 segundos: el borrado real se hace al desaparecer el aviso (o en cuanto la app pasa a segundo plano). "Seleccionar" permite elegir varios para cambiarles la categoría (solo si todos son gastos o todos ingresos) o borrarlos. Los borrados sin deshacer (el botón de la hoja de edición y el borrado múltiple) piden mantener presionado.
 
 Los ingresos tienen además:
 
@@ -101,15 +103,16 @@ LO QUE LLEVAS                     AHORRO DEL MES
 - **Barra apilada**: siempre mide "Puedes gastar". Lleva como máximo 4 segmentos en tonos de gris: las 3 categorías que más te costaron y "Otras" con el resto, sin etiquetas dentro. Cada segmento es un botón: al tocarlo se resalta en acento y debajo aparece "Categoría · $monto · N % de $Y" (al abrir queda el primero seleccionado). Luego los fijos por pagar rayados en gris y lo que queda como pista vacía. Los reembolsos no se dibujan: el área de gasto mide lo que te costó, repartida entre las categorías según lo que costó cada una. Si te pasas, la barra queda llena y debajo aparece una barra roja proporcional con "Te pasaste por $X" (o "Con los fijos por pagar te pasarías por $X").
 - **¿En qué se fue?**: lista de todas las categorías de mayor a menor "te costó", con barrita gris proporcional y monto ("$gastado − $reembolsado = $te costó" si tuvo reembolso). "Otras" se expande. Tocar una categoría abre Movimientos filtrado por esa categoría y mes. Los reembolsos sin asignar van como una línea al final.
 - Avisos al 80 % y al pasar el 100 % de lo que puedes gastar (contando los fijos por pagar), y de cada límite.
-- Límites por categoría y vista acumulada del año: ahorro real (Ahorraste) contra meta por mes y el total. Los meses sin configuración muestran la meta como "—" y no entran en el total.
+- Límites por categoría y ahorro del año: en Resumen, una línea "En {año} llevas $X ahorrado · meta $Y" (el total solo suma los meses con configuración) que lleva a la gráfica de Gráficas.
 
 **4. Gráficas y resúmenes**
 
 - Resumen del mes en Inicio: el resumen del presupuesto con los tres términos ("Gastaste − te reembolsaron = te costó de $X"), y la barra de progreso "Te costó $X de $Y" con "Te quedan $X · $Y por día" o "Te pasaste por $X". Si hay movimientos por revisar, una tarjeta lleva a la bandeja.
 - Por categoría del mes, en barras horizontales, con selector **Te costó | Gastaste | Reembolsos**. En "Te costó" cada barra muestra en dos tonos lo que pagaste tú (gris oscuro) y lo reembolsado (gris claro), con el texto "$gastado − $reembolsado = $te costó". En "Reembolsos" aparece también "Sin asignar". Debajo, la cuenta del mes: Gastaste − te reembolsaron = te costó.
 - Tendencia de ingresos y "te costó" de los últimos 6 meses.
-- Filtro de mes y de cuenta.
-- Gráficas dibujadas con SVG propio, sin librería: son dos gráficas sencillas, así no crece el peso de la PWA y se adaptan al toque y a los estilos de la app.
+- Ahorro del año: una barra por mes con lo que ahorraste (los meses con pérdida bajan de la línea de cero) y la meta de ese mes como marca punteada; los meses sin presupuesto no llevan meta y el mes en curso va rayado. Tocar un mes muestra "Ahorraste $X · meta $Y".
+- Filtro de mes y de cuenta (por categoría y tendencia).
+- Gráficas dibujadas a mano, sin librería: son gráficas sencillas, así no crece el peso de la PWA y se adaptan al toque y a los estilos de la app.
 
 **Reglas de cálculo** (presupuesto, ahorro, gráficas y resúmenes):
 
@@ -131,7 +134,8 @@ Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito 
 **5. Importación desde Gmail**
 
 - Las compras con Santander llegan solas a una bandeja “Por revisar”.
-- Ahí se confirman, se corrige la categoría o se descartan.
+- Ahí se confirman, se corrige la categoría o se descartan, con botones o deslizando (a la derecha confirma, a la izquierda descarta). "Confirmar todos (N)" confirma de una vez los que ya traen monto y categoría y no son posible duplicado.
+- Los correos que el lector no reconoce y los ignorados se ven aparte, en Más → Correos de Gmail.
 - Detalle en la sección del flujo de importación.
 
 ## Arquitectura general
@@ -225,18 +229,19 @@ Detalles que el lector debe cubrir:
 
 ## Pantallas
 
-La app tiene cuatro pestañas abajo (Inicio, Movimientos, Presupuesto y Ajustes) y un botón "+" junto a la barra para registrar, pensada para usarse con una mano en el iPhone. El diseño está en `docs/diseno.md`.
+La app tiene cuatro pestañas abajo (Inicio, Movimientos, Presupuesto y Más) y un botón "+" junto a la barra para registrar, pensada para usarse con una mano en el iPhone. El diseño está en `docs/diseno.md`.
 
 | Pantalla | Qué muestra | Acciones |
 | --- | --- | --- |
 | Inicio | "Te quedan" del mes con por día y barra de progreso, tarjeta de "Por revisar" (si hay), cuentas, 3 movimientos recientes | "+" para registrar; tocar una cuenta abre su detalle |
 | Detalle de cuenta | Saldo; en crédito, "Al corte" y "Periodo actual"; movimientos de la cuenta por día | Editar y borrar movimientos |
-| Movimientos | Lista por día, filtro por tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias), cuenta, categoría y mes | Editar, borrar, buscar |
-| Presupuesto | Segmentado Resumen / Gráficas. Resumen: Puedes gastar, gastos fijos, lo que llevas (Gastaste − Te reembolsaron = Te costó), te quedan o te pasaste, barra apilada, en qué se fue, ahorro del mes contra meta, límites y vista del año. Gráficas: por categoría del mes (Te costó, Gastaste o Reembolsos) y tendencia de 6 meses | Editar fuentes de ingreso, % de ahorro, gastos fijos y límites; tocar un segmento de la barra; cambiar mes, cuenta y modo |
-| Por revisar | Movimientos importados de Gmail; se abre desde la tarjeta de Inicio | Confirmar, cambiar categoría, descartar |
-| Ajustes | Cuentas, categorías, presupuesto del mes, sesión | Cerrar sesión |
+| Movimientos | Lista por día, filtro por tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias), cuenta, categoría y mes | Editar; deslizar para borrar con deshacer; seleccionar varios para cambiar categoría o borrar |
+| Presupuesto | Segmentado Resumen / Gráficas. Resumen: Puedes gastar, gastos fijos, lo que llevas (Gastaste − Te reembolsaron = Te costó), te quedan o te pasaste, barra apilada, en qué se fue, ahorro del mes contra meta, límites y la línea del ahorro del año. Gráficas: por categoría del mes (Te costó, Gastaste o Reembolsos), tendencia de 6 meses y ahorro del año contra la meta | Editar fuentes de ingreso, % de ahorro, gastos fijos y límites; tocar un segmento de la barra; cambiar mes, cuenta y modo |
+| Por revisar | Movimientos importados de Gmail; se abre desde la tarjeta de Inicio o desde Más | Confirmar, cambiar categoría, descartar (también deslizando); Confirmar todos |
+| Más | Lista agrupada: Por revisar y Correos de Gmail con contador, Cuentas, Categorías, Presupuesto del mes, un espacio para funciones futuras y la sesión | Cerrar sesión |
+| Correos de Gmail | Correos no reconocidos (con su contador) y los últimos ignorados | Marcar como resuelto |
 
-El registro rápido es una hoja que sube desde abajo, no una pantalla aparte.
+El registro rápido es una hoja que sube desde abajo, no una pantalla aparte; se cierra arrastrándola hacia abajo. Inicio, Movimientos, Presupuesto y Más se recargan al jalar hacia abajo desde arriba.
 
 ## Fases de desarrollo
 
@@ -252,6 +257,8 @@ Son cinco fases en orden. Excepción: la Fase 3 se hizo antes que la Fase 2, par
    - Listo cuando: una compra con tarjeta aparece en "Por revisar" en menos de 15 minutos, sin duplicados.
 5. **Fase 4: Pulido.** Modo oscuro, funcionamiento sin conexión para registrar y sincronizar después, exportar a CSV.
    - Listo cuando: lo que se decida al terminar la fase 3.
+
+Nota: el rediseño de interfaz (Fase 4, `docs/diseno.md`, con el modo oscuro) y la interacción y pulido visual (Fase 5, `docs/fase5-plan.md`) se hicieron antes del pulido técnico. Funcionar sin conexión y exportar a CSV siguen pendientes.
 
 ## Fuera de alcance
 

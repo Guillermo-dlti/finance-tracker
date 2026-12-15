@@ -37,7 +37,7 @@ Al terminar una etapa se marca su casilla en el mismo commit. Para seguir en una
 - [x] Etapa 7: Gestos en filas, borrar con deshacer y estado vacío
 - [x] Etapa 8: Selección múltiple y Confirmar todos
 - [x] Etapa 9: Ahorro del año (Resumen + gráfica)
-- [ ] Etapa 10: Documentación
+- [x] Etapa 10: Documentación
 
 ## Etapas (un commit por etapa, sin push)
 

@@ -1,4 +1,4 @@
-# Diseño de la app (Fase 4: UX/UI)
+# Diseño de la app (Fase 4: UX/UI, Fase 5: interacción)
 
 Dirección: minimalista tipo Apple (iOS 26), monocromática con un solo acento verde olivo, modo oscuro automático. La referencia visual exacta son las pantallas en `private-samples/diseno/*.dc.html` (no versionadas porque llevan datos reales). Este documento es la fuente de reglas; las pantallas, la fuente de medidas.
 
@@ -45,23 +45,44 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
 
 ## Componentes
 
-- **Barra de pestañas flotante de cristal**: 4 pestañas (Inicio, Movimientos, Presupuesto, Ajustes), cápsula a 16 px de los bordes y 28 px del fondo (respetando la safe area), alto 62, fondo translúcido con `backdrop-filter: blur(24px) saturate(180%)` y `-webkit-backdrop-filter`, borde 1 px blanco translúcido, sombra suave. Pestaña activa en acento.
-- **Botón + flotante**: círculo de 62 px junto a la barra, color acento. Abre el registro rápido.
+- **Barra de pestañas flotante de cristal**: 4 pestañas (Inicio, Movimientos, Presupuesto, Más), cápsula a 16 px de los bordes y 28 px del fondo (respetando la safe area), alto 62, fondo translúcido con `backdrop-filter: blur(24px) saturate(180%)` y `-webkit-backdrop-filter`, borde 1 px blanco translúcido, sombra suave. Pestaña activa en acento, sobre una sola pastilla que se desliza con resorte de una pestaña a otra. Borde especular: un anillo de 1 px que brilla arriba a la izquierda y se desvanece (gradiente recortado con `mask`; sin refracción, Safari no la tiene).
+- **Botón + flotante**: círculo de 62 px junto a la barra, color acento con un brillo suave arriba y el mismo borde especular. Abre el registro rápido.
 - **Respaldo sin transparencia**: con `prefers-reduced-transparency` o sin soporte de `backdrop-filter`, fondo sólido de superficie.
 - **Control segmentado** (tipo de movimiento, Resumen/Gráficas): pista gris, pastilla blanca con sombra leve.
-- **Chips de filtro/categoría**: pill; activo en texto invertido (negro con letra blanca, en oscuro al revés).
+- **Chips de filtro**: pill; activo en texto invertido (negro con letra blanca, en oscuro al revés). Solo para el tipo de movimiento y el modo de gráfica; las categorías ya no son chips.
+- **Selector de categoría**: fila "Categoría · Comida ›" que abre una hoja tipo selector de iOS: "Recientes" (las 5 más usadas, solo si hay más de 5) y "Todas" en orden alfabético (en el filtro de Movimientos, agrupadas en Gastos e Ingresos con "Todas las categorías" arriba). Palomita en la elegida; al elegir se cierra.
 - **Barra de progreso**: 6 px, pista gris, relleno acento.
 - **Barra apilada de presupuesto**: 14 px, mide siempre "Puedes gastar"; hasta 3 categorías + "Otras" en grises, lo que queda en la pista. Sin etiquetas dentro: al tocar un segmento se resalta en acento y debajo se muestra "Categoría · $monto · % de lo que puedes gastar". Texto de ayuda "Toca la barra para ver cada categoría".
-- **Hoja inferior** (registro rápido): sobre fondo oscurecido, vidrio claro, agarradera, "Cancelar" a la izquierda, botón Guardar ancho completo abajo.
+- **Hoja inferior** (registro rápido): sobre fondo oscurecido, vidrio claro, agarradera, "Cancelar" a la izquierda, botón Guardar ancho completo abajo. Se arrastra desde la agarradera o el encabezado: al soltarla a más de 120 px (o con un jalón rápido) se cierra; si no, regresa con resorte. Una hoja puede abrirse encima de otra (el selector sobre el registro).
+- **Teclado numérico** (registro rápido): cuadrícula 3×4 (1–9, punto, 0, borrar) fija abajo junto a Guardar, teclas de al menos 54 px; el monto grande siempre visible arriba. El dígito nuevo entra con un pequeño rebote; una tecla inválida hace temblar el monto. Mientras Descripción o Nota tienen el foco, el teclado propio se oculta y aparece el del sistema.
+- **Título grande que se encoge**: título de 34 px que al desplazar se achica y se desvanece mientras baja una barra de vidrio fija arriba con el título chico (y el regreso o la acción, si hay). Al jalar hacia abajo el título crece un poco.
+- **Deslizar para recargar** (Inicio, Movimientos, Presupuesto, Más): solo desde arriba del todo; el contenido baja con resistencia elástica, un ícono circular gira según lo jalado y luego sin parar mientras recarga (se dispara a los 70 px).
+- **Filas deslizables**: el eje se decide a los 10 px (gana el scroll vertical); la acción aparece detrás de la fila en su color y un deslizamiento de casi media fila la ejecuta. Movimientos: a la izquierda "Borrar" (rojo). Por revisar: a la derecha "Confirmar" (acento), a la izquierda "Descartar" (gris). Si no se puede confirmar, la fila regresa con un temblor y la tarjeta dice qué falta.
+- **Aviso de deshacer**: cápsula de vidrio sobre la barra de pestañas, "Movimiento borrado" + "Deshacer" en acento, 5 segundos.
+- **Mantener presionado**: botón que se llena de rojo de izquierda a derecha en 0.6 s y solo entonces actúa; un toque corto explica "Mantén presionado para confirmar". Se usa en "Borrar movimiento" y en el borrado múltiple.
+- **Modo de selección** (Movimientos): "Seleccionar"/"Listo" junto al título, que cambia a "N seleccionados". Las filas llevan un círculo que se llena de acento y su fondo pasa al acento suave. Una barra de vidrio toma el lugar de las pestañas y el +: "Cambiar categoría" y "Borrar (N)" (mantener presionado), con una línea de estado arriba para avisos.
+- **Skeletons**: mientras carga, bloques grises con la forma de lo que viene (filas, cifra, gráfica, días) y un brillo que pasa; aparecen a los 140 ms para no parpadear y el contenido entra con un fundido.
+- **Estado vacío de Por revisar**: "Todo al día" con un círculo que aparece y una palomita que se dibuja.
 
 ## Estructura de pantallas
 
 - **Inicio**: "Diciembre · te quedan", cifra grande, "$X por día · N días", barra de progreso con "Te costó $X / de $Y". Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Cuentas (saldo; en crédito "por pagar" y "Pagas el …"). Recientes (3) con "Ver todos".
 - **Movimientos**: título grande, pills de mes y cuenta, chips de tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias) desplazables, lista agrupada por día con encabezado en mayúsculas. Fila: descripción; debajo "Categoría · Cuenta"; monto a la derecha (ingresos en acento con +, transferencias en gris sin signo).
-- **Registro rápido**: segmentado Gasto/Ingreso/Transferencia, monto grande centrado, chips de categoría (las más usadas + "Ver todas"), filas Cuenta/Fecha/Nota, Guardar.
+- **Registro rápido**: segmentado Gasto/Ingreso/Transferencia y monto grande centrado arriba; en medio las filas Categoría (selector), Cuenta, Fecha, Descripción y Nota; abajo el teclado numérico y Guardar.
 - **Presupuesto**: título + mes + "Editar"; segmentado Resumen/Gráficas.
   - Resumen: "Te quedan" grande + por día, barra apilada, y secciones agrupadas: Cuánto puedes gastar (Ingresos planeados, − Ahorro, = Puedes gastar), Lo que llevas (Gastaste, − Te reembolsaron, = Te costó, = Te quedan en acento), Gastos fijos (cada fijo con estado "Ya cargado" / "Por cargar" / "Cargado y reembolsado", = Libre para lo demás), En qué se fue (todas las categorías con barrita gris proporcional y, si hubo reembolso, "Gastaste $X · te reembolsaron $Y"), Ahorro del mes.
-  - Gráficas: chips Te costó / Gastaste / Reembolsos; barras horizontales por categoría en dos tonos (te costó en gris oscuro, reembolsado en gris claro); tendencia de 6 meses (ingresos en acento, te costó en gris).
-- **Por revisar**: ya no es pestaña; se entra desde la tarjeta de Inicio. Mismo estilo de lista agrupada.
-- **Ajustes**: pestaña propia (antes era el engrane de Inicio).
+  - Resumen termina con la línea "En {año} llevas $X ahorrado · meta $Y", que lleva a Gráficas.
+  - Gráficas: chips Te costó / Gastaste / Reembolsos; barras horizontales por categoría en dos tonos (te costó en gris oscuro, reembolsado en gris claro); tendencia de 6 meses (ingresos en acento, te costó en gris); ahorro del año (barras en acento desde una línea de cero, la meta de cada mes como marca punteada en color de texto sobre una franja del color de la superficie, el mes en curso rayado a 45°; leyenda Ahorro / Meta / En curso; el mes elegido con fondo gris y su detalle abajo).
+- **Por revisar**: ya no es pestaña; se entra desde la tarjeta de Inicio o desde Más, y el regreso vuelve a donde se abrió. Mismo estilo de lista agrupada, "Confirmar todos (N)" en el encabezado de la sección.
+- **Más** (antes Ajustes): lista agrupada con Gmail (Por revisar y Correos de Gmail, con contador), Ajustes (Cuentas, Categorías, Presupuesto del mes), Próximamente y Sesión.
+- **Correos de Gmail**: los no reconocidos con su cuerpo y "Marcar como resuelto", y los últimos ignorados.
 - **Detalle de cuenta** (`/cuentas/:id`, desde Inicio): saldo; en crédito, "Al corte" y "Periodo actual" con su rango de fechas; movimientos de la cuenta agrupados por día.
+
+## Movimiento
+
+- Duraciones: rápido 160 ms (toques, cambios de estado), medio 320 ms (hojas, pastilla de pestañas, avisos); las barras se llenan en 520–700 ms.
+- Curvas: resorte suave (`cubic-bezier` con un poco de rebote) para lo que se mueve en respuesta a un toque; salida suave para fundidos.
+- Lo que sigue al dedo (hoja, filas, deslizar para recargar) se mueve sin transición mientras se arrastra y suelta con resorte.
+- Las barras de progreso y de gráficas crecen desde cero al aparecer, sin cambiar ningún ancho calculado.
+- `prefers-reduced-motion: reduce` apaga todas las animaciones y transiciones (regla global en `base.css`). El llenado de "mantener presionado" sí se ve, porque es información, no adorno.
+- Cada gesto tiene un botón equivalente (Borrar en la hoja de edición, Confirmar y Descartar en la tarjeta, Seleccionar en Movimientos).
