@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
-import { CATEGORY_PALETTE } from '../../lib/palette'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Category } from '../../lib/types'
 import { CategoryForm } from './CategoriesScreen'
 
@@ -13,43 +12,51 @@ vi.mock('../../data/categories', () => ({
 }))
 
 // Fake test data only.
-const category = (id: string, name: string, color: string, extra: Partial<Category> = {}): Category =>
-  ({ id, name, icon: '📦', color, kind: 'expense', archived: false, is_refund: false, is_fixed: false, ...extra }) as Category
+const comida = {
+  id: 'a',
+  name: 'Comida',
+  kind: 'expense',
+  archived: false,
+  is_refund: false,
+  is_fixed: false,
+} as Category
 
-const all = [
-  category('a', 'Comida', '#257de0'),
-  category('b', 'Súper', '#ed990e'),
-  category('c', 'Sueldo', '#843f0f', { kind: 'income' }),
-]
+describe('CategoryForm', () => {
+  beforeEach(() => mutate.mockClear())
 
-describe('CategoryForm colors', () => {
-  it('a new expense category starts on the first free color and cannot take a used one', () => {
-    render(<CategoryForm allCategories={all} kind="expense" nextSortOrder={10} onDone={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Color azul, usado por Comida' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Color naranja, usado por Súper' })).toBeDisabled()
-    // The income's color is free for expenses.
-    expect(screen.getByRole('button', { name: 'Color café' })).toHaveAttribute('aria-pressed', 'true')
+  it('has no emoji or color pickers', () => {
+    render(<CategoryForm kind="expense" nextSortOrder={10} onDone={vi.fn()} />)
+    expect(screen.queryByText('Emoji')).not.toBeInTheDocument()
+    expect(screen.queryByText('Color')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Es gasto fijo' })).toBeInTheDocument()
   })
 
-  it('editing keeps its own color available', () => {
-    render(
-      <CategoryForm category={all[0]} allCategories={all} kind="expense" nextSortOrder={10} onDone={vi.fn()} />,
-    )
-    expect(screen.getByRole('button', { name: 'Color azul' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Color azul' })).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('income categories can share colors', () => {
-    render(<CategoryForm allCategories={all} kind="income" nextSortOrder={10} onDone={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Color azul' })).toBeEnabled()
-  })
-
-  it('says when all 16 colors are taken', async () => {
-    const full = CATEGORY_PALETTE.map((c, i) => category(`x${i}`, `Cat ${i}`, c))
-    render(<CategoryForm allCategories={full} kind="expense" nextSortOrder={10} onDone={vi.fn()} />)
-    expect(screen.getByRole('alert')).toHaveTextContent('Ya usaste los 16 colores')
-    await userEvent.setup().type(screen.getByRole('textbox', { name: 'Nombre' }), 'Nueva')
+  it('asks for a name', async () => {
+    render(<CategoryForm kind="expense" nextSortOrder={10} onDone={vi.fn()} />)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un nombre.')
     expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('saves name, kind and flags without icon or color', async () => {
+    const user = userEvent.setup()
+    render(<CategoryForm kind="expense" nextSortOrder={30} onDone={vi.fn()} />)
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Renta')
+    await user.click(screen.getByRole('checkbox', { name: 'Es gasto fijo' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(mutate).toHaveBeenCalledWith(
+      {
+        id: undefined,
+        input: { name: 'Renta', kind: 'expense', is_refund: false, is_fixed: true },
+        sortOrder: 30,
+      },
+      expect.anything(),
+    )
+  })
+
+  it('income categories offer the refund flag, not the fixed one', () => {
+    render(<CategoryForm category={{ ...comida, kind: 'income' }} kind="income" nextSortOrder={10} onDone={vi.fn()} />)
+    expect(screen.getByRole('checkbox', { name: 'Es reembolso' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Es gasto fijo' })).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { GroupedSection } from '../../components/GroupedSection'
+import { ListRow } from '../../components/ListRow'
 import { useAuth } from '../../auth/authContext'
 import { supabase } from '../../lib/supabase'
 
@@ -17,38 +18,23 @@ export function SettingsScreen() {
     <main className="screen">
       <h1 className="large-title">Ajustes</h1>
 
-      <ul className="menu">
-        <li>
-          <Link to="/ajustes/cuentas" className="menu__item">
-            <span>Cuentas</span>
-            <span aria-hidden="true">›</span>
-          </Link>
-        </li>
-        <li>
-          <Link to="/ajustes/categorias" className="menu__item">
-            <span>Categorías</span>
-            <span aria-hidden="true">›</span>
-          </Link>
-        </li>
-        <li>
-          <Link to="/por-revisar" className="menu__item">
-            <span>Correos de Gmail</span>
-            <span aria-hidden="true">›</span>
-          </Link>
-        </li>
-      </ul>
+      <GroupedSection as="div">
+        <ListRow title="Cuentas" to="/ajustes/cuentas" />
+        <ListRow title="Categorías" to="/ajustes/categorias" />
+        <ListRow title="Presupuesto del mes" to="/presupuesto/editar" />
+      </GroupedSection>
 
-      <section className="card">
-        <p className="muted">Sesión iniciada como {session?.user.email}</p>
+      <GroupedSection title="Sesión">
+        <ListRow title="Sesión iniciada como" subtitle={session?.user.email} />
         <button
-          className="button button--secondary"
           type="button"
+          className="row row--action row--destructive"
           onClick={handleSignOut}
           disabled={signingOut}
         >
-          {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
+          <span className="row__title">{signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</span>
         </button>
-      </section>
+      </GroupedSection>
     </main>
   )
 }

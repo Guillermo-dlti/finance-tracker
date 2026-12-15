@@ -14,9 +14,6 @@ export function dbErrorMessage(error: unknown): string {
   if (e.code === '23505') {
     if (/last_four/.test(text)) return 'Esa terminación ya está en otra cuenta.'
     if (/categories_user_kind_name/.test(text)) return 'Ya tienes una categoría con ese nombre.'
-    if (/categories_expense_color/.test(text)) {
-      return 'Ese color ya lo usa otra categoría de gasto. Elige otro.'
-    }
     return 'Ese registro ya existe.'
   }
   if (e.code === '23503') {

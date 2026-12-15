@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { BackHeader } from '../../components/BackHeader'
+import { GroupedSection } from '../../components/GroupedSection'
+import { TextRow } from '../../components/FormRows'
 import { QueryState } from '../../components/QueryState'
+import { SegmentedControl } from '../../components/SegmentedControl'
 import { useAccounts, useSaveAccount, useSetAccountArchived } from '../../data/accounts'
 import { dbErrorMessage } from '../../lib/dbErrors'
 import { centsToInput, parseSignedAmountToCents } from '../../lib/money'
@@ -128,58 +131,57 @@ function AccountForm({ account }: { account?: Account }) {
 
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
-      <label className="field">
-        <span className="field__label">Nombre</span>
-        <input
-          className="field__input"
-          type="text"
+      <SegmentedControl
+        radio
+        label="Tipo de cuenta"
+        options={TYPES.map((t) => ({ value: t, label: ACCOUNT_TYPE_LABELS[t] }))}
+        value={type}
+        onChange={setType}
+      />
+
+      <GroupedSection
+        footer={
+          <span id="initial-balance-hint">
+            {type === 'credit'
+              ? 'Lo que debías en la tarjeta antes del primer movimiento que vas a capturar. Lo que debes va en positivo; si tenías saldo a favor, con signo menos.'
+              : 'El saldo que tenía la cuenta antes del primer movimiento que vas a capturar.'}
+          </span>
+        }
+      >
+        <TextRow
+          label="Nombre"
+          placeholder="Ej. Débito"
           maxLength={60}
-          placeholder="Ej. Débito, Tarjeta de crédito, Efectivo"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={setName}
         />
-      </label>
-
-      <div className="field">
-        <span className="field__label">Tipo</span>
-        <div className="segmented" role="group" aria-label="Tipo de cuenta">
-          {TYPES.map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={`segmented__item${type === t ? ' segmented__item--active' : ''}`}
-              aria-pressed={type === t}
-              onClick={() => setType(t)}
-            >
-              {ACCOUNT_TYPE_LABELS[t]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <label className="field">
-        <span className="field__label">Saldo al empezar a registrar</span>
-        <input
-          className="field__input"
-          type="text"
-          inputMode="decimal"
+        <TextRow
+          label="Saldo inicial"
           placeholder="0.00"
-          aria-describedby="initial-balance-hint"
+          inputMode="decimal"
+          hint="initial-balance-hint"
           value={initialBalance}
-          onChange={(e) => setInitialBalance(e.target.value)}
+          onChange={setInitialBalance}
         />
-        <span id="initial-balance-hint" className="field__hint">
-          {type === 'credit'
-            ? 'Lo que debías en la tarjeta antes del primer movimiento que vas a capturar. Lo que debes va en positivo; si tenías saldo a favor, con signo menos.'
-            : 'El saldo que tenía la cuenta antes del primer movimiento que vas a capturar.'}
-        </span>
-      </label>
+        {type === 'credit' && (
+          <TextRow
+            label="Día de corte"
+            placeholder="1 a 31"
+            inputMode="numeric"
+            maxLength={2}
+            value={statementDay}
+            onChange={(v) => setStatementDay(v.replace(/\D/g, ''))}
+          />
+        )}
+      </GroupedSection>
 
       {type !== 'cash' && (
-        <div className="field">
-          <span className="field__label">Terminaciones</span>
+        <GroupedSection
+          title="Terminaciones"
+          footer="Últimos 4 dígitos de la tarjeta y, si aplica, de la cuenta (SPEI). Sirven para importar los correos del banco."
+        >
           {lastFour.length > 0 && (
-            <ul className="chips">
+            <ul className="chips group__chips">
               {lastFour.map((value) => (
                 <li key={value} className="chip">
                   •{value}
@@ -195,9 +197,9 @@ function AccountForm({ account }: { account?: Account }) {
               ))}
             </ul>
           )}
-          <div className="inline-input">
+          <div className="row field-row">
             <input
-              className="field__input"
+              className="field-row__input field-row__input--left"
               type="text"
               inputMode="numeric"
               maxLength={4}
@@ -206,34 +208,11 @@ function AccountForm({ account }: { account?: Account }) {
               value={newLastFour}
               onChange={(e) => setNewLastFour(e.target.value.replace(/\D/g, ''))}
             />
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => addLastFour(newLastFour)}
-            >
+            <button type="button" className="pill" onClick={() => addLastFour(newLastFour)}>
               Agregar
             </button>
           </div>
-          <span className="field__hint">
-            Últimos 4 dígitos de la tarjeta y, si aplica, de la cuenta (SPEI). Sirven para
-            importar los correos del banco.
-          </span>
-        </div>
-      )}
-
-      {type === 'credit' && (
-        <label className="field">
-          <span className="field__label">Día de corte</span>
-          <input
-            className="field__input"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={31}
-            value={statementDay}
-            onChange={(e) => setStatementDay(e.target.value)}
-          />
-        </label>
+        </GroupedSection>
       )}
 
       {error && (
@@ -242,26 +221,28 @@ function AccountForm({ account }: { account?: Account }) {
         </p>
       )}
 
-      <button
-        className="button button--primary"
-        type="submit"
-        disabled={save.isPending || setArchived.isPending}
-      >
-        {save.isPending ? 'Guardando…' : 'Guardar'}
-      </button>
-
-      {account && (
+      <div className="quick-entry__actions">
         <button
-          className="button button--secondary"
-          type="button"
+          className="button button--primary"
+          type="submit"
           disabled={save.isPending || setArchived.isPending}
-          onClick={toggleArchived}
         >
-          {account.archived ? 'Desarchivar cuenta' : 'Archivar cuenta'}
+          {save.isPending ? 'Guardando…' : 'Guardar'}
         </button>
-      )}
+
+        {account && (
+          <button
+            className="button button--link"
+            type="button"
+            disabled={save.isPending || setArchived.isPending}
+            onClick={toggleArchived}
+          >
+            {account.archived ? 'Desarchivar cuenta' : 'Archivar cuenta'}
+          </button>
+        )}
+      </div>
       {account && !account.archived && (
-        <p className="field__hint">
+        <p className="section__footer">
           Una cuenta archivada deja de aparecer en Inicio y en el registro rápido; sus
           movimientos se conservan.
         </p>

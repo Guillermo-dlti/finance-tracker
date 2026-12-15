@@ -34,7 +34,7 @@ export function useSaveCategory() {
       input: CategoryInput
       sortOrder?: number
     }) => {
-      const payload = { ...input, name: input.name.trim(), icon: input.icon.trim() }
+      const payload = { ...input, name: input.name.trim() }
       const query = id
         ? supabase.from('categories').update(payload).eq('id', id)
         : supabase.from('categories').insert({ ...payload, sort_order: sortOrder ?? 0 })

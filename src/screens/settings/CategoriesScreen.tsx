@@ -1,22 +1,18 @@
-import { useState, type CSSProperties, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { BackHeader } from '../../components/BackHeader'
+import { TextRow } from '../../components/FormRows'
+import { GroupedSection } from '../../components/GroupedSection'
+import { ListRow } from '../../components/ListRow'
 import { QueryState } from '../../components/QueryState'
+import { SegmentedControl } from '../../components/SegmentedControl'
 import { Sheet } from '../../components/Sheet'
 import { useCategories, useSaveCategory, useSetCategoryArchived } from '../../data/categories'
 import { dbErrorMessage } from '../../lib/dbErrors'
-import {
-  CATEGORY_PALETTE,
-  COLOR_NAMES,
-  firstFreeColor,
-  usedExpenseColors,
-} from '../../lib/palette'
 import type { Category, CategoryKind } from '../../lib/types'
 
-const KIND_LABELS: Record<CategoryKind, string> = { expense: 'Gastos', income: 'Ingresos' }
-
-const ICON_SUGGESTIONS = [
-  '🍽️', '🛒', '🚌', '⛽', '🏠', '💡', '🩺', '👕', '🎬', '📺', '📚', '🎁',
-  '☕', '🍺', '🐶', '✈️', '💇', '🏋️', '🚗', '📱', '💼', '💰', '📈', '📦',
+const KIND_OPTIONS: { value: CategoryKind; label: string }[] = [
+  { value: 'expense', label: 'Gastos' },
+  { value: 'income', label: 'Ingresos' },
 ]
 
 type Editing = { category?: Category } | null
@@ -35,25 +31,14 @@ export function CategoriesScreen() {
     <main className="screen">
       <BackHeader title="Categorías" backTo="/ajustes" backLabel="Ajustes" />
 
-      <div className="segmented" role="group" aria-label="Tipo de categoría">
-        {(['expense', 'income'] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            className={`segmented__item${kind === k ? ' segmented__item--active' : ''}`}
-            aria-pressed={kind === k}
-            onClick={() => setKind(k)}
-          >
-            {KIND_LABELS[k]}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label="Tipo de categoría"
+        options={KIND_OPTIONS}
+        value={kind}
+        onChange={setKind}
+      />
 
-      <button
-        type="button"
-        className="button button--primary"
-        onClick={() => setEditing({})}
-      >
+      <button type="button" className="button button--primary" onClick={() => setEditing({})}>
         Nueva categoría
       </button>
 
@@ -61,15 +46,15 @@ export function CategoriesScreen() {
         <QueryState error={categories.error} onRetry={() => categories.refetch()} />
       ) : (
         <>
-          <CategoryMenu categories={active} onSelect={(c) => setEditing({ category: c })} />
+          {active.length > 0 && (
+            <GroupedSection>
+              <CategoryRows categories={active} onSelect={(c) => setEditing({ category: c })} />
+            </GroupedSection>
+          )}
           {archived.length > 0 && (
-            <section>
-              <h2 className="section-title">Archivadas</h2>
-              <CategoryMenu
-                categories={archived}
-                onSelect={(c) => setEditing({ category: c })}
-              />
-            </section>
+            <GroupedSection title="Archivadas">
+              <CategoryRows categories={archived} onSelect={(c) => setEditing({ category: c })} />
+            </GroupedSection>
           )}
         </>
       )}
@@ -83,7 +68,6 @@ export function CategoriesScreen() {
           <CategoryForm
             key={editing.category?.id ?? `new-${kind}`}
             category={editing.category}
-            allCategories={categories.data ?? []}
             kind={kind}
             nextSortOrder={nextSortOrder}
             onDone={() => setEditing(null)}
@@ -94,7 +78,7 @@ export function CategoriesScreen() {
   )
 }
 
-function CategoryMenu({
+function CategoryRows({
   categories,
   onSelect,
 }: {
@@ -102,38 +86,27 @@ function CategoryMenu({
   onSelect: (c: Category) => void
 }) {
   return (
-    <ul className="menu">
+    <>
       {categories.map((c) => (
-        <li key={c.id}>
-          <button type="button" className="menu__item" onClick={() => onSelect(c)}>
-            <span className="menu__text menu__text--row">
-              <span
-                className="color-dot"
-                style={{ background: c.color }}
-                aria-hidden="true"
-              />
-              <span aria-hidden="true">{c.icon}</span>
-              <span>{c.name}</span>
-              {c.is_fixed && <span className="badge">Fijo</span>}
-            </span>
-            <span aria-hidden="true">›</span>
-          </button>
-        </li>
+        <ListRow
+          key={c.id}
+          title={c.name}
+          subtitle={c.is_fixed ? 'Fija' : c.is_refund ? 'Reembolso' : undefined}
+          chevron
+          onClick={() => onSelect(c)}
+        />
       ))}
-    </ul>
+    </>
   )
 }
 
 export function CategoryForm({
   category,
-  allCategories,
   kind,
   nextSortOrder,
   onDone,
 }: {
   category?: Category
-  /** Every category, to keep expense colors unique. */
-  allCategories: Category[]
   kind: CategoryKind
   nextSortOrder: number
   onDone: () => void
@@ -141,20 +114,7 @@ export function CategoryForm({
   const save = useSaveCategory()
   const setArchived = useSetCategoryArchived()
   const [name, setName] = useState(category?.name ?? '')
-  const [icon, setIcon] = useState(category?.icon ?? '📦')
   const effectiveKind = category?.kind ?? kind
-  // Expense categories never share a color: colors used by another active
-  // expense category are disabled, and a new one starts on the first free one.
-  const used =
-    effectiveKind === 'expense' ? usedExpenseColors(allCategories, category?.id) : new Map<string, string>()
-  const [color, setColor] = useState(
-    () => category?.color ?? firstFreeColor(used) ?? CATEGORY_PALETTE[0],
-  )
-  const usedBy = (c: string) => {
-    const id = used.get(c.toLowerCase())
-    return id ? allCategories.find((x) => x.id === id)?.name : undefined
-  }
-  const noFreeColor = effectiveKind === 'expense' && !category && firstFreeColor(used) === null
   const [isRefund, setIsRefund] = useState(category?.is_refund ?? false)
   const [isFixed, setIsFixed] = useState(category?.is_fixed ?? false)
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -162,18 +122,12 @@ export function CategoryForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!name.trim()) return setValidationError('Escribe un nombre.')
-    if (!icon.trim()) return setValidationError('Elige un emoji.')
-    if (usedBy(color) && !(category?.archived)) {
-      return setValidationError(`Ese color ya lo usa ${usedBy(color)}. Elige otro.`)
-    }
     setValidationError(null)
     save.mutate(
       {
         id: category?.id,
         input: {
           name,
-          icon,
-          color,
           kind: effectiveKind,
           is_refund: effectiveKind === 'income' && isRefund,
           is_fixed: effectiveKind === 'expense' && isFixed,
@@ -197,110 +151,47 @@ export function CategoryForm({
 
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
-      <label className="field">
-        <span className="field__label">Nombre</span>
-        <input
-          className="field__input"
-          type="text"
-          maxLength={40}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-
-      <div className="field">
-        <label className="field__label" htmlFor="category-icon">
-          Emoji
-        </label>
-        <input
-          id="category-icon"
-          className="field__input field__input--emoji"
-          type="text"
-          maxLength={16}
-          value={icon}
-          onChange={(e) => setIcon(e.target.value)}
-        />
-        <div className="emoji-picker" role="group" aria-label="Sugerencias de emoji">
-          {ICON_SUGGESTIONS.map((e) => (
-            <button
-              key={e}
-              type="button"
-              className={`emoji-picker__item${icon === e ? ' emoji-picker__item--active' : ''}`}
-              onClick={() => setIcon(e)}
-            >
-              {e}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <fieldset className="field">
-        <legend className="field__label">Color</legend>
-        <div className="color-picker">
-          {CATEGORY_PALETTE.map((c) => {
-            const owner = usedBy(c)
-            return (
-              <button
-                key={c}
-                type="button"
-                className={`color-picker__item${color === c ? ' color-picker__item--active' : ''}`}
-                style={{ '--swatch': c } as CSSProperties}
-                aria-label={owner ? `Color ${COLOR_NAMES[c]}, usado por ${owner}` : `Color ${COLOR_NAMES[c]}`}
-                title={owner ? `Usado por ${owner}` : undefined}
-                aria-pressed={color === c}
-                disabled={Boolean(owner)}
-                onClick={() => setColor(c)}
-              />
-            )
-          })}
-        </div>
+      <GroupedSection
+        footer={
+          effectiveKind === 'expense' ? (
+            <span id="category-fixed-hint">
+              Gasto fijo: como la renta o las suscripciones. Su monto planeado se aparta del
+              presupuesto desde el día 1; lo capturas en Presupuesto → Editar.
+            </span>
+          ) : (
+            <span id="category-refund-hint">
+              Reembolso: no cuenta como ingreso, se resta de lo que gastaste en el mes. Al
+              registrarlo puedes repartirlo entre las categorías de gasto que cubre.
+            </span>
+          )
+        }
+      >
+        <TextRow label="Nombre" placeholder="Ej. Comida" maxLength={40} value={name} onChange={setName} />
         {effectiveKind === 'expense' && (
-          <span className="field__hint">
-            Cada categoría de gasto tiene su propio color; los que ya usa otra salen apagados.
-          </span>
-        )}
-        {noFreeColor && (
-          <p className="alert" role="alert">
-            Ya usaste los 16 colores; archiva una categoría para liberar uno.
-          </p>
-        )}
-      </fieldset>
-
-      {effectiveKind === 'expense' && (
-        <div className="field">
-          <label className="checkbox-field">
+          <label className="row field-row">
+            <span className="row__title field-row__label">Es gasto fijo</span>
             <input
               type="checkbox"
+              className="field-row__check"
               checked={isFixed}
               aria-describedby="category-fixed-hint"
               onChange={(e) => setIsFixed(e.target.checked)}
             />
-            <span className="field__label">Es gasto fijo</span>
           </label>
-          <span id="category-fixed-hint" className="field__hint">
-            Como la renta o las suscripciones. Su monto planeado se aparta del presupuesto desde el
-            día 1; lo capturas en Presupuesto → Editar.
-          </span>
-        </div>
-      )}
-
-      {effectiveKind === 'income' && (
-        <div className="field">
-          <label className="checkbox-field">
+        )}
+        {effectiveKind === 'income' && (
+          <label className="row field-row">
+            <span className="row__title field-row__label">Es reembolso</span>
             <input
               type="checkbox"
+              className="field-row__check"
               checked={isRefund}
               aria-describedby="category-refund-hint"
               onChange={(e) => setIsRefund(e.target.checked)}
             />
-            <span className="field__label">Es reembolso</span>
           </label>
-          <span id="category-refund-hint" className="field__hint">
-            No cuenta como ingreso: se resta de lo que gastaste en el mes. Al registrarlo puedes
-            repartirlo entre las categorías de gasto que cubre.
-          </span>
-        </div>
-      )}
+        )}
+      </GroupedSection>
 
       {error && (
         <p className="alert" role="alert">
@@ -308,19 +199,16 @@ export function CategoryForm({
         </p>
       )}
 
-      <button className="button button--primary" type="submit" disabled={busy}>
-        {save.isPending ? 'Guardando…' : 'Guardar'}
-      </button>
-      {category && (
-        <button
-          className="button button--secondary"
-          type="button"
-          disabled={busy}
-          onClick={toggleArchived}
-        >
-          {category.archived ? 'Desarchivar' : 'Archivar'}
+      <div className="quick-entry__actions">
+        <button className="button button--primary" type="submit" disabled={busy}>
+          {save.isPending ? 'Guardando…' : 'Guardar'}
         </button>
-      )}
+        {category && (
+          <button className="button button--link" type="button" disabled={busy} onClick={toggleArchived}>
+            {category.archived ? 'Desarchivar' : 'Archivar'}
+          </button>
+        )}
+      </div>
     </form>
   )
 }

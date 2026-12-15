@@ -96,12 +96,17 @@ export function TextRow({
   onChange,
   maxLength,
   placeholder = 'Opcional',
+  inputMode,
+  hint,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   maxLength?: number
   placeholder?: string
+  inputMode?: 'text' | 'decimal' | 'numeric'
+  /** Accessible description, e.g. the id of a footer paragraph. */
+  hint?: string
 }) {
   return (
     <label className="row field-row">
@@ -109,6 +114,8 @@ export function TextRow({
       <input
         className="field-row__input"
         type="text"
+        inputMode={inputMode}
+        aria-describedby={hint}
         placeholder={placeholder}
         maxLength={maxLength}
         value={value}

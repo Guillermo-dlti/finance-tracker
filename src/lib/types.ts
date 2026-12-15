@@ -44,7 +44,7 @@ export type AccountInput = Pick<
 >
 export type CategoryInput = Pick<
   Category,
-  'name' | 'kind' | 'icon' | 'color' | 'is_refund' | 'is_fixed'
+  'name' | 'kind' | 'is_refund' | 'is_fixed'
 >
 export type TransactionInput = Pick<
   Transaction,

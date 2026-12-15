@@ -590,3 +590,39 @@ a.row:active {
   align-items: flex-start;
   gap: 12px;
 }
+
+.field-row__check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+/* ---------- Settings ---------- */
+
+/* A row that is a button on its own ("Cerrar sesión"). */
+.row--action {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row--destructive .row__title {
+  color: var(--danger);
+}
+
+.row--action:disabled {
+  opacity: 0.5;
+}
+
+/* Chips inside a grouped card. */
+.group__chips {
+  padding: 12px 16px;
+}
+
+.field-row__input--left {
+  text-align: left;
+}

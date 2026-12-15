@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
 import { BackHeader } from '../../components/BackHeader'
+import { GroupedSection } from '../../components/GroupedSection'
+import { ListRow } from '../../components/ListRow'
 import { QueryState } from '../../components/QueryState'
 import { useAccounts } from '../../data/accounts'
 import { ACCOUNT_TYPE_LABELS, type Account } from '../../lib/types'
@@ -24,13 +26,14 @@ export function AccountsScreen() {
           {active.length === 0 ? (
             <p className="muted">Aún no tienes cuentas.</p>
           ) : (
-            <AccountMenu accounts={active} />
+            <GroupedSection>
+              <AccountRows accounts={active} />
+            </GroupedSection>
           )}
           {archived.length > 0 && (
-            <section>
-              <h2 className="section-title">Archivadas</h2>
-              <AccountMenu accounts={archived} />
-            </section>
+            <GroupedSection title="Archivadas">
+              <AccountRows accounts={archived} />
+            </GroupedSection>
           )}
         </>
       )}
@@ -38,23 +41,19 @@ export function AccountsScreen() {
   )
 }
 
-function AccountMenu({ accounts }: { accounts: Account[] }) {
+function AccountRows({ accounts }: { accounts: Account[] }) {
   return (
-    <ul className="menu">
+    <>
       {accounts.map((a) => (
-        <li key={a.id}>
-          <Link to={`/ajustes/cuentas/${a.id}`} className="menu__item">
-            <span className="menu__text">
-              <span>{a.name}</span>
-              <span className="menu__subtitle">
-                {ACCOUNT_TYPE_LABELS[a.type]}
-                {a.last_four.length > 0 && ` · ${a.last_four.map((d) => `•${d}`).join(', ')}`}
-              </span>
-            </span>
-            <span aria-hidden="true">›</span>
-          </Link>
-        </li>
+        <ListRow
+          key={a.id}
+          to={`/ajustes/cuentas/${a.id}`}
+          title={a.name}
+          subtitle={`${ACCOUNT_TYPE_LABELS[a.type]}${
+            a.last_four.length > 0 ? ` · ${a.last_four.map((d) => `•${d}`).join(', ')}` : ''
+          }`}
+        />
       ))}
-    </ul>
+    </>
   )
 }
