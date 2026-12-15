@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { BackHeader } from '../components/BackHeader'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
@@ -9,6 +9,7 @@ import { useConfirmReview, useDiscardReview, useImportErrorCount, usePendingRevi
 import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/transactions'
 import { SwipeRow } from '../components/SwipeRow'
 import { AllCaughtUp } from '../features/review/AllCaughtUp'
+import { confirmableReviews } from '../features/review/confirmAll'
 import { ReviewCard, type ReviewCardHandle } from '../features/review/ReviewCard'
 import {
   isCardPaymentWithoutAmount,
@@ -23,7 +24,7 @@ import type { Account, Category, ReviewTransaction, Transaction } from '../lib/t
 const ORIGINS: Record<string, string> = { '/': 'Inicio', '/mas': 'Más' }
 
 export function ReviewScreen() {
-  const { categories, accountsById } = useLookups()
+  const { categories, accountsById, categoriesById } = useLookups()
   const pending = usePendingReview()
   const recentCategoryIds = useRecentCategoryIds().data ?? []
   const emailErrorCount = useImportErrorCount().data ?? 0
@@ -32,6 +33,22 @@ export function ReviewScreen() {
 
   const items = pending.data?.items ?? []
 
+  // "Confirmar todos": the ones that are complete as imported.
+  const confirmReview = useConfirmReview()
+  const [confirmingAll, setConfirmingAll] = useState(false)
+  const [confirmAllFailed, setConfirmAllFailed] = useState(0)
+  const confirmable = confirmableReviews(items, categoriesById)
+
+  async function confirmAll() {
+    setConfirmingAll(true)
+    setConfirmAllFailed(0)
+    const results = await Promise.allSettled(
+      confirmable.map((input) => confirmReview.mutateAsync(input)),
+    )
+    setConfirmAllFailed(results.filter((r) => r.status === 'rejected').length)
+    setConfirmingAll(false)
+  }
+
   return (
     <main className="screen">
       <BackHeader title="Por revisar" backTo={backTo} backLabel={ORIGINS[backTo]} />
@@ -39,7 +56,30 @@ export function ReviewScreen() {
       {pending.isPending || pending.error ? (
         <QueryState error={pending.error} onRetry={() => pending.refetch()} />
       ) : items.length > 0 ? (
-        <TitledSection title={`Importados de Gmail · ${items.length}`}>
+        <TitledSection
+          title={`Importados de Gmail · ${items.length}`}
+          action={
+            confirmable.length > 0 && (
+              <button
+                type="button"
+                className="section__action"
+                disabled={confirmingAll}
+                onClick={confirmAll}
+              >
+                {confirmingAll ? 'Confirmando…' : `Confirmar todos (${confirmable.length})`}
+              </button>
+            )
+          }
+          footer={
+            confirmAllFailed > 0 && (
+              <span className="danger" role="alert">
+                {confirmAllFailed === 1
+                  ? 'No se pudo confirmar 1 movimiento. Revisa tu conexión.'
+                  : `No se pudieron confirmar ${confirmAllFailed} movimientos. Revisa tu conexión.`}
+              </span>
+            )
+          }
+        >
           <ul className="review-list">
             {items.map((t) => (
               <ReviewItem

@@ -12,11 +12,13 @@ import {
   useTransactions,
   type TransactionKind,
 } from '../data/transactions'
+import { SelectionBar } from '../features/transactions/SelectionBar'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { groupByDay } from '../features/transactions/groupByDay'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { useUndoDelete, useVisibleTransactions } from '../features/transactions/undoContext'
 import { currentMonth, formatDayHeading, todayLocal } from '../lib/dates'
+import type { Transaction } from '../lib/types'
 
 // URL value ("tipo") → filter; "" is every kind.
 const KIND_OPTIONS = [
@@ -56,6 +58,30 @@ export function TransactionsScreen() {
   const shownTransactions = useVisibleTransactions(transactions.data ?? [])
   const { deleteWithUndo } = useUndoDelete()
 
+  // Selection mode: rows toggle instead of opening, and the selection bar
+  // replaces the tab bar. Only rows still on screen count as selected.
+  const [selecting, setSelecting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
+  const selected = shownTransactions.filter((t) => selectedIds.has(t.id))
+
+  function toggleSelecting() {
+    setSelecting((on) => !on)
+    setSelectedIds(new Set())
+  }
+
+  function toggle(transaction: Transaction) {
+    setSelectedIds((ids) => {
+      const next = new Set(ids)
+      if (!next.delete(transaction.id)) next.add(transaction.id)
+      return next
+    })
+  }
+
+  function afterBulk(failedIds: string[]) {
+    setSelectedIds(new Set(failedIds))
+    if (failedIds.length === 0) setSelecting(false)
+  }
+
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
@@ -71,7 +97,24 @@ export function TransactionsScreen() {
 
   return (
     <main className="screen screen--movements">
-      <LargeTitle title="Movimientos" />
+      <LargeTitle
+        title={
+          !selecting
+            ? 'Movimientos'
+            : selected.length === 0
+              ? 'Seleccionar'
+              : selected.length === 1
+                ? '1 seleccionado'
+                : `${selected.length} seleccionados`
+        }
+        action={
+          (selecting || shownTransactions.length > 0) && (
+            <button type="button" className="pill" onClick={toggleSelecting}>
+              {selecting ? 'Listo' : 'Seleccionar'}
+            </button>
+          )
+        }
+      />
 
       <div className="pill-row">
         <MonthPill month={month} onChange={(value) => setParam('mes', value)} />
@@ -137,13 +180,24 @@ export function TransactionsScreen() {
                   transaction={t}
                   accountsById={accountsById}
                   categoriesById={categoriesById}
-                  onSelect={openTransactionSheet}
+                  onSelect={selecting ? toggle : openTransactionSheet}
                   onDelete={deleteWithUndo}
+                  selected={selecting ? selectedIds.has(t.id) : undefined}
                 />
               ))}
             </GroupedSection>
           ))}
         </div>
+      )}
+
+      {selecting && (
+        <SelectionBar
+          selected={selected}
+          categories={categories.data ?? []}
+          categoriesById={categoriesById}
+          recentCategoryIds={recentCategoryIds}
+          onSettled={afterBulk}
+        />
       )}
     </main>
   )

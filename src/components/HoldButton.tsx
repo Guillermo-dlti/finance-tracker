@@ -16,6 +16,7 @@ export function HoldButton({
   busyLabel,
   busy = false,
   className,
+  onTap,
 }: {
   label: string
   onConfirm: () => void
@@ -24,6 +25,8 @@ export function HoldButton({
   busyLabel?: string
   busy?: boolean
   className?: string
+  /** Called on a plain tap instead of showing the hint under the button. */
+  onTap?: () => void
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const hold = useRef<{ start: number; frame: number } | null>(null)
@@ -60,7 +63,10 @@ export function HoldButton({
     if (!hold.current) return
     cancelAnimationFrame(hold.current.frame)
     // Let go well before the end: it was a tap, so explain the gesture.
-    if (performance.now() - hold.current.start < HOLD_MS * 0.8) setHint(true)
+    if (performance.now() - hold.current.start < HOLD_MS * 0.8) {
+      if (onTap) onTap()
+      else setHint(true)
+    }
     hold.current = null
     setProgress(0)
   }
@@ -91,9 +97,11 @@ export function HoldButton({
       >
         <span className="hold-button__label">{busy && busyLabel ? busyLabel : label}</span>
       </button>
-      <span className="hold-button__hint" aria-live="polite">
-        {hint ? 'Mantén presionado para confirmar' : ''}
-      </span>
+      {!onTap && (
+        <span className="hold-button__hint" aria-live="polite">
+          {hint ? 'Mantén presionado para confirmar' : ''}
+        </span>
+      )}
     </span>
   )
 }

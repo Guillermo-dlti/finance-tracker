@@ -22,6 +22,10 @@ interface ListRowProps {
   badge?: number
   ariaLabel?: string
   className?: string
+  /** Something before the text, e.g. the selection circle. */
+  leading?: ReactNode
+  /** A toggle row (selection mode): reported as pressed or not. */
+  pressed?: boolean
 }
 
 /** One row of a grouped list: title and subtitle on the left, value on the right. */
@@ -39,10 +43,13 @@ export function ListRow({
   badge,
   ariaLabel,
   className,
+  leading,
+  pressed,
 }: ListRowProps) {
   const rowClass = className ? `row ${className}` : 'row'
   const content = (
     <>
+      {leading}
       <span className="row__text">
         <span className="row__title">{title}</span>
         {subtitle && <span className="row__subtitle">{subtitle}</span>}
@@ -71,7 +78,13 @@ export function ListRow({
   }
   if (onClick) {
     return (
-      <button type="button" className={rowClass} onClick={onClick} aria-label={ariaLabel}>
+      <button
+        type="button"
+        className={rowClass}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        aria-pressed={pressed}
+      >
         {content}
       </button>
     )

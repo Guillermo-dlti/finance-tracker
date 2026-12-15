@@ -1219,3 +1219,126 @@ button.section__action {
   font-size: 13px;
   color: var(--text-2);
 }
+
+/* ---------- Selection mode (Movimientos) ---------- */
+
+/* Check circle at the start of a row; fills with the accent when chosen. */
+.select-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--text-3);
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.select-mark[data-on] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.select-mark[data-on] svg {
+  animation: digit-pop var(--dur-fast) var(--ease-spring);
+}
+
+button.row[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+/* The selection bar takes the place of the tab bar and the + button. */
+/* The selection bar is taller than the tab bar (status line on top). */
+body[data-selecting] .tab-layout {
+  padding-bottom: calc(var(--tabbar-height) + var(--tabbar-bottom) + 56px - var(--safe-bottom));
+}
+
+body[data-selecting] .tabbar,
+body[data-selecting] .fab {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    visibility 0s var(--dur-fast);
+}
+
+.selection-bar {
+  position: fixed;
+  left: calc(var(--tabbar-inset) + var(--safe-left));
+  right: calc(var(--tabbar-inset) + var(--safe-right));
+  bottom: var(--tabbar-bottom);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: 31px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+  animation: toast-in var(--dur-med) var(--ease-spring);
+}
+
+.selection-bar__status {
+  margin: 4px 12px 0;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.selection-bar__status:empty {
+  display: none;
+}
+
+.selection-bar__status--error {
+  color: var(--danger);
+}
+
+.selection-bar__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.selection-bar__actions > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.selection-bar__button {
+  min-height: 46px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 23px;
+  background: var(--fill);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.selection-bar__button:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.hold-button.hold-button--compact {
+  min-height: 46px;
+  border-radius: 23px;
+  background: var(--fill);
+  font-size: 16px;
+}
+
+.hold-button--compact:disabled {
+  opacity: 1;
+  color: var(--text-3);
+}

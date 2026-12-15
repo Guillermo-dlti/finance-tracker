@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { ListRow } from '../../components/ListRow'
 import { SwipeRow } from '../../components/SwipeRow'
 import { autoBudgetMonth, monthOf } from '../../lib/dates'
@@ -12,6 +13,8 @@ interface TransactionRowProps {
   onSelect: (transaction: Transaction) => void
   /** Swiping the row left deletes it (with undo) when given. */
   onDelete?: (transaction: Transaction) => void
+  /** Selection mode: the row toggles (onSelect) and shows a check circle. */
+  selected?: boolean
 }
 
 // Spending stays in the text color (docs/diseno.md).
@@ -23,6 +26,7 @@ export function TransactionRow({
   categoriesById,
   onSelect,
   onDelete,
+  selected,
 }: TransactionRowProps) {
   const category = t.category_id ? categoriesById.get(t.category_id) : undefined
   const account = accountsById.get(t.account_id)
@@ -55,9 +59,17 @@ export function TransactionRow({
       value={`${sign}${formatCents(t.amount_cents)}`}
       valueClassName={VALUE_CLASS[t.type]}
       onClick={() => onSelect(t)}
+      leading={
+        selected !== undefined && (
+          <span className="select-mark" data-on={selected || undefined} aria-hidden="true">
+            <Icon name="check" size={14} strokeWidth={3} />
+          </span>
+        )
+      }
+      pressed={selected}
     />
   )
-  if (!onDelete) return <li>{row}</li>
+  if (!onDelete || selected !== undefined) return <li>{row}</li>
   return (
     <SwipeRow trailing={{ label: 'Borrar', tone: 'danger', onAction: () => onDelete(t) }}>
       {row}

@@ -51,13 +51,26 @@ export function GroupedSection({
  * A section header over free content that brings its own card, e.g. a
  * ticket or a chart.
  */
-export function TitledSection({ title, children }: { title: string; children: ReactNode }) {
+export function TitledSection({
+  title,
+  action,
+  footer,
+  children,
+}: {
+  title: string
+  /** Control at the right of the header, e.g. "Confirmar todos". */
+  action?: ReactNode
+  footer?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="section">
       <div className="section__header">
         <h2 className="section__title">{title}</h2>
+        {action}
       </div>
       {children}
+      {footer && <p className="section__footer">{footer}</p>}
     </section>
   )
 }
