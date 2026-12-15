@@ -52,7 +52,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
 
   function handleDelete() {
     if (!state.editing) return
-    if (!window.confirm('¿Borrar este movimiento? No se puede deshacer.')) return
+    // The hold-to-delete button is the confirmation.
     remove.mutate(state.editing.id, { onSuccess: close })
   }
 

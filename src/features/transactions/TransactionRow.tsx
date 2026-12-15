@@ -1,4 +1,5 @@
 import { ListRow } from '../../components/ListRow'
+import { SwipeRow } from '../../components/SwipeRow'
 import { autoBudgetMonth, monthOf } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import { monthLabel } from './budgetMonth'
@@ -9,6 +10,8 @@ interface TransactionRowProps {
   accountsById: Map<string, Account>
   categoriesById: Map<string, Category>
   onSelect: (transaction: Transaction) => void
+  /** Swiping the row left deletes it (with undo) when given. */
+  onDelete?: (transaction: Transaction) => void
 }
 
 // Spending stays in the text color (docs/diseno.md).
@@ -19,6 +22,7 @@ export function TransactionRow({
   accountsById,
   categoriesById,
   onSelect,
+  onDelete,
 }: TransactionRowProps) {
   const category = t.category_id ? categoriesById.get(t.category_id) : undefined
   const account = accountsById.get(t.account_id)
@@ -39,20 +43,24 @@ export function TransactionRow({
       : null
   const otherMonth = budgetMonth && budgetMonth !== monthOf(t.occurred_on) ? budgetMonth : null
 
+  const row = (
+    <ListRow
+      title={title}
+      subtitle={
+        <>
+          {otherMonth && <span className="row__tag">Para {monthLabel(otherMonth)}</span>}
+          {subtitle}
+        </>
+      }
+      value={`${sign}${formatCents(t.amount_cents)}`}
+      valueClassName={VALUE_CLASS[t.type]}
+      onClick={() => onSelect(t)}
+    />
+  )
+  if (!onDelete) return <li>{row}</li>
   return (
-    <li>
-      <ListRow
-        title={title}
-        subtitle={
-          <>
-            {otherMonth && <span className="row__tag">Para {monthLabel(otherMonth)}</span>}
-            {subtitle}
-          </>
-        }
-        value={`${sign}${formatCents(t.amount_cents)}`}
-        valueClassName={VALUE_CLASS[t.type]}
-        onClick={() => onSelect(t)}
-      />
-    </li>
+    <SwipeRow trailing={{ label: 'Borrar', tone: 'danger', onAction: () => onDelete(t) }}>
+      {row}
+    </SwipeRow>
   )
 }

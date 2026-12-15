@@ -15,6 +15,7 @@ import {
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { groupByDay } from '../features/transactions/groupByDay'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
+import { useUndoDelete, useVisibleTransactions } from '../features/transactions/undoContext'
 import { currentMonth, formatDayHeading, todayLocal } from '../lib/dates'
 
 // URL value ("tipo") → filter; "" is every kind.
@@ -52,6 +53,8 @@ export function TransactionsScreen() {
     kind,
     refundCategoryIds: kind === 'income' || kind === 'refund' ? refundCategoryIds : undefined,
   })
+  const shownTransactions = useVisibleTransactions(transactions.data ?? [])
+  const { deleteWithUndo } = useUndoDelete()
 
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(params)
@@ -122,11 +125,11 @@ export function TransactionsScreen() {
           error={transactions.error}
           onRetry={() => transactions.refetch()}
         />
-      ) : transactions.data.length === 0 ? (
+      ) : shownTransactions.length === 0 ? (
         <p className="muted">No hay movimientos con estos filtros.</p>
       ) : (
         <div className="stack reveal">
-          {groupByDay(transactions.data).map(([day, items]) => (
+          {groupByDay(shownTransactions).map(([day, items]) => (
             <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
               {items.map((t) => (
                 <TransactionRow
@@ -135,6 +138,7 @@ export function TransactionsScreen() {
                   accountsById={accountsById}
                   categoriesById={categoriesById}
                   onSelect={openTransactionSheet}
+                  onDelete={deleteWithUndo}
                 />
               ))}
             </GroupedSection>

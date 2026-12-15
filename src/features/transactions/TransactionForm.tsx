@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent, type FormEvent } from 'react'
 import { CategoryRow } from '../../components/CategoryPicker'
 import { DateRow, SelectRow, TextRow } from '../../components/FormRows'
+import { HoldButton } from '../../components/HoldButton'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { formatDayHeading } from '../../lib/dates'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
@@ -256,14 +257,13 @@ export function TransactionForm({
         )}
 
         {onDelete && (
-          <button
-            className="button button--link button--destructive"
-            type="button"
-            disabled={submitting || deleting}
-            onClick={onDelete}
-          >
-            {deleting ? 'Borrando…' : 'Borrar movimiento'}
-          </button>
+          <HoldButton
+            label="Borrar movimiento"
+            busyLabel="Borrando…"
+            busy={deleting}
+            disabled={submitting}
+            onConfirm={onDelete}
+          />
         )}
       </div>
 

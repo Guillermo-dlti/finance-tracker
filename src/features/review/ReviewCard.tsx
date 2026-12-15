@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useImperativeHandle, useState, type FormEvent, type Ref } from 'react'
 import { CategoryRow } from '../../components/CategoryPicker'
 import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
@@ -18,7 +18,14 @@ import {
   type Transaction,
 } from '../../lib/types'
 
+/** Lets a swipe confirm with the card's current values (same checks as the button). */
+export interface ReviewCardHandle {
+  /** False when something is missing (the card shows what); else the save's outcome. */
+  confirm: () => boolean | Promise<boolean>
+}
+
 export interface ReviewCardProps {
+  ref?: Ref<ReviewCardHandle>
   transaction: ReviewTransaction
   account?: Account
   toAccount?: Account
@@ -37,11 +44,12 @@ export interface ReviewCardProps {
     category_id: string | null
     budget_month: string | null
     refund_splits: RefundSplit[]
-  }) => void
+  }) => void | Promise<boolean>
   onDiscard: () => void
 }
 
 export function ReviewCard({
+  ref,
   transaction: t,
   account,
   toAccount,
@@ -77,27 +85,39 @@ export function ReviewCard({
   const sign = t.type === 'expense' ? '−' : t.type === 'income' ? '+' : ''
   const amountId = `review-amount-${t.id}`
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function fail(message: string): false {
+    setValidationError(message)
+    return false
+  }
+
+  function confirm(): boolean | Promise<boolean> {
     const cents = parseAmountToCents(amount)
-    if (!cents || cents <= 0) return setValidationError('Escribe un monto mayor a cero.')
-    if (!isTransfer && !categoryId) return setValidationError('Elige una categoría.')
+    if (!cents || cents <= 0) return fail('Escribe un monto mayor a cero.')
+    if (!isTransfer && !categoryId) return fail('Elige una categoría.')
     const split = isRefund ? splitsToDb(splitRows, cents) : { splits: [] }
-    if ('error' in split) return setValidationError(split.error)
+    if ('error' in split) return fail(split.error)
     setValidationError(null)
-    onConfirm({
+    const saved = onConfirm({
       amount_cents: cents,
       category_id: isTransfer ? null : categoryId,
       budget_month:
         t.type === 'income' ? resolveBudgetMonth(t.occurred_on, isRefund, budgetMonth) : null,
       refund_splits: split.splits,
     })
+    return saved ?? true
+  }
+
+  useImperativeHandle(ref, () => ({ confirm }))
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void confirm()
   }
 
   const shownError = validationError ?? error
 
   return (
-    <li className="review-card">
+    <div className="review-card">
       <form className="review-card__form" onSubmit={handleSubmit} noValidate>
         <div className="review-card__header">
           <div className="review-card__text">
@@ -189,6 +209,6 @@ export function ReviewCard({
           </button>
         </div>
       </form>
-    </li>
+    </div>
   )
 }

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { pickCategory } from '../../test/pickCategory'
 import { typeAmount } from '../../test/typeAmount'
+import { holdFor, fakeHoldTimers } from '../../test/hold'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, Category, Transaction } from '../../lib/types'
 import { TransactionForm, type TransactionFormProps } from './TransactionForm'
@@ -228,8 +229,14 @@ describe('TransactionForm', () => {
       }),
     )
 
-    await user.click(screen.getByRole('button', { name: 'Borrar movimiento' }))
-    expect(onDelete).toHaveBeenCalled()
+    // Deleting asks to hold the button: a tap is not enough.
+    const remove = screen.getByRole('button', { name: 'Borrar movimiento' })
+    await user.click(remove)
+    expect(onDelete).not.toHaveBeenCalled()
+    fakeHoldTimers()
+    holdFor(remove, 700)
+    vi.useRealTimers()
+    expect(onDelete).toHaveBeenCalledTimes(1)
   })
 
   it('picks the category in a sheet: recent ones on top, then all by name', async () => {

@@ -11,6 +11,7 @@ import { TransactionRow } from '../features/transactions/TransactionRow'
 import { monthLabel } from '../features/transactions/budgetMonth'
 import { groupByDay } from '../features/transactions/groupByDay'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
+import { useVisibleTransactions } from '../features/transactions/undoContext'
 import { creditPeriodCharges } from '../lib/balances'
 import {
   creditPeriod,
@@ -127,6 +128,7 @@ function AccountTransactions({
   const { openTransactionSheet } = useTransactionSheet()
   const { accountsById, categoriesById } = useLookups()
   const transactions = useTransactions({ month, accountId })
+  const shownTransactions = useVisibleTransactions(transactions.data ?? [])
 
   return (
     <>
@@ -142,11 +144,11 @@ function AccountTransactions({
           error={transactions.error}
           onRetry={() => transactions.refetch()}
         />
-      ) : transactions.data.length === 0 ? (
+      ) : shownTransactions.length === 0 ? (
         <p className="muted">Sin movimientos este mes.</p>
       ) : (
         <div className="stack reveal">
-          {groupByDay(transactions.data).map(([day, items]) => (
+          {groupByDay(shownTransactions).map(([day, items]) => (
             <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
               {items.map((t) => (
                 <TransactionRow

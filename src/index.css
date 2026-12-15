@@ -181,8 +181,8 @@
   padding: 0 var(--gutter);
 }
 
-.quick-entry__scroll > .button--link {
-  align-self: center;
+.quick-entry__scroll > .hold-button-wrap {
+  align-self: stretch;
 }
 
 /* Save / delete buttons stacked (also in the account and category forms). */
@@ -416,6 +416,66 @@
 .import-error .review-card__actions {
   flex-direction: row;
   gap: 16px;
+}
+
+/* ---------- Review inbox empty: "Todo al día" ---------- */
+
+.caught-up {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 24px 8px;
+  text-align: center;
+}
+
+.caught-up__mark {
+  margin-bottom: 10px;
+  overflow: visible;
+}
+
+.caught-up__circle {
+  fill: var(--accent-soft);
+  transform-origin: center;
+  animation: caught-up-pop 420ms var(--ease-spring) both;
+}
+
+/* Drawn from start to end once the circle is there. */
+.caught-up__check {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: caught-up-draw 460ms var(--ease-out) 260ms forwards;
+}
+
+.caught-up__title {
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+}
+
+.caught-up__text {
+  max-width: 300px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+@keyframes caught-up-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes caught-up-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .review-empty {

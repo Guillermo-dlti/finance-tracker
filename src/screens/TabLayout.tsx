@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon'
 import { PullToRefresh } from '../components/PullToRefresh'
 import { TabBar } from '../components/TabBar'
 import { TransactionSheetProvider } from '../features/transactions/TransactionSheetProvider'
+import { UndoDeleteProvider } from '../features/transactions/UndoDelete'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 
 /** The tab screens reload when pulled down from the top. */
@@ -12,13 +13,15 @@ export function TabLayout() {
   const { pathname } = useLocation()
   return (
     <TransactionSheetProvider>
-      <div className="tab-layout">
-        <PullToRefresh enabled={REFRESHABLE.includes(pathname)}>
-          <Outlet />
-        </PullToRefresh>
-      </div>
-      <TabBar />
-      <AddButton />
+      <UndoDeleteProvider>
+        <div className="tab-layout">
+          <PullToRefresh enabled={REFRESHABLE.includes(pathname)}>
+            <Outlet />
+          </PullToRefresh>
+        </div>
+        <TabBar />
+        <AddButton />
+      </UndoDeleteProvider>
     </TransactionSheetProvider>
   )
 }

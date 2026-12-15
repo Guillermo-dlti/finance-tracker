@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useLocation } from 'react-router'
 import { BackHeader } from '../components/BackHeader'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
@@ -6,7 +7,9 @@ import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import { useConfirmReview, useDiscardReview, useImportErrorCount, usePendingReview } from '../data/review'
 import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/transactions'
-import { ReviewCard } from '../features/review/ReviewCard'
+import { SwipeRow } from '../components/SwipeRow'
+import { AllCaughtUp } from '../features/review/AllCaughtUp'
+import { ReviewCard, type ReviewCardHandle } from '../features/review/ReviewCard'
 import {
   isCardPaymentWithoutAmount,
   paidPeriod,
@@ -55,12 +58,7 @@ export function ReviewScreen() {
           </ul>
         </TitledSection>
       ) : (
-        <GroupedSection
-          padded
-          footer="Aquí aparecen las compras y movimientos que llegan por correo de Santander."
-        >
-          <p className="review-empty">Todo al día</p>
-        </GroupedSection>
+        <AllCaughtUp />
       )}
 
       {emailErrorCount > 0 && (
@@ -87,6 +85,7 @@ function ReviewItem({
 }) {
   const confirm = useConfirmReview()
   const discard = useDiscardReview()
+  const cardRef = useRef<ReviewCardHandle>(null)
 
   const account = accountsById.get(transaction.account_id)
   const toAccount = transaction.to_account_id
@@ -109,20 +108,39 @@ function ReviewItem({
 
   const mutationError = confirm.error ?? discard.error
 
+  const busy = confirm.isPending || discard.isPending
+  const saved = (p: Promise<unknown>) => p.then(() => true, () => false)
+
   return (
-    <ReviewCard
-      transaction={transaction}
-      account={account}
-      toAccount={toAccount}
-      categories={categories}
-      recentCategoryIds={recentCategoryIds}
-      duplicate={duplicate}
-      suggestedCents={suggestedCents}
-      suggestionNote={suggestionNote}
-      busy={confirm.isPending || discard.isPending}
-      error={mutationError ? dbErrorMessage(mutationError) : null}
-      onConfirm={(input) => confirm.mutate({ id: transaction.id, ...input })}
-      onDiscard={() => discard.mutate(transaction.id)}
-    />
+    <SwipeRow
+      className="swipe-row--page"
+      disabled={busy}
+      leading={{
+        label: 'Confirmar',
+        tone: 'accent',
+        onAction: () => cardRef.current?.confirm() ?? false,
+      }}
+      trailing={{
+        label: 'Descartar',
+        tone: 'neutral',
+        onAction: () => saved(discard.mutateAsync(transaction.id)),
+      }}
+    >
+      <ReviewCard
+        ref={cardRef}
+        transaction={transaction}
+        account={account}
+        toAccount={toAccount}
+        categories={categories}
+        recentCategoryIds={recentCategoryIds}
+        duplicate={duplicate}
+        suggestedCents={suggestedCents}
+        suggestionNote={suggestionNote}
+        busy={busy}
+        error={mutationError ? dbErrorMessage(mutationError) : null}
+        onConfirm={(input) => saved(confirm.mutateAsync({ id: transaction.id, ...input }))}
+        onDiscard={() => discard.mutate(transaction.id)}
+      />
+    </SwipeRow>
   )
 }

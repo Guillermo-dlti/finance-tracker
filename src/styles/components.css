@@ -1046,3 +1046,176 @@ button.section__action {
   flex-direction: column;
   gap: var(--block-gap);
 }
+
+/* ---------- Rows that slide to show an action ---------- */
+
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+  list-style: none;
+}
+
+/* Vertical scrolling stays with the browser; sideways is the row's. */
+.swipe-row__content {
+  position: relative;
+  background: var(--surface);
+  touch-action: pan-y;
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+
+.swipe-row--page {
+  border-radius: var(--radius-card);
+}
+
+/* On the page itself (review cards), not inside a white card. */
+.swipe-row--page > .swipe-row__content {
+  background: var(--bg);
+}
+
+.swipe-row__backdrop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--reveal, 0px) + var(--radius-card));
+  display: flex;
+  align-items: stretch;
+  transition: width var(--dur-med) var(--ease-spring);
+}
+
+.swipe-row__backdrop--leading {
+  left: 0;
+}
+
+.swipe-row__backdrop--trailing {
+  right: 0;
+  justify-content: flex-end;
+}
+
+.swipe-row__backdrop--danger {
+  background: var(--danger);
+}
+
+.swipe-row__backdrop--accent {
+  background: var(--accent);
+}
+
+.swipe-row__backdrop--neutral {
+  background: var(--cat-3);
+}
+
+.swipe-row__action {
+  min-width: 92px;
+  padding: 0 18px;
+  border: none;
+  background: none;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.swipe-row__backdrop--accent .swipe-row__action {
+  color: var(--on-accent);
+}
+
+/* ---------- Notice with "Deshacer" ---------- */
+
+.toast-region {
+  position: fixed;
+  left: calc(var(--tabbar-inset) + var(--safe-left));
+  right: calc(var(--tabbar-inset) + var(--safe-right));
+  bottom: calc(var(--tabbar-bottom) + var(--tabbar-height) + 12px);
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 8px 0 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+  font-size: 15px;
+  pointer-events: auto;
+  animation: toast-in var(--dur-med) var(--ease-spring);
+}
+
+.toast__action {
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+/* ---------- Press and hold to confirm ---------- */
+
+.hold-button-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hold-button {
+  --hold: 0;
+  position: relative;
+  width: 100%;
+  min-height: 50px;
+  overflow: hidden;
+  border: none;
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  color: var(--danger);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Fills from the left while held; drawn from script (HoldButton). */
+.hold-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--danger);
+  opacity: 0.16;
+  transform: scaleX(var(--hold));
+  transform-origin: left;
+}
+
+.hold-button__label {
+  position: relative;
+}
+
+.hold-button:disabled {
+  opacity: 0.5;
+}
+
+.hold-button__hint {
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--text-2);
+}

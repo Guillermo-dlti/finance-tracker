@@ -1,0 +1,77 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Transaction } from '../../lib/types'
+import { UNDO_MS, UndoDeleteProvider } from './UndoDelete'
+import { useUndoDelete, useVisibleTransactions } from './undoContext'
+
+const mutateAsync = vi.fn(() => Promise.resolve())
+vi.mock('../../data/transactions', () => ({
+  useDeleteTransaction: () => ({ mutateAsync }),
+}))
+
+// Fake test data only.
+const list = [{ id: 'a' }, { id: 'b' }] as Transaction[]
+
+function List() {
+  const { deleteWithUndo } = useUndoDelete()
+  const shown = useVisibleTransactions(list)
+  return (
+    <ul>
+      {shown.map((t) => (
+        <li key={t.id}>
+          {t.id}
+          <button type="button" onClick={() => deleteWithUndo(t)}>
+            borrar {t.id}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function setup() {
+  render(
+    <UndoDeleteProvider>
+      <List />
+    </UndoDeleteProvider>,
+  )
+}
+
+describe('UndoDeleteProvider', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    mutateAsync.mockClear()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('hides the row at once and deletes it only when the notice ends', async () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'borrar a' }))
+    expect(screen.queryByText('a')).not.toBeInTheDocument()
+    expect(screen.getByText('Movimiento borrado')).toBeInTheDocument()
+    expect(mutateAsync).not.toHaveBeenCalled()
+
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_MS))
+    expect(mutateAsync).toHaveBeenCalledWith('a')
+    expect(screen.queryByText('Movimiento borrado')).not.toBeInTheDocument()
+  })
+
+  it('"Deshacer" brings the row back and never deletes', async () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'borrar b' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(screen.getByText('b')).toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_MS * 2))
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('deletes right away when the app goes to the background', async () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'borrar a' }))
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(mutateAsync).toHaveBeenCalledWith('a')
+  })
+})

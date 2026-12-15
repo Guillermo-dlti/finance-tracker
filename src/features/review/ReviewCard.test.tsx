@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createRef } from 'react'
 import { pickCategory } from '../../test/pickCategory'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, Category, ReviewTransaction, Transaction } from '../../lib/types'
-import { ReviewCard, type ReviewCardProps } from './ReviewCard'
+import { ReviewCard, type ReviewCardHandle, type ReviewCardProps } from './ReviewCard'
 
 // Fake test data only.
 const base = { user_id: 'u1', created_at: '', updated_at: '' }
@@ -68,7 +69,7 @@ function setup(props: Partial<ReviewCardProps> = {}) {
   const onConfirm = vi.fn()
   const onDiscard = vi.fn()
   render(
-    <ul>
+    <div>
       <ReviewCard
         transaction={imported()}
         account={credit}
@@ -77,7 +78,7 @@ function setup(props: Partial<ReviewCardProps> = {}) {
         onDiscard={onDiscard}
         {...props}
       />
-    </ul>,
+    </div>,
   )
   return { onConfirm, onDiscard, user: userEvent.setup() }
 }
@@ -115,6 +116,27 @@ describe('ReviewCard', () => {
     await user.click(screen.getByRole('button', { name: 'Categoría: sin elegir' }))
     expect(screen.getByRole('option', { name: 'Comida' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Sueldo' })).not.toBeInTheDocument()
+  })
+
+  it('confirms from a swipe with the same checks as the button', async () => {
+    const ref = createRef<ReviewCardHandle>()
+    const { onConfirm } = setup({ ref })
+    let result: boolean | Promise<boolean> = true
+    act(() => {
+      result = ref.current!.confirm()
+    })
+    expect(result).toBe(false)
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige una categoría.')
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('a swipe confirms a card that has everything, with its values', () => {
+    const ref = createRef<ReviewCardHandle>()
+    const { onConfirm } = setup({ ref, transaction: imported({ category_id: 'cat-food' }) })
+    act(() => {
+      expect(ref.current!.confirm()).toBe(true)
+    })
+    expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 123450, category_id: 'cat-food', budget_month: null, refund_splits: [] })
   })
 
   it('discards', async () => {

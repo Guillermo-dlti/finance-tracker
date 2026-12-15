@@ -13,6 +13,7 @@ import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
 import { accountSummary, homeHero } from '../features/home/homeText'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
+import { useVisibleTransactions } from '../features/transactions/undoContext'
 import { budgetTicket } from '../lib/budget'
 import { monthOf, todayLocal } from '../lib/dates'
 import { formatCents } from '../lib/money'
@@ -25,6 +26,7 @@ export function HomeScreen() {
   const { accounts, accountsById, categoriesById } = useLookups()
   const balances = useAccountBalances()
   const recent = useRecentTransactions(3)
+  const recentShown = useVisibleTransactions(recent.data ?? [])
   const pendingCount = usePendingReviewCount().data ?? 0
   const emailErrorCount = useImportErrorCount().data ?? 0
 
@@ -98,11 +100,11 @@ export function HomeScreen() {
         </div>
         {recent.isPending || recent.error ? (
           <QueryState error={recent.error} onRetry={() => recent.refetch()} />
-        ) : recent.data.length === 0 ? (
+        ) : recentShown.length === 0 ? (
           <p className="muted">Todavía no hay movimientos. Toca + para registrar uno.</p>
         ) : (
           <ul className="group reveal">
-            {recent.data.map((t) => (
+            {recentShown.map((t) => (
               <TransactionRow
                 key={t.id}
                 transaction={t}

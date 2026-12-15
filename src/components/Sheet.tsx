@@ -93,7 +93,12 @@ export function Sheet({ open, title, onClose, children, className }: SheetProps)
       // A tap on "Cancelar" must stay a tap: only a real move becomes a drag.
       if (Math.abs(raw) < 4) return
       d.moving = true
-      e.currentTarget.setPointerCapture?.(e.pointerId)
+      try {
+        // Keep getting the moves even if the finger leaves the element.
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      } catch {
+        // The pointer is already gone: nothing to keep.
+      }
     }
     // Down follows the finger; up resists like a rubber band.
     const dy = raw > 0 ? raw : -Math.sqrt(-raw) * 2
