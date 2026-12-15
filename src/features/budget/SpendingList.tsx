@@ -1,55 +1,53 @@
 import { Link } from 'react-router'
+import { Icon } from '../../components/Icon'
 import type { CategoryBreakdown, CategoryCost } from '../../lib/budget'
 import { formatCents } from '../../lib/money'
 import type { Category } from '../../lib/types'
 
-const OTHERS_COLOR = '#4b5563'
-
-/** "$gastado − $reembolsado = $te costó" when there was a refund, else the cost. */
-function costText(c: CategoryCost): string {
-  return c.refundedCents > 0
-    ? `${formatCents(c.spentCents)} − ${formatCents(c.refundedCents)} = ${formatCents(c.costCents)}`
-    : formatCents(c.costCents)
+/** Width of the small bar: the cost against the largest one; a sliver if it cost anything. */
+function barWidth(costCents: number, maxCents: number): string {
+  if (costCents <= 0 || maxCents <= 0) return '0%'
+  return `${Math.max(1, (costCents / maxCents) * 100)}%`
 }
 
 function CategoryRow({
   cost,
+  maxCents,
   month,
   categoriesById,
 }: {
   cost: CategoryCost
+  maxCents: number
   month: string
   categoriesById: Map<string, Category>
 }) {
-  const c = categoriesById.get(cost.categoryId)
   return (
     <li>
-      <Link
-        className="spending-list__row"
-        to={`/movimientos?mes=${month}&categoria=${cost.categoryId}`}
-      >
-        <span
-          className="spending-list__swatch"
-          style={{ background: c?.color ?? OTHERS_COLOR }}
-          aria-hidden="true"
-        />
-        <span className="spending-list__name">
-          <span aria-hidden="true">{c?.icon ?? '📦'} </span>
-          {c?.name ?? 'Sin categoría'}
+      <Link className="spending-row" to={`/movimientos?mes=${month}&categoria=${cost.categoryId}`}>
+        <span className="spending-row__line">
+          <span className="spending-row__name">
+            {categoriesById.get(cost.categoryId)?.name ?? 'Sin categoría'}
+          </span>
+          <span className="spending-row__amount">{formatCents(cost.costCents)}</span>
         </span>
-        <span className="spending-list__amount">{costText(cost)}</span>
-        <span className="spending-list__chevron" aria-hidden="true">
-          ›
+        <span className="spending-row__bar" aria-hidden="true">
+          <span style={{ width: barWidth(cost.costCents, maxCents) }} />
         </span>
+        {cost.refundedCents > 0 && (
+          <span className="spending-row__note">
+            Gastaste {formatCents(cost.spentCents)} · te reembolsaron {formatCents(cost.refundedCents)}
+          </span>
+        )}
       </Link>
     </li>
   )
 }
 
 /**
- * "¿En qué se fue?": every category of the month by what it cost, the top 3
- * as in the bar and the rest under an expandable "Otras". Each row opens its
- * transactions. Refunds not split into a category go as a line at the end.
+ * "En qué se fue": every category of the month by what it cost, with a small
+ * gray bar against the largest. The top 3 as in the bar, the rest under an
+ * expandable "Otras". Each row opens its transactions. Refunds not split into
+ * a category go as a line at the end.
  */
 export function SpendingList({
   breakdown,
@@ -62,46 +60,45 @@ export function SpendingList({
 }) {
   const { top, others, othersCostCents, unassignedRefundCents } = breakdown
   if (top.length === 0 && others.length === 0 && unassignedRefundCents === 0) {
-    return <p className="muted">Todavía no hay gastos este mes.</p>
+    return <p className="group group--padded muted">Todavía no hay gastos este mes.</p>
   }
+  const maxCents = Math.max(0, ...top.map((c) => c.costCents), ...others.map((c) => c.costCents))
+  const row = (c: CategoryCost) => (
+    <CategoryRow
+      key={c.categoryId}
+      cost={c}
+      maxCents={maxCents}
+      month={month}
+      categoriesById={categoriesById}
+    />
+  )
 
   return (
-    <div className="spending-list">
-      <ul className="spending-list__items">
-        {top.map((c) => (
-          <CategoryRow key={c.categoryId} cost={c} month={month} categoriesById={categoriesById} />
-        ))}
+    <>
+      <ul className="group spending-list">
+        {top.map(row)}
         {others.length > 0 && (
           <li>
             <details className="spending-list__others">
-              <summary className="spending-list__row">
-                <span
-                  className="spending-list__swatch"
-                  style={{ background: OTHERS_COLOR }}
-                  aria-hidden="true"
-                />
-                <span className="spending-list__name">Otras ({others.length})</span>
-                <span className="spending-list__amount">{formatCents(othersCostCents)}</span>
-                <span className="spending-list__chevron spending-list__chevron--toggle" aria-hidden="true">
-                  ⌄
+              <summary className="spending-row spending-row--summary">
+                <span className="spending-row__line">
+                  <span className="spending-row__name">Otras ({others.length})</span>
+                  <span className="spending-row__amount">{formatCents(othersCostCents)}</span>
+                  <Icon
+                    name="chevronDown"
+                    size={16}
+                    strokeWidth={2}
+                    className="row__chevron spending-list__toggle"
+                  />
                 </span>
               </summary>
-              <ul className="spending-list__items spending-list__items--nested">
-                {others.map((c) => (
-                  <CategoryRow
-                    key={c.categoryId}
-                    cost={c}
-                    month={month}
-                    categoriesById={categoriesById}
-                  />
-                ))}
-              </ul>
+              <ul className="spending-list__nested">{others.map(row)}</ul>
             </details>
           </li>
         )}
       </ul>
       {unassignedRefundCents > 0 && (
-        <p className="muted">
+        <p className="section__footer">
           Reembolsos sin asignar: −{formatCents(unassignedRefundCents)} (ya restados de lo que te
           costó).{' '}
           <Link className="link" to={`/movimientos?mes=${month}&tipo=reembolsos`}>
@@ -109,6 +106,6 @@ export function SpendingList({
           </Link>
         </p>
       )}
-    </div>
+    </>
   )
 }

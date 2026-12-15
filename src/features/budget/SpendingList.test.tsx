@@ -7,15 +7,15 @@ import type { Category } from '../../lib/types'
 import { SpendingList } from './SpendingList'
 
 // Fake test data only.
-const category = (id: string, name: string, color: string): Category =>
-  ({ id, name, icon: '📦', color, kind: 'expense', archived: false }) as Category
+const category = (id: string, name: string): Category =>
+  ({ id, name, kind: 'expense', archived: false }) as Category
 
 const categoriesById = new Map([
-  ['a', category('a', 'Casa', '#74289f')],
-  ['b', category('b', 'Comida', '#ed990e')],
-  ['c', category('c', 'Súper', '#139948')],
-  ['d', category('d', 'Gasolina', '#45c1d4')],
-  ['e', category('e', 'Regalos', '#ab6595')],
+  ['a', category('a', 'Casa')],
+  ['b', category('b', 'Comida')],
+  ['c', category('c', 'Súper')],
+  ['d', category('d', 'Gasolina')],
+  ['e', category('e', 'Regalos')],
 ])
 
 const cost = (categoryId: string, spentCents: number, refundedCents = 0) => ({
@@ -42,13 +42,13 @@ function setup(data = costs) {
 }
 
 describe('SpendingList', () => {
-  it('lists the top categories by cost, with the refund equation when there was one', () => {
+  it('lists the top categories by cost, with what was spent and refunded when there was a refund', () => {
     setup()
     const links = screen.getAllByRole('link').slice(0, 3)
     expect(links.map((l) => clean(l.textContent))).toEqual([
-      '📦 Casa$12,000.00›',
-      '📦 Comida$4,950.00 − $750.00 = $4,200.00›',
-      '📦 Súper$2,100.00›',
+      'Casa$12,000.00',
+      'Comida$4,200.00Gastaste $4,950.00 · te reembolsaron $750.00',
+      'Súper$2,100.00',
     ])
   })
 
@@ -60,10 +60,12 @@ describe('SpendingList', () => {
     )
   })
 
-  it('uses the category color, as in the bar', () => {
+  it('draws a small bar against the largest category', () => {
     setup()
-    const swatch = screen.getByRole('link', { name: /Casa/ }).querySelector<HTMLElement>('.spending-list__swatch')!
-    expect(swatch.style.background).toBe('rgb(116, 40, 159)')
+    const bar = (name: RegExp) =>
+      screen.getByRole('link', { name }).querySelector<HTMLElement>('.spending-row__bar > span')!
+    expect(bar(/Casa/).style.width).toBe('100%')
+    expect(bar(/Comida/).style.width).toBe('35%')
   })
 
   it('"Otras" expands to show the rest', async () => {

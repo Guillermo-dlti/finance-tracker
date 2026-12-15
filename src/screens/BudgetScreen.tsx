@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { GroupedSection } from '../components/GroupedSection'
+import { ListRow } from '../components/ListRow'
 import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
 import { SegmentedControl } from '../components/SegmentedControl'
@@ -6,18 +9,18 @@ import { useBudgetMonth, useBudgetYear } from '../data/budget'
 import { useLookups } from '../data/lookups'
 import { useMonthlyTotals } from '../data/totals'
 import { BudgetCharts } from '../features/charts/BudgetCharts'
-import { BudgetResult } from '../features/budget/BudgetResult'
 import { SpendingList } from '../features/budget/SpendingList'
 import { StackedBudgetBar } from '../features/budget/StackedBudgetBar'
 import { TicketLines } from '../features/budget/TicketLines'
 import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
-import { budgetWarning } from '../features/budget/budgetText'
+import { budgetHero, budgetWarning, fixedStatus } from '../features/budget/budgetText'
 import {
   budgetLevel,
   budgetTicket,
   categoryBreakdown,
   categoryCosts,
   costMap,
+  percentUsed,
   stackedBar,
   yearOverview,
   type BudgetConfig,
@@ -90,7 +93,7 @@ function BudgetSummary({ today }: { today: string }) {
   return failed || loading ? (
     <QueryState error={failed?.error} onRetry={() => queries.forEach((q) => q.refetch())} />
   ) : !config.data ? (
-    <section className="card empty">
+    <section className="group group--padded">
       <p>Aún no tienes presupuesto. Captura tus ingresos del mes y cuánto quieres ahorrar.</p>
       <Link to="/presupuesto/editar" className="button button--primary">
         Configurar presupuesto
@@ -131,215 +134,178 @@ function BudgetDetails({
   const bar = stackedBar(costs, ticket.budgetCents, ticket.fixed.pendingCents)
   const overview = yearOverview(totals, yearConfigs, year, today)
   const limits = config.limits.filter((l) => !fixedIds.includes(l.categoryId))
-  const name = (id: string) => {
-    const c = categoriesById.get(id)
-    return c ? `${c.icon} ${c.name}` : 'Categoría'
-  }
+  const name = (id: string) => categoriesById.get(id)?.name ?? 'Categoría'
+  const hero = budgetHero(ticket)
   const savedVsGoal = ticket.savedCents - ticket.savingsGoalCents
+  const committed = ticket.costCents + ticket.fixed.pendingCents
 
   return (
     <>
-      <section className="card" aria-labelledby="plan-title">
-        <h2 id="plan-title" className="card__title">
-          Presupuesto
-        </h2>
+      <div className="budget-hero">
+        <p className="hero-label">{hero.label}</p>
+        <p className={`hero-number${hero.over ? ' danger' : ''}`}>{formatCents(hero.amountCents)}</p>
+        {hero.detail && <p className="hero-sub">{hero.detail}</p>}
+        {ticket.level === 'warning' && (
+          <p className="hero-sub">
+            Llevas el {percentUsed(committed, ticket.budgetCents)} % de lo que puedes gastar.
+          </p>
+        )}
+        <StackedBudgetBar
+          bar={bar}
+          costByCategory={costByCategory}
+          pendingCents={ticket.fixed.pendingCents}
+          categoriesById={categoriesById}
+          label={barLabel(ticket)}
+        />
+      </div>
+
+      <Section title="Cuánto puedes gastar">
         <TicketLines
           lines={[
             { label: 'Ingresos planeados', cents: ticket.plannedIncomeCents },
             { label: `Ahorro (${ticket.savingsPct} %)`, cents: ticket.savingsGoalCents, op: '−' },
-            { label: 'Puedes gastar', cents: ticket.budgetCents, op: '=', strong: true },
+            { label: 'Puedes gastar', cents: ticket.budgetCents, op: '=' },
           ]}
         />
-      </section>
+      </Section>
 
-      {fixedIds.length > 0 && (
-        <section className="card" aria-labelledby="fixed-title">
-          <h2 id="fixed-title" className="card__title">
-            Gastos fijos
-          </h2>
-          <ul className="fixed-list">
-            {ticket.fixed.items.map((item) => (
-              <li key={item.categoryId} className="fixed-row">
-                <span>{name(item.categoryId)}</span>
-                <span className="fixed-row__amounts">
-                  {item.plannedCents > 0 ? (
-                    <>
-                      {formatCents(item.plannedCents)} planeado ·{' '}
-                      {item.pendingCents === 0 ? (
-                        <span className="amount--income">
-                          pagado ✓{item.refundedCents > 0 && ' · reembolsado'}
-                        </span>
-                      ) : (
-                        <span className="muted">{formatCents(item.spentCents)} pagado</span>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      {formatCents(item.costCents)} <span className="muted">· sin monto planeado</span>
-                    </>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <TicketLines
-            lines={[
-              { label: 'Puedes gastar', cents: ticket.budgetCents },
-              { label: 'Fijos', cents: ticket.fixed.totalCents, op: '−' },
-              { label: 'Libre para lo demás', cents: ticket.freeCents, op: '=', strong: true },
-            ]}
-          />
-        </section>
-      )}
-
-      <section className="card" aria-labelledby="spent-title">
-        <h2 id="spent-title" className="card__title">
-          Lo que llevas
-        </h2>
+      <Section title="Lo que llevas">
         <TicketLines
           lines={[
             { label: 'Gastaste', cents: ticket.spentCents },
             { label: 'Te reembolsaron', cents: ticket.refundCents, op: '−' },
-            { label: 'Te costó', cents: ticket.costCents, op: '=', strong: true },
+            { label: 'Te costó', cents: ticket.costCents, op: '=' },
+            ticket.overCents > 0
+              ? { label: 'Te pasaste por', cents: ticket.overCents, op: '=', tone: 'danger' }
+              : ticket.leftCents < 0
+                ? { label: 'Con los fijos te faltan', cents: -ticket.leftCents, op: '=' }
+                : { label: 'Te quedan', cents: ticket.leftCents, op: '=', tone: 'accent' },
           ]}
         />
-        <StackedBudgetBar bar={bar} categoriesById={categoriesById} label={barLabel(ticket)} />
-        <BudgetResult ticket={ticket} />
-      </section>
+      </Section>
 
-      <section className="card" aria-labelledby="where-title">
-        <h2 id="where-title" className="card__title">
-          ¿En qué se fue?
-        </h2>
+      {fixedIds.length > 0 && (
+        <GroupedSection title="Gastos fijos">
+          {ticket.fixed.items.map((item) => (
+            <ListRow
+              key={item.categoryId}
+              title={name(item.categoryId)}
+              subtitle={fixedStatus(item)}
+              value={formatCents(item.reservedCents)}
+              valueClassName={item.reservedCents === 0 ? 'muted' : undefined}
+            />
+          ))}
+          <ListRow
+            className="row--result"
+            title="Libre para lo demás"
+            value={formatCents(ticket.freeCents)}
+          />
+        </GroupedSection>
+      )}
+
+      <Section title="En qué se fue">
         <SpendingList
           breakdown={categoryBreakdown(costs)}
           month={month}
           categoriesById={categoriesById}
         />
-      </section>
+      </Section>
 
-      <section className="card" aria-labelledby="savings-title">
-        <h2 id="savings-title" className="card__title">
-          Ahorro del mes
-        </h2>
-        <TicketLines
-          lines={[
-            { label: 'Ingresos reales', cents: ticket.incomeCents, tone: 'income' },
-            { label: 'Te costó', cents: ticket.costCents, op: '−' },
-            {
-              label: 'Ahorraste',
-              cents: ticket.savedCents,
-              op: '=',
-              strong: true,
-              tone: ticket.savedCents < 0 ? 'expense' : undefined,
-            },
-          ]}
-        />
-        <p>
-          <span className="muted">
-            Meta {formatCents(ticket.savingsGoalCents)} ({ticket.savingsPct} %) ·{' '}
-          </span>
+      <GroupedSection title="Ahorro del mes" padded>
+        <div className="savings__line">
+          <span className="savings__amount">{formatCents(ticket.savedCents)}</span>
           {savedVsGoal >= 0 ? (
-            <span className="amount--income">✓ vas {formatCents(savedVsGoal)} arriba</span>
+            <span className="savings__goal amount--income">
+              +{formatCents(savedVsGoal)} sobre tu meta
+            </span>
           ) : (
-            <span className="amount--expense">te faltan {formatCents(-savedVsGoal)}</span>
+            <span className="savings__goal muted">te faltan {formatCents(-savedVsGoal)}</span>
           )}
+        </div>
+        <ProgressBar
+          value={Math.max(0, ticket.savedCents)}
+          max={ticket.savingsGoalCents}
+          label="Ahorro del mes"
+          valueText={`${formatCents(ticket.savedCents)} de ${formatCents(ticket.savingsGoalCents)}`}
+        />
+        <p className="savings__note">
+          Meta {formatCents(ticket.savingsGoalCents)} ({ticket.savingsPct} %) · ingresos{' '}
+          {formatCents(ticket.incomeCents)} − te costó {formatCents(ticket.costCents)}
         </p>
-        <p className="muted">
-          Ingresos recibidos: {formatCents(ticket.incomeCents)} de{' '}
-          {formatCents(ticket.plannedIncomeCents)} planeados.
-        </p>
-      </section>
+      </GroupedSection>
 
       {limits.length > 0 && (
-        <section className="card" aria-labelledby="limits-title">
-          <h2 id="limits-title" className="card__title">
-            Límites por categoría
-          </h2>
-          <ul className="limit-list">
-            {limits.map((limit) => {
-              const spent = costByCategory.get(limit.categoryId) ?? 0
-              const warning = budgetWarning(spent, limit.limitCents)
-              const level = budgetLevel(spent, limit.limitCents)
-              const categoryName = categoriesById.get(limit.categoryId)?.name ?? 'la categoría'
-              return (
-                <li key={limit.categoryId} className="limit-row">
-                  <div className="limit-row__header">
-                    <span>{name(limit.categoryId)}</span>
-                    <span className="limit-row__amounts">
-                      {formatCents(spent)}
-                      <span className="muted"> / {formatCents(limit.limitCents)}</span>
-                    </span>
-                  </div>
-                  <ProgressBar
-                    value={spent}
-                    max={limit.limitCents}
-                    level={level}
-                    label={`Te costó ${categoryName}`}
-                    valueText={`${formatCents(spent)} de ${formatCents(limit.limitCents)}`}
-                  />
-                  {warning && (
-                    <p className={`budget-warning budget-warning--${level}`}>{warning}</p>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+        <GroupedSection title="Límites por categoría" as="ul">
+          {limits.map((limit) => {
+            const spent = costByCategory.get(limit.categoryId) ?? 0
+            const warning = budgetWarning(spent, limit.limitCents)
+            const level = budgetLevel(spent, limit.limitCents)
+            return (
+              <li key={limit.categoryId} className="limit-row">
+                <div className="limit-row__line">
+                  <span>{name(limit.categoryId)}</span>
+                  <span className="limit-row__amounts">
+                    {formatCents(spent)}
+                    <span className="muted"> de {formatCents(limit.limitCents)}</span>
+                  </span>
+                </div>
+                <ProgressBar
+                  value={spent}
+                  max={limit.limitCents}
+                  level={level === 'over' && spent > limit.limitCents ? 'over' : 'ok'}
+                  label={`Te costó ${name(limit.categoryId)}`}
+                  valueText={`${formatCents(spent)} de ${formatCents(limit.limitCents)}`}
+                />
+                {warning && (
+                  <p className={`limit-row__warning${spent > limit.limitCents ? ' danger' : ''}`}>
+                    {warning}
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </GroupedSection>
       )}
 
-      <section className="card" aria-labelledby="year-title">
-        <h2 id="year-title" className="card__title">
-          Ahorro en {year}
-        </h2>
-        <table className="year-table">
-          <thead>
-            <tr>
-              <th scope="col">Mes</th>
-              <th scope="col">Ahorraste</th>
-              <th scope="col">Meta</th>
-            </tr>
-          </thead>
-          <tbody>
-            {overview.rows.map((row) => (
-              <tr key={row.month}>
-                <th scope="row">
-                  {monthAbbr(row.month)}
-                  {row.inProgress && <span className="muted"> (en curso)</span>}
-                </th>
-                <td
-                  className={
-                    row.goalCents === null || row.inProgress
-                      ? undefined
-                      : row.savingsCents >= row.goalCents
-                        ? 'amount--income'
-                        : 'amount--expense'
-                  }
-                >
-                  {formatCents(row.savingsCents)}
-                </td>
-                <td>{row.goalCents === null ? '—' : formatCents(row.goalCents)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              <td
-                className={
-                  overview.totalSavingsCents >= overview.totalGoalCents
-                    ? 'amount--income'
-                    : 'amount--expense'
-                }
-              >
-                {formatCents(overview.totalSavingsCents)}
-              </td>
-              <td>{formatCents(overview.totalGoalCents)}</td>
-            </tr>
-          </tfoot>
-        </table>
-        <p className="muted">El total solo suma los meses con presupuesto.</p>
-      </section>
+      <GroupedSection
+        title={`Ahorro en ${year}`}
+        footer="El total solo suma los meses con presupuesto."
+      >
+        {overview.rows.map((row) => {
+          const reached = row.goalCents !== null && !row.inProgress && row.savingsCents >= row.goalCents
+          return (
+            <ListRow
+              key={row.month}
+              title={monthAbbr(row.month)}
+              subtitle={row.inProgress ? 'En curso' : undefined}
+              value={formatCents(row.savingsCents)}
+              valueClassName={reached ? 'amount--income' : undefined}
+              valueSub={row.goalCents === null ? 'Sin meta' : `Meta ${formatCents(row.goalCents)}`}
+            />
+          )
+        })}
+        <ListRow
+          className="row--result"
+          title="Total"
+          value={formatCents(overview.totalSavingsCents)}
+          valueClassName={
+            overview.totalSavingsCents >= overview.totalGoalCents ? 'amount--income' : undefined
+          }
+          valueSub={`Meta ${formatCents(overview.totalGoalCents)}`}
+        />
+      </GroupedSection>
     </>
+  )
+}
+
+/** A small-caps header over content that draws its own card. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="section">
+      <div className="section__header">
+        <h2 className="section__title">{title}</h2>
+      </div>
+      {children}
+    </section>
   )
 }

@@ -2,43 +2,20 @@ import type { BudgetTicket } from '../../lib/budget'
 import { addDays, creditPeriod, formatShortDate } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import type { Account } from '../../lib/types'
+import { budgetHero, type BudgetHero } from '../budget/budgetText'
 import { monthLabel } from '../transactions/budgetMonth'
 
-export interface HomeHero {
-  /** "Diciembre · te quedan" */
-  label: string
-  amountCents: number
-  /** Cost passed the budget: the only red number. */
-  over: boolean
-  /** "$X por día · N días restantes"; null when nothing is left. */
-  detail: string | null
-}
+export type HomeHero = BudgetHero
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** Big number at the top of Home, from the budget ticket of the month. */
+/** Big number at the top of Home: "Diciembre · te quedan" and the budget hero. */
 export function homeHero(ticket: BudgetTicket, month: string): HomeHero {
-  const name = capitalize(monthLabel(month))
-  if (ticket.overCents > 0) {
-    return { label: `${name} · te pasaste por`, amountCents: ticket.overCents, over: true, detail: null }
-  }
-  if (ticket.leftCents < 0) {
-    return {
-      label: `${name} · con los fijos por pagar te faltan`,
-      amountCents: -ticket.leftCents,
-      over: false,
-      detail: null,
-    }
-  }
-  const days = ticket.daysLeft === 1 ? 'último día' : `${ticket.daysLeft} días restantes`
-  return {
-    label: `${name} · te quedan`,
-    amountCents: ticket.leftCents,
-    over: false,
-    detail: ticket.leftCents > 0 ? `${formatCents(ticket.perDayCents)} por día · ${days}` : null,
-  }
+  const hero = budgetHero(ticket)
+  const label = hero.label.charAt(0).toLowerCase() + hero.label.slice(1)
+  return { ...hero, label: `${capitalize(monthLabel(month))} · ${label}` }
 }
 
 /** Payment day of a credit card: the day after the current period closes. */

@@ -16,7 +16,7 @@ Al terminar una etapa se marca su casilla en el mismo commit. Para seguir en una
 - [x] Etapa 2: Inicio + detalle de cuenta
 - [x] Etapa 3: Movimientos
 - [x] Etapa 4: Registro rápido
-- [ ] Etapa 5: Presupuesto: Resumen
+- [x] Etapa 5: Presupuesto: Resumen
 - [ ] Etapa 6: Presupuesto: Gráficas (skill dataviz)
 - [ ] Etapa 7: Por revisar
 - [ ] Etapa 8: Ajustes, cuentas y categorías

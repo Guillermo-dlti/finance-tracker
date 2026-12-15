@@ -17,6 +17,7 @@ interface ListRowProps {
   onClick?: () => void
   chevron?: boolean
   ariaLabel?: string
+  className?: string
 }
 
 /** One row of a grouped list: title and subtitle on the left, value on the right. */
@@ -31,7 +32,9 @@ export function ListRow({
   onClick,
   chevron = Boolean(to),
   ariaLabel,
+  className,
 }: ListRowProps) {
+  const rowClass = className ? `row ${className}` : 'row'
   const content = (
     <>
       <span className="row__text">
@@ -54,17 +57,17 @@ export function ListRow({
 
   if (to) {
     return (
-      <Link to={to} className="row" aria-label={ariaLabel}>
+      <Link to={to} className={rowClass} aria-label={ariaLabel}>
         {content}
       </Link>
     )
   }
   if (onClick) {
     return (
-      <button type="button" className="row" onClick={onClick} aria-label={ariaLabel}>
+      <button type="button" className={rowClass} onClick={onClick} aria-label={ariaLabel}>
         {content}
       </button>
     )
   }
-  return <div className="row">{content}</div>
+  return <div className={rowClass}>{content}</div>
 }

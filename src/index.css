@@ -498,119 +498,6 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Budget ---------- */
-
-.budget-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.budget-progress__amounts {
-  font-variant-numeric: tabular-nums;
-}
-
-.budget-progress__amounts strong {
-  font-size: 22px;
-}
-
-.budget-warning {
-  padding: 8px 12px;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.budget-warning--warning {
-  background: var(--bg);
-  color: var(--text);
-}
-
-.budget-warning--over {
-  background: var(--surface);
-  color: var(--danger);
-}
-
-.limit-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.limit-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.limit-row__header {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.limit-row__amounts {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.year-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.year-table th,
-.year-table td {
-  padding: 6px 0;
-  text-align: right;
-  font-weight: 400;
-}
-
-.year-table th:first-child {
-  text-align: left;
-}
-
-.year-table thead th {
-  font-size: 13px;
-  color: var(--text-2);
-}
-
-.year-table tfoot th,
-.year-table tfoot td {
-  border-top: 1px solid var(--separator);
-  font-weight: 700;
-}
-
-.edit-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.edit-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.edit-row__name {
-  flex: 1;
-  min-width: 0;
-}
-
-.edit-row__amount {
-  width: 120px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---------- Charts ---------- */
 
 .month-picker {
@@ -728,13 +615,123 @@
   background: var(--danger);
 }
 
-/* ---------- Budget ticket and stacked bar ---------- */
+/* ---------- Budget: summary ---------- */
 
-.ticket {
+.budget-hero {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+}
+
+/* Stacked bar: 14 px drawn, 44 px to the touch. */
+.budget-bar {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+}
+
+.budget-bar__track {
+  display: flex;
+  gap: 2px;
+  height: var(--tap);
+  margin: -15px 0;
+}
+
+.budget-bar__segment {
+  --segment: var(--cat-3);
+  position: relative;
+  flex: 0 1 0;
+  min-width: 3px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.budget-bar__segment::before {
+  content: '';
+  position: absolute;
+  inset: 15px 0;
+  background: var(--segment);
+}
+
+.budget-bar__segment:first-child::before {
+  border-radius: 7px 0 0 7px;
+}
+
+.budget-bar__segment:last-child::before {
+  border-radius: 0 7px 7px 0;
+}
+
+.budget-bar__segment:only-child::before {
+  border-radius: 7px;
+}
+
+.budget-bar__segment--pending::before {
+  background: repeating-linear-gradient(-45deg, var(--cat-3) 0 3px, var(--fill) 3px 6px);
+}
+
+.budget-bar__segment--left {
+  --segment: var(--fill);
+  cursor: default;
+}
+
+.budget-bar__segment--picked::before {
+  background: var(--accent);
+}
+
+.budget-bar__segment:focus-visible {
+  outline-offset: -12px;
+}
+
+/* Past the budget: a second bar, in proportion. Red only when overspent. */
+.budget-bar__over {
+  margin-top: 6px;
+}
+
+.budget-bar__over-fill {
+  display: block;
+  min-width: 4px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--danger);
+}
+
+.budget-bar__over--pending .budget-bar__over-fill {
+  background: repeating-linear-gradient(-45deg, var(--cat-3) 0 3px, var(--fill) 3px 6px);
+}
+
+.budget-bar__picked {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-bar__picked-name {
+  min-width: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.budget-bar__picked > :last-child {
+  flex: none;
+}
+
+.budget-bar__hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* Receipt-like card: "−" lines in gray, "=" results bold. */
+.ticket {
   margin: 0;
+  padding: 4px 16px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -742,239 +739,84 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  padding: 10px 0;
+  font-size: 16px;
 }
 
-.ticket__row dt {
-  display: flex;
-  gap: 6px;
+.ticket__row dt,
+.ticket__row dd {
+  margin: 0;
 }
 
 .ticket__row dd {
-  margin: 0;
   white-space: nowrap;
 }
 
-.ticket__op {
-  display: inline-block;
-  width: 12px;
+.ticket__row--minus {
   color: var(--text-2);
-  text-align: center;
 }
 
-.ticket__row--result {
-  margin-top: 2px;
-  padding-top: 6px;
+/* Only results are ruled off: "−" lines stay with the line above. */
+.group.ticket > .ticket__row {
+  border-top: none;
+}
+
+.group.ticket > .ticket__row--result {
   border-top: 1px solid var(--separator);
 }
 
-.ticket__row--strong {
-  font-size: 18px;
+.ticket__row--result {
+  padding: 12px 0;
+  font-size: 17px;
   font-weight: 700;
 }
 
-.budget-result {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--bg);
+.ticket__row--accent {
+  color: var(--accent);
+}
+
+.ticket__row--danger {
+  color: var(--danger);
+}
+
+/* "= Libre para lo demás", "Total": a result row in a list. */
+.row--result,
+.row--result .row__value {
   font-size: 17px;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
-.budget-result--warning {
-  background: var(--bg);
+.row--result .row__value-sub {
+  font-weight: 400;
 }
 
-.budget-result--over {
-  background: var(--surface);
-  color: var(--danger);
-}
-
-.budget-result__note {
-  font-size: 15px;
-  color: var(--text);
-}
-
-.fixed-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fixed-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.fixed-row__amounts {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.budget-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.budget-bar__track {
-  display: flex;
-  gap: 2px;
-  height: 36px;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.budget-bar--compact .budget-bar__track {
-  height: 20px;
-  border-radius: 6px;
-}
-
-.budget-bar__segment {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  overflow: hidden;
-  /* Labels show what fits: name, then only the emoji, then nothing. */
-  container-type: inline-size;
-}
-
-.budget-bar__segment--pending {
-  background: repeating-linear-gradient(-45deg, var(--cat-3) 0 4px, var(--fill) 4px 8px);
-}
-
-.budget-bar__segment--left {
-  flex: 1 1 auto;
-  justify-content: flex-start;
-  background: var(--fill);
-  color: var(--text);
-}
-
-.budget-bar__label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 6px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.budget-bar--compact .budget-bar__label {
-  padding: 0 2px;
-  font-size: 12px;
-}
-
-.budget-bar__icon {
-  font-size: 15px;
-  line-height: 1;
-}
-
-.budget-bar--compact .budget-bar__icon {
-  font-size: 12px;
-}
-
-.budget-bar__label--left {
-  font-variant-numeric: tabular-nums;
-}
-
-@container (max-width: 84px) {
-  .budget-bar__name {
-    display: none;
-  }
-}
-
-@container (max-width: 20px) {
-  .budget-bar__icon {
-    display: none;
-  }
-}
-
-@container (max-width: 140px) {
-  .budget-bar__label--left {
-    display: none;
-  }
-}
-
-.budget-bar__over {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.budget-bar__over-fill {
-  display: block;
-  min-width: 4px;
-  height: 14px;
-  border-radius: 6px;
-  background: var(--danger);
-}
-
-.budget-bar--compact .budget-bar__over-fill {
-  height: 8px;
-}
-
-.budget-bar__over-text {
-  color: var(--danger);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
+/* "En qué se fue" */
 .spending-list {
+  padding: 0 16px;
+}
+
+.spending-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.spending-list__items {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.spending-list__items--nested {
-  padding-left: 12px;
-}
-
-.spending-list__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--tap);
+  gap: 6px;
+  padding: 12px 0;
   color: var(--text);
   text-decoration: none;
   cursor: pointer;
 }
 
-.spending-list__others > summary {
-  list-style: none;
+a.spending-row:active {
+  opacity: 0.6;
 }
 
-.spending-list__others > summary::-webkit-details-marker {
-  display: none;
+.spending-row__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
 }
 
-.spending-list__others[open] .spending-list__chevron--toggle {
-  transform: rotate(180deg);
-}
-
-.spending-list__swatch {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
-.spending-list__name {
+.spending-row__name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -982,16 +824,160 @@
   white-space: nowrap;
 }
 
-.spending-list__amount {
+.spending-row__amount {
+  flex: none;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
-.spending-list__chevron {
-  flex: none;
-  width: 16px;
+.spending-row__bar {
+  display: flex;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--separator);
+}
+
+.spending-row__bar > span {
+  border-radius: 2px;
+  background: var(--cat-2);
+}
+
+.spending-row__note {
+  font-size: 13px;
   color: var(--text-2);
-  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.spending-row--summary {
+  list-style: none;
+}
+
+.spending-row--summary::-webkit-details-marker {
+  display: none;
+}
+
+.spending-list__toggle {
+  margin-right: -2px;
+  transition: transform 0.2s ease;
+}
+
+.spending-list__others[open] .spending-list__toggle {
+  transform: rotate(180deg);
+}
+
+.spending-list__nested {
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+}
+
+.spending-list__nested > li {
+  border-top: 1px solid var(--separator);
+}
+
+/* "Ahorro del mes" */
+.savings__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.savings__amount {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.savings__amount {
+  flex: none;
+}
+
+.savings__goal {
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.savings__note {
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Límites por categoría" */
+.limit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.limit-row__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+}
+
+.limit-row__amounts {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.limit-row__warning {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.limit-row__warning.danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- Budget: edit ---------- */
+
+.edit-row {
+  gap: 8px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.edit-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+input.edit-row__name {
+  min-height: var(--tap);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 16px;
+}
+
+input.edit-row__name::placeholder {
+  color: var(--text-3);
+}
+
+.savings-edit__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spending-list__toggle {
+    transition: none;
+  }
 }
 
 .month-equation {

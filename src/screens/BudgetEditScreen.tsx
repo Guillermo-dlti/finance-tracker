@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { BackHeader } from '../components/BackHeader'
+import { GroupedSection } from '../components/GroupedSection'
+import { Icon } from '../components/Icon'
 import { QueryState } from '../components/QueryState'
 import { useBudgetMonth, useSaveBudgetMonth } from '../data/budget'
 import { useCategories } from '../data/categories'
+import { TicketLines } from '../features/budget/TicketLines'
 import { budgetPlan, type BudgetConfig, type CategoryLimit, type IncomeSource } from '../lib/budget'
 import { currentMonth, formatMonth } from '../lib/dates'
 import { dbErrorMessage } from '../lib/dbErrors'
@@ -19,7 +22,7 @@ export function BudgetEditScreen() {
   return (
     <main className="screen">
       <BackHeader title="Editar presupuesto" backTo="/presupuesto" backLabel="Presupuesto" />
-      <p className="muted">
+      <p className="section__footer">
         {formatMonth(month)}. Los cambios solo aplican a este mes; los meses siguientes copian lo
         que dejes aquí.
       </p>
@@ -107,8 +110,7 @@ function BudgetForm({
   )
 
   const categoryName = (id: string) => {
-    const c = allCategories.find((x) => x.id === id)
-    return c ? `${c.icon} ${c.name}` : 'Categoría'
+    return allCategories.find((x) => x.id === id)?.name ?? 'Categoría'
   }
   const usedCategoryIds = new Set(limits.map((l) => l.categoryId))
   const availableCategories = expenseCategories.filter(
@@ -140,7 +142,7 @@ function BudgetForm({
       const text = (fixedAmounts[c.id] ?? '').trim()
       if (!text) continue
       const cents = parseAmountToCents(text)
-      if (!cents) return setValidationError(`Revisa el monto de ${c.icon} ${c.name}.`)
+      if (!cents) return setValidationError(`Revisa el monto de ${c.name}.`)
       outLimits.push({ categoryId: c.id, limitCents: cents })
     }
     for (const l of limits) {
@@ -160,185 +162,149 @@ function BudgetForm({
 
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
-      <section className="card" aria-labelledby="sources-title">
-        <h2 id="sources-title" className="card__title">
-          Ingresos planeados
-        </h2>
-        <ul className="edit-list">
-          {sources.map((s, i) => (
-            <li key={s.key} className="edit-row">
-              <input
-                className="field__input edit-row__name"
-                type="text"
-                maxLength={40}
-                placeholder="Sueldo"
-                aria-label={`Nombre del ingreso ${i + 1}`}
-                value={s.name}
-                onChange={(e) => updateSource(s.key, { name: e.target.value })}
-              />
-              <input
-                className="field__input edit-row__amount"
-                type="text"
-                inputMode="decimal"
-                placeholder="$0.00"
-                aria-label={`Monto mensual del ingreso ${i + 1}`}
-                value={s.amount}
-                onChange={(e) => updateSource(s.key, { amount: e.target.value })}
-              />
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`Quitar ingreso ${s.name.trim() || i + 1}`}
-                onClick={() => setSources((rows) => rows.filter((r) => r.key !== s.key))}
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className="button button--link"
-          onClick={() => setSources((rows) => [...rows, { key: nextKey++, name: '', amount: '' }])}
-        >
-          + Agregar ingreso
-        </button>
-      </section>
+      <GroupedSection title="Ingresos planeados" as="ul">
+        {sources.map((s, i) => (
+          <li key={s.key} className="row edit-row">
+            <input
+              className="edit-row__name"
+              type="text"
+              maxLength={40}
+              placeholder="Sueldo"
+              aria-label={`Nombre del ingreso ${i + 1}`}
+              value={s.name}
+              onChange={(e) => updateSource(s.key, { name: e.target.value })}
+            />
+            <AmountInput
+              label={`Monto mensual del ingreso ${i + 1}`}
+              value={s.amount}
+              onChange={(amount) => updateSource(s.key, { amount })}
+            />
+            <RemoveButton
+              label={`Quitar ingreso ${s.name.trim() || i + 1}`}
+              onClick={() => setSources((rows) => rows.filter((r) => r.key !== s.key))}
+            />
+          </li>
+        ))}
+        <li>
+          <button
+            type="button"
+            className="row split-add"
+            onClick={() => setSources((rows) => [...rows, { key: nextKey++, name: '', amount: '' }])}
+          >
+            + Agregar ingreso
+          </button>
+        </li>
+      </GroupedSection>
 
-      <section className="card" aria-labelledby="savings-edit-title">
-        <h2 id="savings-edit-title" className="card__title">
-          Ahorro
-        </h2>
-        <label className="field">
-          <span className="field__label">
-            {savingsPct} % de tus ingresos · {formatCents(plan.savingsGoalCents)}
-          </span>
-          <input
-            className="slider"
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={savingsPct}
-            aria-label="Porcentaje de ahorro"
-            aria-valuetext={`${savingsPct} %`}
-            onChange={(e) => setSavingsPct(Number(e.target.value))}
-          />
+      <GroupedSection title="Ahorro" padded>
+        <label className="savings-edit__line" htmlFor="savings-pct">
+          <span>{savingsPct} % de tus ingresos</span>
+          <span className="muted">{formatCents(plan.savingsGoalCents)}</span>
         </label>
-        <dl className="summary">
-          <div>
-            <dt>Ingresos</dt>
-            <dd>{formatCents(plan.plannedIncomeCents)}</dd>
-          </div>
-          <div>
-            <dt>Ahorro</dt>
-            <dd>{formatCents(plan.savingsGoalCents)}</dd>
-          </div>
-          <div>
-            <dt>Puedes gastar</dt>
-            <dd>{formatCents(plan.budgetCents)}</dd>
-          </div>
-        </dl>
-      </section>
+        <input
+          id="savings-pct"
+          className="slider"
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={savingsPct}
+          aria-label="Porcentaje de ahorro"
+          aria-valuetext={`${savingsPct} %`}
+          onChange={(e) => setSavingsPct(Number(e.target.value))}
+        />
+      </GroupedSection>
 
-      <section className="card" aria-labelledby="fixed-edit-title">
-        <h2 id="fixed-edit-title" className="card__title">
-          Gastos fijos
-        </h2>
-        {fixedCategories.length === 0 ? (
+      <TicketLines
+        label="Cuánto puedes gastar"
+        lines={[
+          { label: 'Ingresos', cents: plan.plannedIncomeCents },
+          { label: 'Ahorro', cents: plan.savingsGoalCents, op: '−' },
+          { label: 'Puedes gastar', cents: plan.budgetCents, op: '=' },
+        ]}
+      />
+
+      {fixedCategories.length === 0 ? (
+        <GroupedSection title="Gastos fijos" padded>
           <p className="muted">
             Marca categorías como "Es gasto fijo" en Ajustes → Categorías (renta, suscripciones…)
             para apartar su monto desde el día 1.
           </p>
-        ) : (
-          <>
-            <p className="muted">
-              Cuánto pagas al mes en cada una. Se aparta de lo que puedes gastar aunque todavía no
-              lo pagues.
-            </p>
-            <ul className="edit-list">
-              {fixedCategories.map((c) => (
-                <li key={c.id} className="edit-row">
-                  <span className="edit-row__name">
-                    {c.icon} {c.name}
-                  </span>
-                  <input
-                    className="field__input edit-row__amount"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="$0.00"
-                    aria-label={`Monto mensual de ${c.name}`}
-                    value={fixedAmounts[c.id] ?? ''}
-                    onChange={(e) =>
-                      setFixedAmounts((prev) => ({ ...prev, [c.id]: e.target.value }))
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-            <p className="budget-progress__amounts">
-              {formatCents(plan.budgetCents)} − {formatCents(fixedTotal)} fijos ={' '}
-              <strong>{formatCents(plan.budgetCents - fixedTotal)}</strong>{' '}
-              <span className="muted">libre para lo demás</span>
-            </p>
-          </>
-        )}
-      </section>
-
-      <section className="card" aria-labelledby="limits-edit-title">
-        <h2 id="limits-edit-title" className="card__title">
-          Límites por categoría
-        </h2>
-        <p className="muted">
-          Opcional. Te aviso al 80 % y al 100 % de lo que te costó cada categoría.
-        </p>
-        {limits.length > 0 && (
-          <ul className="edit-list">
-            {limits.map((l) => (
-              <li key={l.key} className="edit-row">
-                <span className="edit-row__name">{categoryName(l.categoryId)}</span>
-                <input
-                  className="field__input edit-row__amount"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="$0.00"
-                  aria-label={`Límite de ${categoryName(l.categoryId)}`}
-                  value={l.amount}
-                  onChange={(e) => updateLimit(l.key, { amount: e.target.value })}
+        </GroupedSection>
+      ) : (
+        <>
+          <GroupedSection
+            title="Gastos fijos"
+            as="ul"
+            footer="Cuánto pagas al mes en cada una. Se aparta de lo que puedes gastar aunque todavía no lo pagues."
+          >
+            {fixedCategories.map((c) => (
+              <li key={c.id} className="row edit-row">
+                <span className="edit-row__name">{c.name}</span>
+                <AmountInput
+                  label={`Monto mensual de ${c.name}`}
+                  value={fixedAmounts[c.id] ?? ''}
+                  onChange={(amount) => setFixedAmounts((prev) => ({ ...prev, [c.id]: amount }))}
                 />
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Quitar límite de ${categoryName(l.categoryId)}`}
-                  onClick={() => setLimits((rows) => rows.filter((r) => r.key !== l.key))}
-                >
-                  ✕
-                </button>
               </li>
             ))}
-          </ul>
+          </GroupedSection>
+          <TicketLines
+            label="Libre para lo demás"
+            lines={[
+              { label: 'Puedes gastar', cents: plan.budgetCents },
+              { label: 'Fijos', cents: fixedTotal, op: '−' },
+              { label: 'Libre para lo demás', cents: plan.budgetCents - fixedTotal, op: '=' },
+            ]}
+          />
+        </>
+      )}
+
+      <GroupedSection
+        title="Límites por categoría"
+        as="ul"
+        footer="Opcional. Te aviso al 80 % y al 100 % de lo que te costó cada categoría."
+      >
+        {limits.map((l) => (
+          <li key={l.key} className="row edit-row">
+            <span className="edit-row__name">{categoryName(l.categoryId)}</span>
+            <AmountInput
+              label={`Límite de ${categoryName(l.categoryId)}`}
+              value={l.amount}
+              onChange={(amount) => updateLimit(l.key, { amount })}
+            />
+            <RemoveButton
+              label={`Quitar límite de ${categoryName(l.categoryId)}`}
+              onClick={() => setLimits((rows) => rows.filter((r) => r.key !== l.key))}
+            />
+          </li>
+        ))}
+        {availableCategories.length > 0 ? (
+          <li className="row field-row split-add">
+            <span aria-hidden="true">+ Agregar límite</span>
+            <select
+              className="field-row__control"
+              aria-label="Agregar límite a una categoría"
+              value=""
+              onChange={(e) => {
+                const categoryId = e.target.value
+                if (categoryId) {
+                  setLimits((rows) => [...rows, { key: nextKey++, categoryId, amount: '' }])
+                }
+              }}
+            >
+              <option value="">Elige una categoría</option>
+              {availableCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </li>
+        ) : (
+          limits.length === 0 && <li className="row muted">No hay categorías disponibles.</li>
         )}
-        {availableCategories.length > 0 && (
-          <select
-            className="field__input"
-            aria-label="Agregar límite a una categoría"
-            value=""
-            onChange={(e) => {
-              const categoryId = e.target.value
-              if (categoryId) {
-                setLimits((rows) => [...rows, { key: nextKey++, categoryId, amount: '' }])
-              }
-            }}
-          >
-            <option value="">+ Agregar límite…</option>
-            {availableCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.icon} {c.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </section>
+      </GroupedSection>
 
       {error && (
         <p className="alert" role="alert">
@@ -350,5 +316,36 @@ function BudgetForm({
         {save.isPending ? 'Guardando…' : 'Guardar'}
       </button>
     </form>
+  )
+}
+
+function AmountInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <input
+      className="split-row__amount"
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      placeholder="0.00"
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  )
+}
+
+function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="icon-button split-row__remove" aria-label={label} onClick={onClick}>
+      <Icon name="close" size={18} strokeWidth={2} />
+    </button>
   )
 }
