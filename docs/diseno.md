@@ -64,3 +64,4 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
   - Gráficas: chips Te costó / Gastaste / Reembolsos; barras horizontales por categoría en dos tonos (te costó en gris oscuro, reembolsado en gris claro); tendencia de 6 meses (ingresos en acento, te costó en gris).
 - **Por revisar**: ya no es pestaña; se entra desde la tarjeta de Inicio. Mismo estilo de lista agrupada.
 - **Ajustes**: pestaña propia (antes era el engrane de Inicio).
+- **Detalle de cuenta** (`/cuentas/:id`, desde Inicio): saldo; en crédito, "Al corte" y "Periodo actual" con su rango de fechas; movimientos de la cuenta agrupados por día.

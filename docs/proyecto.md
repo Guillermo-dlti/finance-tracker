@@ -48,7 +48,7 @@ Los ingresos tienen además:
 
 Una categoría de ingreso puede marcarse **"Es reembolso"**. La categoría por defecto "Reembolso" viene marcada.
 
-Cada categoría de gasto activa tiene un color propio de una paleta de 16 (`src/lib/palette.ts`, elegida para distinguirse; sin grises ni rojo, que quedan para "Otras", lo que queda y "Te pasaste"). Dos categorías de gasto activas nunca comparten color (índice único en la base de datos); al elegir color, los ya usados salen apagados. Los ingresos pueden repetir color.
+Las categorías se distinguen por nombre, no por color ni emoji. Las columnas `icon` y `color` siguen en la base de datos con sus valores por defecto, pero la app ya no las lee ni las escribe.
 
 Una categoría de gasto puede marcarse **"Es gasto fijo"** (renta, suscripciones…). Su monto mensual planeado se captura en el presupuesto de cada mes.
 
@@ -69,7 +69,7 @@ En toda la app se usan tres términos, y siempre se muestra la cuenta completa, 
 - **Gastos fijos:** monto mensual planeado de cada categoría fija (se guarda por mes, con los límites). Por cada fija:
   - **Por pagar** = máx(0, planeado − Gastaste en la categoría). Se usa el gasto bruto: un fijo reembolsado ya está pagado.
   - **Apartado** = Te costó + Por pagar. Así "Libre para lo demás" es real desde el día 1, y si te reembolsan un fijo su parte se libera.
-  - En la lista se muestra "pagado ✓" cuando ya no falta nada por pagar, "pagado ✓ · reembolsado" si además tuvo reembolso, o "$X pagado" (lo que gastaste) si aún falta.
+  - En la lista se muestra "Ya cargado" cuando ya no falta nada por pagar, "Cargado y reembolsado" si además tuvo reembolso, o "Por cargar" (con "$X de $Y" si va a medias; "Sin monto planeado" si no hay monto). A la derecha va lo apartado.
   - Ejemplo: GYM planeado $599. Antes de pagarlo aparta $599 y faltan $599; pagado, aparta $599 y faltan $0; si pagaste $748 y te los reembolsaron completos, aparta $0 y faltan $0.
 - **Límites por categoría (opcionales):** solo en las categorías de gasto no fijas que se elijan, con su propia barra y avisos sobre lo que te costó.
 - **Avisos** al llegar al 80 % y al pasar el 100 %, tanto del presupuesto total como de cada límite.
@@ -78,7 +78,7 @@ La pantalla Presupuesto es un desglose tipo ticket del mes en curso, con cada op
 
 ```
 PRESUPUESTO                       GASTOS FIJOS (si hay categorías fijas)
-  Ingresos planeados  $40,000       🏠 Casa  $12,000 planeado · pagado ✓
+  Ingresos planeados  $40,000       Casa  $12,000 planeado · Ya cargado
 − Ahorro (20 %)       −$8,000       Puedes gastar         $32,000
 = Puedes gastar       $32,000     − Fijos                −$12,600
                                   = Libre para lo demás   $19,400
@@ -86,27 +86,27 @@ LO QUE LLEVAS                     AHORRO DEL MES
   Gastaste            $21,500       Ingresos reales       $40,000
 − Te reembolsaron     −$1,500     − Te costó             −$20,000
 = Te costó            $20,000     = Ahorraste             $20,000
-[🏠 Casa|🍽️ Comida|🛒|Otras|░░|Te quedan $11,400]   Meta $8,000 · vas $12,000 arriba
+[Casa|Comida|Otras|░░|Te quedan $11,400]   Meta $8,000 · vas $12,000 arriba
   Te quedan $11,400 · $633 por día (o "Te pasaste por $X")
 
 ¿EN QUÉ SE FUE?
-  ● 🏠 Casa                      $12,000 ›
-  ● 🍽️ Comida   $4,950 − $750 = $4,200 ›
+  ● Casa                      $12,000 ›
+  ● Comida   $4,950 − $750 = $4,200 ›
   ● Otras (5)                     $1,700 ⌄
   Reembolsos sin asignar: −$500
 ```
 
 - **Fijos** = suma de lo apartado por cada fija.
 - **Te quedan** = Puedes gastar − Te costó − Fijos por pagar, y cuánto toca por día en lo que resta del mes (contando hoy). Si Te costó pasa lo que puedes gastar: "Te pasaste por $X".
-- **Barra apilada**: siempre mide "Puedes gastar". Lleva como máximo 4 segmentos de color: las 3 categorías que más te costaron y "Otras" con el resto, cada uno con su emoji y nombre corto si cabe (si no, solo el emoji). Luego los fijos por pagar rayados y lo que queda en gris claro con "Te quedan $X". Los reembolsos no se dibujan: el área de gasto mide lo que te costó, repartida entre las categorías según lo que costó cada una. Si te pasas, la barra queda llena y debajo aparece una barra roja proporcional con "Te pasaste por $X" (o "Con los fijos por pagar te pasarías por $X").
-- **¿En qué se fue?**: lista de todas las categorías de mayor a menor "te costó", con el mismo color que en la barra, emoji y monto ("$gastado − $reembolsado = $te costó" si tuvo reembolso). "Otras" se expande. Tocar una categoría abre Movimientos filtrado por esa categoría y mes. Los reembolsos sin asignar van como una línea al final.
+- **Barra apilada**: siempre mide "Puedes gastar". Lleva como máximo 4 segmentos en tonos de gris: las 3 categorías que más te costaron y "Otras" con el resto, sin etiquetas dentro. Cada segmento es un botón: al tocarlo se resalta en acento y debajo aparece "Categoría · $monto · N % de $Y" (al abrir queda el primero seleccionado). Luego los fijos por pagar rayados en gris y lo que queda como pista vacía. Los reembolsos no se dibujan: el área de gasto mide lo que te costó, repartida entre las categorías según lo que costó cada una. Si te pasas, la barra queda llena y debajo aparece una barra roja proporcional con "Te pasaste por $X" (o "Con los fijos por pagar te pasarías por $X").
+- **¿En qué se fue?**: lista de todas las categorías de mayor a menor "te costó", con barrita gris proporcional y monto ("$gastado − $reembolsado = $te costó" si tuvo reembolso). "Otras" se expande. Tocar una categoría abre Movimientos filtrado por esa categoría y mes. Los reembolsos sin asignar van como una línea al final.
 - Avisos al 80 % y al pasar el 100 % de lo que puedes gastar (contando los fijos por pagar), y de cada límite.
 - Límites por categoría y vista acumulada del año: ahorro real (Ahorraste) contra meta por mes y el total. Los meses sin configuración muestran la meta como "—" y no entran en el total.
 
 **4. Gráficas y resúmenes**
 
-- Resumen del mes en Inicio: ingresos, te costó y balance; y el resumen del presupuesto con los tres términos ("Gastaste − te reembolsaron = te costó de $X"), la misma barra en versión compacta (solo emojis, sin lista) y "Te quedan $X · $Y por día" o "Te pasaste por $X".
-- Por categoría del mes, en barras horizontales, con selector **Te costó | Gastaste | Reembolsos**. En "Te costó" cada barra muestra en dos tonos lo que pagaste tú (color sólido) y lo reembolsado (el mismo color, claro), con el texto "$gastado − $reembolsado = $te costó". En "Reembolsos" aparece también "Sin asignar". Debajo, la cuenta del mes: Gastaste − te reembolsaron = te costó.
+- Resumen del mes en Inicio: el resumen del presupuesto con los tres términos ("Gastaste − te reembolsaron = te costó de $X"), y la barra de progreso "Te costó $X de $Y" con "Te quedan $X · $Y por día" o "Te pasaste por $X". Si hay movimientos por revisar, una tarjeta lleva a la bandeja.
+- Por categoría del mes, en barras horizontales, con selector **Te costó | Gastaste | Reembolsos**. En "Te costó" cada barra muestra en dos tonos lo que pagaste tú (gris oscuro) y lo reembolsado (gris claro), con el texto "$gastado − $reembolsado = $te costó". En "Reembolsos" aparece también "Sin asignar". Debajo, la cuenta del mes: Gastaste − te reembolsaron = te costó.
 - Tendencia de ingresos y "te costó" de los últimos 6 meses.
 - Filtro de mes y de cuenta.
 - Gráficas dibujadas con SVG propio, sin librería: son dos gráficas sencillas, así no crece el peso de la PWA y se adaptan al toque y a los estilos de la app.
@@ -225,17 +225,18 @@ Detalles que el lector debe cubrir:
 
 ## Pantallas
 
-La app tiene cinco pantallas, con navegación por pestañas abajo, pensada para usarse con una mano en el iPhone.
+La app tiene cuatro pestañas abajo (Inicio, Movimientos, Presupuesto y Ajustes) y un botón "+" junto a la barra para registrar, pensada para usarse con una mano en el iPhone. El diseño está en `docs/diseno.md`.
 
 | Pantalla | Qué muestra | Acciones |
 | --- | --- | --- |
-| Inicio | Balance del mes, resumen del presupuesto (barra, cuánto queda y por día), cuentas, últimos movimientos, contador de "Por revisar" | Botón grande "+" para registrar |
-| Movimientos | Lista por fecha, filtro por tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias), por cuenta, categoría y mes | Editar, borrar, buscar |
-| Por revisar | Movimientos importados de Gmail | Confirmar, cambiar categoría, descartar |
-| Presupuesto | Ticket: Puedes gastar, gastos fijos, lo que llevas (Gastaste − Te reembolsaron = Te costó), te quedan o te pasaste, barra apilada por categoría, ahorro del mes contra meta, límites y vista del año | Editar fuentes de ingreso, % de ahorro, montos de gastos fijos y límites del mes en curso; tocar un segmento para ver su detalle |
-| Gráficas | Por categoría del mes (Te costó, Gastaste o Reembolsos), tendencia de ingresos y "te costó" de 6 meses | Cambiar mes, cuenta y modo |
+| Inicio | "Te quedan" del mes con por día y barra de progreso, tarjeta de "Por revisar" (si hay), cuentas, 3 movimientos recientes | "+" para registrar; tocar una cuenta abre su detalle |
+| Detalle de cuenta | Saldo; en crédito, "Al corte" y "Periodo actual"; movimientos de la cuenta por día | Editar y borrar movimientos |
+| Movimientos | Lista por día, filtro por tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias), cuenta, categoría y mes | Editar, borrar, buscar |
+| Presupuesto | Segmentado Resumen / Gráficas. Resumen: Puedes gastar, gastos fijos, lo que llevas (Gastaste − Te reembolsaron = Te costó), te quedan o te pasaste, barra apilada, en qué se fue, ahorro del mes contra meta, límites y vista del año. Gráficas: por categoría del mes (Te costó, Gastaste o Reembolsos) y tendencia de 6 meses | Editar fuentes de ingreso, % de ahorro, gastos fijos y límites; tocar un segmento de la barra; cambiar mes, cuenta y modo |
+| Por revisar | Movimientos importados de Gmail; se abre desde la tarjeta de Inicio | Confirmar, cambiar categoría, descartar |
+| Ajustes | Cuentas, categorías, presupuesto del mes, sesión | Cerrar sesión |
 
-Ajustes (cuentas, categorías, cerrar sesión) se abre desde Inicio. El registro rápido es una hoja que sube desde abajo, no una pantalla aparte.
+El registro rápido es una hoja que sube desde abajo, no una pantalla aparte.
 
 ## Fases de desarrollo
 
