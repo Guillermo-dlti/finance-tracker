@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { radioKeyDown, radioTabIndex } from './radioKeys'
 
 /**
@@ -11,9 +11,7 @@ export function ChipGroup<T extends string>({
   onChange,
   label,
   scroll = false,
-  large = false,
   radio = false,
-  after,
 }: {
   options: { value: T; label: string }[]
   /** The chosen option; null when nothing is chosen yet. */
@@ -23,12 +21,8 @@ export function ChipGroup<T extends string>({
   label: string
   /** One line that scrolls sideways instead of wrapping. */
   scroll?: boolean
-  /** 36 px chips on the page background (category choice). */
-  large?: boolean
   /** A radio group (a value to save) instead of toggle buttons (filters). */
   radio?: boolean
-  /** Extra chip after the options, e.g. "Ver todas". */
-  after?: ReactNode
 }) {
   const rowRef = useRef<HTMLDivElement>(null)
   // Bring the chosen chip into view when the row is scrolled sideways.
@@ -52,7 +46,7 @@ export function ChipGroup<T extends string>({
         <button
           key={o.value}
           type="button"
-          className={`filter-chip${large ? ' filter-chip--large' : ''}`}
+          className="filter-chip"
           {...(radio
             ? {
                 role: 'radio',
@@ -65,7 +59,6 @@ export function ChipGroup<T extends string>({
           {o.label}
         </button>
       ))}
-      {after}
     </div>
   )
 }

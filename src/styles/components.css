@@ -473,25 +473,11 @@ a.row:active {
   cursor: pointer;
 }
 
-/* Larger chips on a gray page (category choice). */
-.filter-chip--large {
-  height: 36px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  font-size: 15px;
-}
-
 .filter-chip[aria-pressed='true'],
 .filter-chip[aria-checked='true'] {
   background: var(--inverse);
   color: var(--on-inverse);
   font-weight: 600;
-}
-
-.filter-chip--more {
-  background: transparent;
-  color: var(--accent);
-  font-weight: 500;
 }
 
 /* ---------- Filter pills ---------- */
@@ -568,6 +554,33 @@ a.row:active {
 
 .field-row__value--placeholder {
   color: var(--text-3);
+}
+
+/* "Categoría · sugerida": the note reads as secondary. */
+.category-row__note {
+  color: var(--text-2);
+}
+
+/* ---------- Category picker sheet ---------- */
+
+.sheet--picker .sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--block-gap);
+}
+
+.picker-option {
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.picker-option--selected .row__title {
+  font-weight: 600;
+}
+
+.picker-option__check {
+  flex: none;
+  color: var(--accent);
 }
 
 /* The native picker, invisible over the whole row. */
@@ -651,8 +664,30 @@ a.row:active {
   position: fixed;
   inset: 0;
   z-index: 20;
+}
+
+/* The dimming is its own layer, so it can lighten while the sheet is pulled
+   down without fading the sheet itself. */
+.sheet-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: var(--backdrop);
+  opacity: var(--dim, 1);
   animation: fade-in 0.2s ease-out;
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+
+.sheet-backdrop--closing {
+  pointer-events: none;
+}
+
+.sheet-backdrop--dragging::before {
+  transition: none;
+}
+
+.sheet-backdrop--closing::before {
+  animation: fade-out 0.24s ease-in forwards;
 }
 
 .sheet {
@@ -669,7 +704,23 @@ a.row:active {
   background: var(--sheet-glass);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   backdrop-filter: blur(30px) saturate(180%);
-  animation: slide-up 0.25s ease-out;
+  animation: slide-up 0.32s var(--ease-out);
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+
+.sheet--closing {
+  animation: slide-down 0.24s ease-in forwards;
+}
+
+/* Handle and header: where the sheet is pulled down from. */
+.sheet__grab {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .sheet__handle {
@@ -722,6 +773,21 @@ a.row:active {
   }
 }
 
+@keyframes slide-down {
+  from {
+    transform: translateY(var(--pull, 0px));
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -731,12 +797,7 @@ a.row:active {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sheet,
-  .sheet-backdrop {
-    animation: none;
-  }
-}
+
 
 /* ---------- Empty states ---------- */
 

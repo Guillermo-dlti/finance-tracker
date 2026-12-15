@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickCategory } from '../../test/pickCategory'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, Category, ReviewTransaction, Transaction } from '../../lib/types'
 import { ReviewCard, type ReviewCardProps } from './ReviewCard'
@@ -85,8 +86,7 @@ describe('ReviewCard', () => {
   it('confirms with the suggested category and the imported amount', async () => {
     const { onConfirm, user } = setup({ transaction: imported({ category_id: 'cat-food' }) })
 
-    expect(screen.getByText('Categoría · sugerida')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Comida' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Categoría (sugerida): Comida' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 123450, category_id: 'cat-food', budget_month: null, refund_splits: [] })
@@ -95,7 +95,7 @@ describe('ReviewCard', () => {
   it('lets correcting the category and the amount', async () => {
     const { onConfirm, user } = setup({ transaction: imported({ category_id: 'cat-food' }) })
 
-    await user.click(screen.getByRole('radio', { name: 'Otros' }))
+    await pickCategory(user, 'Otros')
     const amount = screen.getByRole('textbox', { name: 'Monto' })
     await user.clear(amount)
     await user.type(amount, '99.90')
@@ -112,7 +112,9 @@ describe('ReviewCard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Elige una categoría.')
     expect(onConfirm).not.toHaveBeenCalled()
     // Only expense categories are offered for an expense.
-    expect(screen.queryByRole('radio', { name: 'Sueldo' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Categoría: sin elegir' }))
+    expect(screen.getByRole('option', { name: 'Comida' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Sueldo' })).not.toBeInTheDocument()
   })
 
   it('discards', async () => {

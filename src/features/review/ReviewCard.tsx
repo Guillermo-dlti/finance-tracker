@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ChipGroup } from '../../components/ChipGroup'
+import { CategoryRow } from '../../components/CategoryPicker'
 import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import { IncomeBudgetFields } from '../transactions/IncomeBudgetFields'
@@ -23,6 +23,8 @@ export interface ReviewCardProps {
   account?: Account
   toAccount?: Account
   categories: Category[]
+  /** Categories of the latest transactions, newest first: the picker's recents. */
+  recentCategoryIds?: (string | null)[]
   /** Manual transaction this import may duplicate. */
   duplicate?: Transaction
   /** Card payment without amount: suggested amount and where it comes from. */
@@ -44,6 +46,7 @@ export function ReviewCard({
   account,
   toAccount,
   categories,
+  recentCategoryIds = [],
   duplicate,
   suggestedCents,
   suggestionNote,
@@ -135,6 +138,15 @@ export function ReviewCard({
                 onChange={(e) => setEditedAmount(e.target.value)}
               />
             </label>
+            {!isTransfer && (
+              <CategoryRow
+                note={t.category_id && categoryId === t.category_id ? 'sugerida' : undefined}
+                options={categoryOptions}
+                recentIds={recentCategoryIds}
+                value={categoryId || null}
+                onChange={setCategoryId}
+              />
+            )}
           </div>
           {suggestionNote && (
             <p id={`${amountId}-hint`} className="section__footer">
@@ -142,24 +154,6 @@ export function ReviewCard({
             </p>
           )}
         </section>
-
-        {!isTransfer && (
-          <section className="section">
-            <div className="section__header">
-              <h3 className="section__title">
-                Categoría{t.category_id && categoryId === t.category_id ? ' · sugerida' : ''}
-              </h3>
-            </div>
-            <ChipGroup
-              radio
-              large
-              label="Categoría"
-              options={categoryOptions.map((c) => ({ value: c.id, label: c.name }))}
-              value={categoryId || null}
-              onChange={setCategoryId}
-            />
-          </section>
-        )}
 
         {t.type === 'income' && categoryId && (
           <IncomeBudgetFields

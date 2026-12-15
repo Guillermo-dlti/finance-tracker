@@ -5,7 +5,7 @@ import { ListRow } from '../components/ListRow'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import { useConfirmReview, useDiscardReview, useImportErrorCount, usePendingReview } from '../data/review'
-import { useAccountTransactionsSince } from '../data/transactions'
+import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/transactions'
 import { ReviewCard } from '../features/review/ReviewCard'
 import {
   isCardPaymentWithoutAmount,
@@ -22,6 +22,7 @@ const ORIGINS: Record<string, string> = { '/': 'Inicio', '/mas': 'Más' }
 export function ReviewScreen() {
   const { categories, accountsById } = useLookups()
   const pending = usePendingReview()
+  const recentCategoryIds = useRecentCategoryIds().data ?? []
   const emailErrorCount = useImportErrorCount().data ?? 0
   const from = (useLocation().state as { from?: string } | null)?.from
   const backTo = from && ORIGINS[from] ? from : '/'
@@ -43,6 +44,7 @@ export function ReviewScreen() {
                 transaction={t}
                 accountsById={accountsById}
                 categories={categories.data ?? []}
+                recentCategoryIds={recentCategoryIds}
                 duplicate={
                   t.possible_duplicate_of
                     ? pending.data.duplicates.get(t.possible_duplicate_of)
@@ -74,11 +76,13 @@ function ReviewItem({
   transaction,
   accountsById,
   categories,
+  recentCategoryIds,
   duplicate,
 }: {
   transaction: ReviewTransaction
   accountsById: Map<string, Account>
   categories: Category[]
+  recentCategoryIds: (string | null)[]
   duplicate?: Transaction
 }) {
   const confirm = useConfirmReview()
@@ -111,6 +115,7 @@ function ReviewItem({
       account={account}
       toAccount={toAccount}
       categories={categories}
+      recentCategoryIds={recentCategoryIds}
       duplicate={duplicate}
       suggestedCents={suggestedCents}
       suggestionNote={suggestionNote}

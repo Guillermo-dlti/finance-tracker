@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { ChipGroup } from '../../components/ChipGroup'
+import { CategoryRow } from '../../components/CategoryPicker'
 import { DateRow, SelectRow, TextRow } from '../../components/FormRows'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { formatDayHeading } from '../../lib/dates'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
 import { AmountInput } from './AmountInput'
-import { allCategories, quickCategories } from './categoryChips'
 import { IncomeBudgetFields } from './IncomeBudgetFields'
 import { budgetMonthFromDb, resolveBudgetMonth } from './budgetMonth'
 import { splitRowsFromDb, splitsToDb, type SplitRow } from './refundSplits'
@@ -23,7 +22,7 @@ export interface TransactionFormProps {
   categories: Category[]
   /** Last used account; falls back to the first active account. */
   defaultAccountId: string | null
-  /** Categories of the latest transactions; the most used become the quick chips. */
+  /** Categories of the latest transactions, newest first: the picker's recents. */
   recentCategoryIds?: (string | null)[]
   today: string
   initial?: Transaction
@@ -65,7 +64,6 @@ export function TransactionForm({
     budgetMonthFromDb(initial?.budget_month),
   )
   const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(initial?.refund_splits))
-  const [showAllCategories, setShowAllCategories] = useState(false)
   const [validationError, setValidationError] = useState<string | null>(null)
 
   // Archived accounts / categories are only listed if already selected (editing).
@@ -136,8 +134,6 @@ export function TransactionForm({
 
   const shownError = validationError ?? error
   const accountChoices = accountOptions.map((a) => ({ value: a.id, label: a.name }))
-  const quick = quickCategories(categoryOptions, recentCategoryIds, categoryId)
-  const chips = showAllCategories ? allCategories(categoryOptions, quick.shown) : quick.shown
 
   return (
     <form className="form quick-entry" onSubmit={handleSubmit} noValidate>
@@ -151,35 +147,15 @@ export function TransactionForm({
 
       <AmountInput value={amount} onChange={setAmount} autoFocus={!initial} />
 
-      {type !== 'transfer' && (
-        <section className="section">
-          <div className="section__header">
-            <h3 className="section__title">Categoría</h3>
-          </div>
-          <ChipGroup
-            radio
-            large
-            label="Categoría"
-            options={chips.map((c) => ({ value: c.id, label: c.name }))}
+      <div className="group">
+        {type !== 'transfer' && (
+          <CategoryRow
+            options={categoryOptions}
+            recentIds={recentCategoryIds}
             value={categoryId}
             onChange={setCategoryId}
-            after={
-              (quick.hasMore || showAllCategories) && (
-                <button
-                  type="button"
-                  className="filter-chip filter-chip--large filter-chip--more"
-                  aria-expanded={showAllCategories}
-                  onClick={() => setShowAllCategories((v) => !v)}
-                >
-                  {showAllCategories ? 'Ver menos' : 'Ver todas'}
-                </button>
-              )
-            }
           />
-        </section>
-      )}
-
-      <div className="group">
+        )}
         {type === 'transfer' ? (
           <>
             <SelectRow

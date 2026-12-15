@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickCategory } from '../../test/pickCategory'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, Category, Transaction } from '../../lib/types'
 import { TransactionForm, type TransactionFormProps } from './TransactionForm'
@@ -65,7 +66,7 @@ describe('TransactionForm', () => {
     const { onSubmit, user } = setup()
 
     await user.type(screen.getByRole('textbox', { name: 'Monto' }), '1,234.50')
-    await user.click(screen.getByRole('radio', { name: 'Comida' }))
+    await pickCategory(user, 'Comida')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -86,7 +87,7 @@ describe('TransactionForm', () => {
     const { onSubmit, user } = setup({ defaultAccountId: 'acc-old' })
 
     await user.type(screen.getByRole('textbox', { name: 'Monto' }), '10')
-    await user.click(screen.getByRole('radio', { name: 'Comida' }))
+    await pickCategory(user, 'Comida')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ account_id: 'acc-cash' }))
@@ -95,11 +96,19 @@ describe('TransactionForm', () => {
 
   it('shows only categories of the selected type', async () => {
     const { user } = setup()
-    expect(screen.queryByRole('radio', { name: 'Sueldo' })).not.toBeInTheDocument()
+    const options = async () => {
+      await user.click(screen.getByRole('button', { name: /^Categoría/ }))
+      const names = within(screen.getByRole('dialog', { name: 'Categoría' }))
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      return names
+    }
+    expect(await options()).toEqual(['Comida', 'Gimnasio'])
 
     await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
-    expect(screen.getByRole('radio', { name: 'Sueldo' })).toBeInTheDocument()
-    expect(screen.queryByRole('radio', { name: 'Comida' })).not.toBeInTheDocument()
+    expect(await options()).toEqual(['Reembolso', 'Sueldo'])
   })
 
   it('saves a transfer without category', async () => {
@@ -187,27 +196,35 @@ describe('TransactionForm', () => {
     expect(onDelete).toHaveBeenCalled()
   })
 
-  it('shows the most used categories first and the rest behind "Ver todas"', async () => {
-    const many = Array.from({ length: 9 }, (_, i) => category(`cat-${i}`, `Categoría ${i}`, 'expense'))
-    const { user } = setup({ categories: many, recentCategoryIds: ['cat-8', 'cat-8', 'cat-5'] })
+  it('picks the category in a sheet: recent ones on top, then all by name', async () => {
+    const many = ['Ropa', 'Agua', 'Luz', 'Cine', 'Gas', 'Taxi', 'Bar'].map((name, i) =>
+      category(`cat-${i}`, name, 'expense'),
+    )
+    const { onSubmit, user } = setup({
+      categories: many,
+      recentCategoryIds: ['cat-5', 'cat-5', null, 'cat-2'],
+    })
 
-    const group = screen.getByRole('radiogroup', { name: 'Categoría' })
-    const names = within(group).getAllByRole('radio').map((r) => r.textContent)
-    expect(names).toEqual(['Categoría 8', 'Categoría 5', 'Categoría 0', 'Categoría 1', 'Categoría 2', 'Categoría 3', 'Categoría 4'])
+    expect(screen.getByRole('button', { name: 'Categoría: sin elegir' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Categoría/ }))
+    const names = (list: string) =>
+      within(screen.getByRole('listbox', { name: list }))
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    expect(names('Recientes')).toEqual(['Taxi', 'Luz'])
+    expect(names('Todas')).toEqual(['Agua', 'Bar', 'Cine', 'Gas', 'Luz', 'Ropa', 'Taxi'])
 
-    await user.click(screen.getByRole('button', { name: 'Ver todas' }))
-    expect(within(group).getAllByRole('radio')).toHaveLength(9)
-    await user.click(screen.getByRole('radio', { name: 'Categoría 7' }))
-    await user.click(screen.getByRole('button', { name: 'Ver menos' }))
+    await user.click(within(screen.getByRole('listbox', { name: 'Todas' })).getByRole('option', { name: 'Cine' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Categoría: Cine' })).toBeInTheDocument()
 
-    // The chosen category stays visible.
-    expect(screen.getByRole('radio', { name: 'Categoría 7' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(group).getAllByRole('radio')).toHaveLength(8)
-  })
+    await user.click(screen.getByRole('button', { name: /^Categoría/ }))
+    expect(screen.getAllByRole('option', { name: 'Cine' })[0]).toHaveAttribute('aria-selected', 'true')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
 
-  it('has no "Ver todas" when every category fits', () => {
-    setup()
-    expect(screen.queryByRole('button', { name: 'Ver todas' })).not.toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '10')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ category_id: 'cat-3' }))
   })
 
   it('chooses the type with the arrow keys', async () => {
@@ -228,7 +245,7 @@ describe('TransactionForm', () => {
       const { onSubmit, user } = setup({ today: '2026-12-29' })
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
       await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
-      await user.click(screen.getByRole('radio', { name: 'Sueldo' }))
+      await pickCategory(user, 'Sueldo')
 
       const group = screen.getByRole('group', { name: 'Cuenta para' })
       expect(within(group).getByRole('button', { name: 'enero' })).toHaveAttribute('aria-pressed', 'true')
@@ -242,7 +259,7 @@ describe('TransactionForm', () => {
       const { onSubmit, user } = setup({ today: '2026-12-29' })
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
       await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
-      await user.click(screen.getByRole('radio', { name: 'Sueldo' }))
+      await pickCategory(user, 'Sueldo')
       await user.click(screen.getByRole('button', { name: 'diciembre' }))
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -253,7 +270,7 @@ describe('TransactionForm', () => {
       const { onSubmit, user } = setup({ today: '2026-12-29' })
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
       await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
-      await user.click(screen.getByRole('radio', { name: 'Reembolso' }))
+      await pickCategory(user, 'Reembolso')
 
       const group = screen.getByRole('group', { name: 'Cuenta para' })
       expect(within(group).getByRole('button', { name: 'diciembre' })).toHaveAttribute('aria-pressed', 'true')
@@ -269,7 +286,7 @@ describe('TransactionForm', () => {
       const { onSubmit, user } = setup()
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
       await user.type(screen.getByRole('textbox', { name: 'Monto' }), '1,500')
-      await user.click(screen.getByRole('radio', { name: 'Reembolso' }))
+      await pickCategory(user, 'Reembolso')
 
       // The first part proposes the whole refund.
       await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
@@ -304,7 +321,7 @@ describe('TransactionForm', () => {
       const { onSubmit, user } = setup()
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
       await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
-      await user.click(screen.getByRole('radio', { name: 'Reembolso' }))
+      await pickCategory(user, 'Reembolso')
       await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
       await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 1' }), 'cat-gym')
       await user.clear(screen.getByRole('textbox', { name: 'Monto de la parte 1' }))
@@ -320,7 +337,7 @@ describe('TransactionForm', () => {
       const { user } = setup()
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
       await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
-      await user.click(screen.getByRole('radio', { name: 'Reembolso' }))
+      await pickCategory(user, 'Reembolso')
       await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
       await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 1' }), 'cat-gym')
       await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
@@ -331,7 +348,7 @@ describe('TransactionForm', () => {
     it('expenses have neither field', async () => {
       const { onSubmit, user } = setup()
       await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
-      await user.click(screen.getByRole('radio', { name: 'Comida' }))
+      await pickCategory(user, 'Comida')
       expect(screen.queryByRole('group', { name: 'Cuenta para' })).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 

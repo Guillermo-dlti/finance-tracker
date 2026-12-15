@@ -1,11 +1,17 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { CategorySheet } from '../components/CategoryPicker'
 import { ChipGroup } from '../components/ChipGroup'
 import { GroupedSection } from '../components/GroupedSection'
 import { LargeTitle } from '../components/LargeTitle'
-import { MonthPill, PillSelect } from '../components/PillSelect'
+import { MonthPill, PillButton, PillSelect } from '../components/PillSelect'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
-import { useTransactions, type TransactionKind } from '../data/transactions'
+import {
+  useRecentCategoryIds,
+  useTransactions,
+  type TransactionKind,
+} from '../data/transactions'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { groupByDay } from '../features/transactions/groupByDay'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
@@ -35,6 +41,8 @@ export function TransactionsScreen() {
   const kind = KIND_BY_PARAM[kindParam]
 
   const { openTransactionSheet } = useTransactionSheet()
+  const [pickingCategory, setPickingCategory] = useState(false)
+  const recentCategoryIds = useRecentCategoryIds().data ?? []
   const { accounts, categories, accountsById, categoriesById } = useLookups()
   const refundCategoryIds = (categories.data ?? []).filter((c) => c.is_refund).map((c) => c.id)
   const transactions = useTransactions({
@@ -78,29 +86,27 @@ export function TransactionsScreen() {
             </option>
           ))}
         </PillSelect>
-        <PillSelect
+        <PillButton
           label="Categoría"
           text={categoryName ?? 'Categoría'}
-          value={categoryId ?? ''}
-          onChange={(value) => setParam('categoria', value)}
-        >
-          <option value="">Todas las categorías</option>
-          <optgroup label="Gastos">
-            {expenseCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Ingresos">
-            {incomeCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </optgroup>
-        </PillSelect>
+          onClick={() => setPickingCategory(true)}
+        />
       </div>
+
+      <CategorySheet
+        open={pickingCategory}
+        onClose={() => setPickingCategory(false)}
+        title="Categoría"
+        options={[...expenseCategories, ...incomeCategories]}
+        groups={[
+          { title: 'Gastos', options: expenseCategories },
+          { title: 'Ingresos', options: incomeCategories },
+        ]}
+        recentIds={recentCategoryIds}
+        noneLabel="Todas las categorías"
+        value={categoryId ?? null}
+        onChange={(id) => setParam('categoria', id ?? '')}
+      />
 
       <ChipGroup
         label="Tipo de movimiento"

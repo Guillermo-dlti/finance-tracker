@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,6 +21,7 @@ const useTransactions = vi.fn((filters: TransactionFilters) => {
 
 vi.mock('../data/transactions', () => ({
   useTransactions: (filters: TransactionFilters) => useTransactions(filters),
+  useRecentCategoryIds: () => ({ data: [] }),
 }))
 
 vi.mock('../data/lookups', () => ({
@@ -74,8 +75,20 @@ describe('TransactionsScreen type filter', () => {
 
   it('filters with the month and category pills', async () => {
     const user = setup()
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría' }), 'cat-food')
+    await user.click(screen.getByRole('button', { name: 'Categoría: Categoría' }))
+    const sheet = screen.getByRole('dialog', { name: 'Categoría' })
+    expect(within(sheet).getByRole('option', { name: 'Todas las categorías' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(within(within(sheet).getByRole('listbox', { name: 'Ingresos' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Reembolso', 'Sueldo'])
+    await user.click(within(sheet).getByRole('option', { name: 'Comida' }))
     fireEvent.change(screen.getByLabelText('Mes'), { target: { value: '2026-11' } })
     expect(lastFilters()).toMatchObject({ month: '2026-11', categoryId: 'cat-food' })
+    expect(screen.getByRole('button', { name: 'Categoría: Comida' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Categoría: Comida' }))
+    await user.click(screen.getAllByRole('option', { name: 'Todas las categorías' })[0])
+    expect(lastFilters().categoryId).toBeUndefined()
   })
 })

@@ -49,6 +49,31 @@ export function PillSelect({
   )
 }
 
+/** A filter pill that opens a picker of our own (e.g. the category sheet). */
+export function PillButton({
+  label,
+  text,
+  onClick,
+}: {
+  /** Accessible name; the current choice is read after it. */
+  label: string
+  text: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className="pill pill--filter"
+      aria-label={`${label}: ${text}`}
+      aria-haspopup="dialog"
+      onClick={onClick}
+    >
+      <span className="pill__text">{text}</span>
+      <Icon name="chevronDown" size={14} strokeWidth={2.2} className="pill__chevron" />
+    </button>
+  )
+}
+
 export function MonthPill({
   month,
   onChange,
