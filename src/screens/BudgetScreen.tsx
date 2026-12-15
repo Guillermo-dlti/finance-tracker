@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { GroupedSection } from '../components/GroupedSection'
+import { GroupedSection, TitledSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
 import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
@@ -159,7 +158,7 @@ function BudgetDetails({
         />
       </div>
 
-      <Section title="Cuánto puedes gastar">
+      <TitledSection title="Cuánto puedes gastar">
         <TicketLines
           lines={[
             { label: 'Ingresos planeados', cents: ticket.plannedIncomeCents },
@@ -167,9 +166,9 @@ function BudgetDetails({
             { label: 'Puedes gastar', cents: ticket.budgetCents, op: '=' },
           ]}
         />
-      </Section>
+      </TitledSection>
 
-      <Section title="Lo que llevas">
+      <TitledSection title="Lo que llevas">
         <TicketLines
           lines={[
             { label: 'Gastaste', cents: ticket.spentCents },
@@ -182,7 +181,7 @@ function BudgetDetails({
                 : { label: 'Te quedan', cents: ticket.leftCents, op: '=', tone: 'accent' },
           ]}
         />
-      </Section>
+      </TitledSection>
 
       {fixedIds.length > 0 && (
         <GroupedSection title="Gastos fijos">
@@ -203,13 +202,13 @@ function BudgetDetails({
         </GroupedSection>
       )}
 
-      <Section title="En qué se fue">
+      <TitledSection title="En qué se fue">
         <SpendingList
           breakdown={categoryBreakdown(costs)}
           month={month}
           categoriesById={categoriesById}
         />
-      </Section>
+      </TitledSection>
 
       <GroupedSection title="Ahorro del mes" padded>
         <div className="savings__line">
@@ -299,13 +298,3 @@ function BudgetDetails({
 }
 
 /** A small-caps header over content that draws its own card. */
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="section">
-      <div className="section__header">
-        <h2 className="section__title">{title}</h2>
-      </div>
-      {children}
-    </section>
-  )
-}

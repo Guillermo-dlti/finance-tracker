@@ -41,3 +41,18 @@ export function GroupedSection({
     </section>
   )
 }
+
+/**
+ * A section header over free content that brings its own card, e.g. a
+ * ticket or a chart.
+ */
+export function TitledSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="section">
+      <div className="section__header">
+        <h2 className="section__title">{title}</h2>
+      </div>
+      {children}
+    </section>
+  )
+}

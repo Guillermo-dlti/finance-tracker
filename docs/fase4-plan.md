@@ -17,7 +17,7 @@ Al terminar una etapa se marca su casilla en el mismo commit. Para seguir en una
 - [x] Etapa 3: Movimientos
 - [x] Etapa 4: Registro rápido
 - [x] Etapa 5: Presupuesto: Resumen
-- [ ] Etapa 6: Presupuesto: Gráficas (skill dataviz)
+- [x] Etapa 6: Presupuesto: Gráficas (skill dataviz)
 - [ ] Etapa 7: Por revisar
 - [ ] Etapa 8: Ajustes, cuentas y categorías
 - [ ] Etapa 9: Documentación
@@ -35,6 +35,7 @@ Al terminar una etapa se marca su casilla en el mismo commit. Para seguir en una
 - Los fijos por pagar se siguen dibujando en la barra apilada como un segmento gris rayado, porque la lógica de `stackedBar` lo incluye. "Te pasaste" sigue siendo la única barra roja.
 - "Las más usadas" del registro rápido: se cuentan las categorías de los últimos ~100 movimientos (una lectura nueva, sin tocar cálculos) y se muestran 7 chips, más la categoría elegida, más "Ver todas".
 - La pantalla de Login solo se adapta a los tokens; no tiene referencia.
+- "Te costó" en las gráficas usa `--cat-1` y no `--cat-2`: con `--cat-2` el validador de dataviz no distingue bien el gris del acento en la tendencia, ni con visión normal (ΔE 13 en claro y 11 en oscuro; el mínimo es 15). Con `--cat-1` queda en 29 y 25. Se usa el mismo tono en las dos gráficas para que la serie no cambie de color.
 
 ## Etapas (un commit por etapa, sin push)
 

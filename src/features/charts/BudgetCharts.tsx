@@ -1,16 +1,22 @@
 import { useState } from 'react'
+import { ChipGroup } from '../../components/ChipGroup'
+import { GroupedSection, TitledSection } from '../../components/GroupedSection'
+import { MonthPill, PillSelect } from '../../components/PillSelect'
 import { QueryState } from '../../components/QueryState'
 import { useLookups } from '../../data/lookups'
 import { useMonthlyTotals } from '../../data/totals'
+import { TicketLines } from '../budget/TicketLines'
 import { CategoryBars } from './CategoryBars'
 import { CHART_MODE_LABELS, type ChartMode } from './chartModes'
 import { TrendChart } from './TrendChart'
 import { categoryCosts, monthSums, trend } from '../../lib/budget'
-import { addMonths, currentMonth, formatMonth } from '../../lib/dates'
-import { formatCents } from '../../lib/money'
+import { addMonths, currentMonth } from '../../lib/dates'
 
 const TREND_MONTHS = 6
-const MODES: ChartMode[] = ['cost', 'spent', 'refunds']
+const MODE_OPTIONS = (['cost', 'spent', 'refunds'] as const).map((value) => ({
+  value,
+  label: CHART_MODE_LABELS[value],
+}))
 
 /** The "Gráficas" segment of the Budget screen. */
 export function BudgetCharts() {
@@ -21,49 +27,30 @@ export function BudgetCharts() {
   const [windowEnd, setWindowEnd] = useState(thisMonth)
   const [accountId, setAccountId] = useState('')
   const [mode, setMode] = useState<ChartMode>('cost')
-  const { accounts, categoriesById } = useLookups()
+  const { accounts, accountsById, categoriesById } = useLookups()
   const windowStart = addMonths(windowEnd, -(TREND_MONTHS - 1))
   const totals = useMonthlyTotals(windowStart, windowEnd)
 
   function pickMonth(next: string) {
-    setMonth(next)
-    if (next > windowEnd || next < windowStart) setWindowEnd(next)
+    // The native picker sends "" when cleared: go back to this month.
+    const value = next || thisMonth
+    setMonth(value)
+    if (value > windowEnd || value < windowStart) setWindowEnd(value)
   }
 
   const account = accountId || undefined
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived || a.id === accountId)
+  const accountName = accountId ? accountsById.get(accountId)?.name : undefined
 
   return (
     <>
-
-      <div className="filters">
-        <div className="month-picker">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Mes anterior"
-            onClick={() => pickMonth(addMonths(month, -1))}
-          >
-            ‹
-          </button>
-          <span className="month-picker__label" aria-live="polite">
-            {formatMonth(month)}
-          </span>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Mes siguiente"
-            disabled={month >= thisMonth}
-            onClick={() => pickMonth(addMonths(month, 1))}
-          >
-            ›
-          </button>
-        </div>
-        <select
-          className="field__input"
-          aria-label="Cuenta"
+      <div className="pill-row">
+        <MonthPill month={month} onChange={pickMonth} />
+        <PillSelect
+          label="Cuenta"
+          text={accountName ?? 'Todas las cuentas'}
           value={accountId}
-          onChange={(e) => setAccountId(e.target.value)}
+          onChange={setAccountId}
         >
           <option value="">Todas las cuentas</option>
           {activeAccounts.map((a) => (
@@ -71,54 +58,38 @@ export function BudgetCharts() {
               {a.name}
             </option>
           ))}
-        </select>
+        </PillSelect>
       </div>
+
+      <ChipGroup label="Qué mostrar" options={MODE_OPTIONS} value={mode} onChange={setMode} />
 
       {totals.isPending || totals.error ? (
         <QueryState error={totals.error} onRetry={() => totals.refetch()} />
       ) : (
         <>
-          <section className="card" aria-labelledby="by-category-title">
-            <h2 id="by-category-title" className="card__title">
-              Por categoría
-            </h2>
-            <div className="segmented" role="group" aria-label="Qué mostrar">
-              {MODES.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`segmented__item${mode === m ? ' segmented__item--active' : ''}`}
-                  aria-pressed={mode === m}
-                  onClick={() => setMode(m)}
-                >
-                  {CHART_MODE_LABELS[m]}
-                </button>
-              ))}
-            </div>
-            {mode === 'cost' && (
-              <p className="chart-key" aria-hidden="true">
-                <span className="chart-key__item chart-key__item--paid">Pagaste tú</span>
-                <span className="chart-key__item chart-key__item--refunded">Te reembolsaron</span>
-              </p>
-            )}
+          <GroupedSection title="Por categoría" padded>
             <CategoryBars
               mode={mode}
               costs={categoryCosts(totals.data, month, account)}
               categoriesById={categoriesById}
             />
-            <MonthEquation sums={monthSums(totals.data, month, account)} />
-          </section>
+            {mode === 'cost' && (
+              <div className="chart-legend" aria-hidden="true">
+                <span className="chart-legend__key chart-legend__key--cost">Te costó</span>
+                <span className="chart-legend__key chart-legend__key--refunded">Reembolsado</span>
+              </div>
+            )}
+          </GroupedSection>
 
-          <section className="card" aria-labelledby="trend-title">
-            <h2 id="trend-title" className="card__title">
-              Tendencia de {TREND_MONTHS} meses
-            </h2>
+          <MonthEquation sums={monthSums(totals.data, month, account)} />
+
+          <GroupedSection title={`Últimos ${TREND_MONTHS} meses`} padded>
             <TrendChart
               data={trend(totals.data, windowEnd, TREND_MONTHS, account)}
               selected={month}
               onSelect={setMonth}
             />
-          </section>
+          </GroupedSection>
         </>
       )}
     </>
@@ -128,10 +99,14 @@ export function BudgetCharts() {
 /** The month in the three terms: gastaste − te reembolsaron = te costó. */
 function MonthEquation({ sums }: { sums: ReturnType<typeof monthSums> }) {
   return (
-    <p className="month-equation">
-      <span className="muted">Gastaste</span> {formatCents(sums.spentCents)} −{' '}
-      <span className="muted">te reembolsaron</span> {formatCents(sums.refundCents)} ={' '}
-      <span className="muted">te costó</span> <strong>{formatCents(sums.costCents)}</strong>
-    </p>
+    <TitledSection title="La cuenta del mes">
+      <TicketLines
+        lines={[
+          { label: 'Gastaste', cents: sums.spentCents },
+          { label: 'Te reembolsaron', cents: sums.refundCents, op: '−' },
+          { label: 'Te costó', cents: sums.costCents, op: '=' },
+        ]}
+      />
+    </TitledSection>
   )
 }
