@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { QueryState } from '../../components/QueryState'
 import { Sheet } from '../../components/Sheet'
 import { useAccounts } from '../../data/accounts'
 import { useCategories } from '../../data/categories'
@@ -75,7 +76,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
             {dbErrorMessage(loadError)}
           </p>
         ) : loading ? (
-          <p className="muted">Cargando…</p>
+          <QueryState error={null} />
         ) : (
           <TransactionForm
             key={state.key}

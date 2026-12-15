@@ -494,6 +494,10 @@
   overflow: hidden;
 }
 
+.category-bars__track > * {
+  animation: bar-fill 700ms var(--ease-out) both;
+}
+
 .category-bars__solid {
   background: var(--cat-1);
 }
@@ -581,6 +585,8 @@
   width: 12px;
   border-radius: 3px 3px 0 0;
   opacity: 0.4;
+  transform-origin: bottom;
+  animation: bar-rise 600ms var(--ease-out) both;
 }
 
 .trend__bar--income {
@@ -708,7 +714,29 @@
   margin-top: 6px;
 }
 
+/* Segments fill one after the other, left to right. */
+.budget-bar__segment::before {
+  animation: bar-fill 520ms var(--ease-out) both;
+}
+
+.budget-bar__segment:nth-child(2)::before {
+  animation-delay: 90ms;
+}
+
+.budget-bar__segment:nth-child(3)::before {
+  animation-delay: 180ms;
+}
+
+.budget-bar__segment:nth-child(4)::before {
+  animation-delay: 270ms;
+}
+
+.budget-bar__segment:nth-child(n + 5)::before {
+  animation-delay: 360ms;
+}
+
 .budget-bar__over-fill {
+  animation: bar-fill 600ms var(--ease-out) 400ms both;
   display: block;
   min-width: 4px;
   height: 6px;
@@ -859,6 +887,7 @@ a.spending-row:active {
 .spending-row__bar > span {
   border-radius: 2px;
   background: var(--cat-2);
+  animation: bar-fill 700ms var(--ease-out) both;
 }
 
 .spending-row__note {

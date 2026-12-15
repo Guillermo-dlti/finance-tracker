@@ -117,23 +117,29 @@ export function TransactionsScreen() {
       />
 
       {transactions.isPending || transactions.error ? (
-        <QueryState error={transactions.error} onRetry={() => transactions.refetch()} />
+        <QueryState
+          skeleton="days"
+          error={transactions.error}
+          onRetry={() => transactions.refetch()}
+        />
       ) : transactions.data.length === 0 ? (
         <p className="muted">No hay movimientos con estos filtros.</p>
       ) : (
-        groupByDay(transactions.data).map(([day, items]) => (
-          <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
-            {items.map((t) => (
-              <TransactionRow
-                key={t.id}
-                transaction={t}
-                accountsById={accountsById}
-                categoriesById={categoriesById}
-                onSelect={openTransactionSheet}
-              />
-            ))}
-          </GroupedSection>
-        ))
+        <div className="stack reveal">
+          {groupByDay(transactions.data).map(([day, items]) => (
+            <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
+              {items.map((t) => (
+                <TransactionRow
+                  key={t.id}
+                  transaction={t}
+                  accountsById={accountsById}
+                  categoriesById={categoriesById}
+                  onSelect={openTransactionSheet}
+                />
+              ))}
+            </GroupedSection>
+          ))}
+        </div>
       )}
     </main>
   )

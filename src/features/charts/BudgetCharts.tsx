@@ -64,33 +64,33 @@ export function BudgetCharts() {
       <ChipGroup label="Qué mostrar" options={MODE_OPTIONS} value={mode} onChange={setMode} />
 
       {totals.isPending || totals.error ? (
-        <QueryState error={totals.error} onRetry={() => totals.refetch()} />
+        <QueryState skeleton="chart" error={totals.error} onRetry={() => totals.refetch()} />
       ) : (
-        <>
-          <GroupedSection title="Por categoría" padded>
-            <CategoryBars
-              mode={mode}
-              costs={categoryCosts(totals.data, month, account)}
-              categoriesById={categoriesById}
-            />
-            {mode === 'cost' && (
-              <div className="chart-legend" aria-hidden="true">
-                <span className="chart-legend__key chart-legend__key--cost">Te costó</span>
-                <span className="chart-legend__key chart-legend__key--refunded">Reembolsado</span>
-              </div>
-            )}
-          </GroupedSection>
+        <div className="stack reveal">
+            <GroupedSection title="Por categoría" padded>
+              <CategoryBars
+                mode={mode}
+                costs={categoryCosts(totals.data, month, account)}
+                categoriesById={categoriesById}
+              />
+              {mode === 'cost' && (
+                <div className="chart-legend" aria-hidden="true">
+                  <span className="chart-legend__key chart-legend__key--cost">Te costó</span>
+                  <span className="chart-legend__key chart-legend__key--refunded">Reembolsado</span>
+                </div>
+              )}
+            </GroupedSection>
 
-          <MonthEquation sums={monthSums(totals.data, month, account)} />
+            <MonthEquation sums={monthSums(totals.data, month, account)} />
 
-          <GroupedSection title={`Últimos ${TREND_MONTHS} meses`} padded>
-            <TrendChart
-              data={trend(totals.data, windowEnd, TREND_MONTHS, account)}
-              selected={month}
-              onSelect={setMonth}
-            />
-          </GroupedSection>
-        </>
+            <GroupedSection title={`Últimos ${TREND_MONTHS} meses`} padded>
+              <TrendChart
+                data={trend(totals.data, windowEnd, TREND_MONTHS, account)}
+                selected={month}
+                onSelect={setMonth}
+              />
+            </GroupedSection>
+        </div>
       )}
     </>
   )

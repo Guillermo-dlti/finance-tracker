@@ -36,7 +36,7 @@ export function AccountDetailScreen() {
     return (
       <main className="screen">
         <BackHeader title="Cuenta" backTo="/" backLabel="Inicio" />
-        <QueryState error={accounts.error} onRetry={() => accounts.refetch()} />
+        <QueryState skeleton="hero" error={accounts.error} onRetry={() => accounts.refetch()} />
       </main>
     )
   }
@@ -137,23 +137,29 @@ function AccountTransactions({
         </Link>
       </div>
       {transactions.isPending || transactions.error ? (
-        <QueryState error={transactions.error} onRetry={() => transactions.refetch()} />
+        <QueryState
+          skeleton="days"
+          error={transactions.error}
+          onRetry={() => transactions.refetch()}
+        />
       ) : transactions.data.length === 0 ? (
         <p className="muted">Sin movimientos este mes.</p>
       ) : (
-        groupByDay(transactions.data).map(([day, items]) => (
-          <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
-            {items.map((t) => (
-              <TransactionRow
-                key={t.id}
-                transaction={t}
-                accountsById={accountsById}
-                categoriesById={categoriesById}
-                onSelect={openTransactionSheet}
-              />
-            ))}
-          </GroupedSection>
-        ))
+        <div className="stack reveal">
+          {groupByDay(transactions.data).map(([day, items]) => (
+            <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
+              {items.map((t) => (
+                <TransactionRow
+                  key={t.id}
+                  transaction={t}
+                  accountsById={accountsById}
+                  categoriesById={categoriesById}
+                  onSelect={openTransactionSheet}
+                />
+              ))}
+            </GroupedSection>
+          ))}
+        </div>
       )}
     </>
   )

@@ -93,7 +93,11 @@ function BudgetSummary({ today }: { today: string }) {
   const loading = queries.some((q) => q.isPending)
 
   return failed || loading ? (
-    <QueryState error={failed?.error} onRetry={() => queries.forEach((q) => q.refetch())} />
+    <QueryState
+      skeleton="hero"
+      error={failed?.error}
+      onRetry={() => queries.forEach((q) => q.refetch())}
+    />
   ) : !config.data ? (
     <section className="group group--padded">
       <p>Aún no tienes presupuesto. Captura tus ingresos del mes y cuánto quieres ahorrar.</p>
@@ -146,166 +150,166 @@ function BudgetDetails({
   const committed = ticket.costCents + ticket.fixed.pendingCents
 
   return (
-    <>
-      <div className="budget-hero">
-        <p className="hero-label">{hero.label}</p>
-        <p className={`hero-number${hero.over ? ' danger' : ''}`}>{formatCents(hero.amountCents)}</p>
-        {hero.detail && <p className="hero-sub">{hero.detail}</p>}
-        {ticket.level === 'warning' && (
-          <p className="hero-sub">
-            Llevas el {percentUsed(committed, ticket.budgetCents)} % de lo que puedes gastar.
-          </p>
-        )}
-        <StackedBudgetBar
-          bar={bar}
-          costByCategory={costByCategory}
-          pendingCents={ticket.fixed.pendingCents}
-          categoriesById={categoriesById}
-          label={barLabel(ticket)}
-        />
-      </div>
-
-      <TitledSection title="Cuánto puedes gastar">
-        <TicketLines
-          lines={[
-            { label: 'Ingresos planeados', cents: ticket.plannedIncomeCents },
-            { label: `Ahorro (${ticket.savingsPct} %)`, cents: ticket.savingsGoalCents, op: '−' },
-            { label: 'Puedes gastar', cents: ticket.budgetCents, op: '=' },
-          ]}
-        />
-      </TitledSection>
-
-      <TitledSection title="Lo que llevas">
-        <TicketLines
-          lines={[
-            { label: 'Gastaste', cents: ticket.spentCents },
-            { label: 'Te reembolsaron', cents: ticket.refundCents, op: '−' },
-            { label: 'Te costó', cents: ticket.costCents, op: '=' },
-            ticket.overCents > 0
-              ? { label: 'Te pasaste por', cents: ticket.overCents, op: '=', tone: 'danger' }
-              : ticket.leftCents < 0
-                ? { label: 'Con los fijos te faltan', cents: -ticket.leftCents, op: '=' }
-                : { label: 'Te quedan', cents: ticket.leftCents, op: '=', tone: 'accent' },
-          ]}
-        />
-      </TitledSection>
-
-      {fixedIds.length > 0 && (
-        <GroupedSection title="Gastos fijos">
-          {ticket.fixed.items.map((item) => (
-            <ListRow
-              key={item.categoryId}
-              title={name(item.categoryId)}
-              subtitle={fixedStatus(item)}
-              value={formatCents(item.reservedCents)}
-              valueClassName={item.reservedCents === 0 ? 'muted' : undefined}
-            />
-          ))}
-          <ListRow
-            className="row--result"
-            title="Libre para lo demás"
-            value={formatCents(ticket.freeCents)}
-          />
-        </GroupedSection>
-      )}
-
-      <TitledSection title="En qué se fue">
-        <SpendingList
-          breakdown={categoryBreakdown(costs)}
-          month={month}
-          categoriesById={categoriesById}
-        />
-      </TitledSection>
-
-      <GroupedSection title="Ahorro del mes" padded>
-        <div className="savings__line">
-          <span className="savings__amount">{formatCents(ticket.savedCents)}</span>
-          {savedVsGoal >= 0 ? (
-            <span className="savings__goal amount--income">
-              +{formatCents(savedVsGoal)} sobre tu meta
-            </span>
-          ) : (
-            <span className="savings__goal muted">te faltan {formatCents(-savedVsGoal)}</span>
+    <div className="stack reveal">
+        <div className="budget-hero">
+          <p className="hero-label">{hero.label}</p>
+          <p className={`hero-number${hero.over ? ' danger' : ''}`}>{formatCents(hero.amountCents)}</p>
+          {hero.detail && <p className="hero-sub">{hero.detail}</p>}
+          {ticket.level === 'warning' && (
+            <p className="hero-sub">
+              Llevas el {percentUsed(committed, ticket.budgetCents)} % de lo que puedes gastar.
+            </p>
           )}
+          <StackedBudgetBar
+            bar={bar}
+            costByCategory={costByCategory}
+            pendingCents={ticket.fixed.pendingCents}
+            categoriesById={categoriesById}
+            label={barLabel(ticket)}
+          />
         </div>
-        <ProgressBar
-          value={Math.max(0, ticket.savedCents)}
-          max={ticket.savingsGoalCents}
-          label="Ahorro del mes"
-          valueText={`${formatCents(ticket.savedCents)} de ${formatCents(ticket.savingsGoalCents)}`}
-        />
-        <p className="savings__note">
-          Meta {formatCents(ticket.savingsGoalCents)} ({ticket.savingsPct} %) · ingresos{' '}
-          {formatCents(ticket.incomeCents)} − te costó {formatCents(ticket.costCents)}
-        </p>
-      </GroupedSection>
 
-      {limits.length > 0 && (
-        <GroupedSection title="Límites por categoría" as="ul">
-          {limits.map((limit) => {
-            const spent = costByCategory.get(limit.categoryId) ?? 0
-            const warning = budgetWarning(spent, limit.limitCents)
-            const level = budgetLevel(spent, limit.limitCents)
+        <TitledSection title="Cuánto puedes gastar">
+          <TicketLines
+            lines={[
+              { label: 'Ingresos planeados', cents: ticket.plannedIncomeCents },
+              { label: `Ahorro (${ticket.savingsPct} %)`, cents: ticket.savingsGoalCents, op: '−' },
+              { label: 'Puedes gastar', cents: ticket.budgetCents, op: '=' },
+            ]}
+          />
+        </TitledSection>
+
+        <TitledSection title="Lo que llevas">
+          <TicketLines
+            lines={[
+              { label: 'Gastaste', cents: ticket.spentCents },
+              { label: 'Te reembolsaron', cents: ticket.refundCents, op: '−' },
+              { label: 'Te costó', cents: ticket.costCents, op: '=' },
+              ticket.overCents > 0
+                ? { label: 'Te pasaste por', cents: ticket.overCents, op: '=', tone: 'danger' }
+                : ticket.leftCents < 0
+                  ? { label: 'Con los fijos te faltan', cents: -ticket.leftCents, op: '=' }
+                  : { label: 'Te quedan', cents: ticket.leftCents, op: '=', tone: 'accent' },
+            ]}
+          />
+        </TitledSection>
+
+        {fixedIds.length > 0 && (
+          <GroupedSection title="Gastos fijos">
+            {ticket.fixed.items.map((item) => (
+              <ListRow
+                key={item.categoryId}
+                title={name(item.categoryId)}
+                subtitle={fixedStatus(item)}
+                value={formatCents(item.reservedCents)}
+                valueClassName={item.reservedCents === 0 ? 'muted' : undefined}
+              />
+            ))}
+            <ListRow
+              className="row--result"
+              title="Libre para lo demás"
+              value={formatCents(ticket.freeCents)}
+            />
+          </GroupedSection>
+        )}
+
+        <TitledSection title="En qué se fue">
+          <SpendingList
+            breakdown={categoryBreakdown(costs)}
+            month={month}
+            categoriesById={categoriesById}
+          />
+        </TitledSection>
+
+        <GroupedSection title="Ahorro del mes" padded>
+          <div className="savings__line">
+            <span className="savings__amount">{formatCents(ticket.savedCents)}</span>
+            {savedVsGoal >= 0 ? (
+              <span className="savings__goal amount--income">
+                +{formatCents(savedVsGoal)} sobre tu meta
+              </span>
+            ) : (
+              <span className="savings__goal muted">te faltan {formatCents(-savedVsGoal)}</span>
+            )}
+          </div>
+          <ProgressBar
+            value={Math.max(0, ticket.savedCents)}
+            max={ticket.savingsGoalCents}
+            label="Ahorro del mes"
+            valueText={`${formatCents(ticket.savedCents)} de ${formatCents(ticket.savingsGoalCents)}`}
+          />
+          <p className="savings__note">
+            Meta {formatCents(ticket.savingsGoalCents)} ({ticket.savingsPct} %) · ingresos{' '}
+            {formatCents(ticket.incomeCents)} − te costó {formatCents(ticket.costCents)}
+          </p>
+        </GroupedSection>
+
+        {limits.length > 0 && (
+          <GroupedSection title="Límites por categoría" as="ul">
+            {limits.map((limit) => {
+              const spent = costByCategory.get(limit.categoryId) ?? 0
+              const warning = budgetWarning(spent, limit.limitCents)
+              const level = budgetLevel(spent, limit.limitCents)
+              return (
+                <li key={limit.categoryId} className="limit-row">
+                  <div className="limit-row__line">
+                    <span>{name(limit.categoryId)}</span>
+                    <span className="limit-row__amounts">
+                      {formatCents(spent)}
+                      <span className="muted"> de {formatCents(limit.limitCents)}</span>
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={spent}
+                    max={limit.limitCents}
+                    level={level === 'over' && spent > limit.limitCents ? 'over' : 'ok'}
+                    label={`Te costó ${name(limit.categoryId)}`}
+                    valueText={`${formatCents(spent)} de ${formatCents(limit.limitCents)}`}
+                  />
+                  {warning && (
+                    <p className={`limit-row__warning${spent > limit.limitCents ? ' danger' : ''}`}>
+                      {warning}
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+          </GroupedSection>
+        )}
+
+        <GroupedSection
+          title={`Ahorro en ${year}`}
+          footer="El total solo suma los meses con presupuesto."
+          action={
+            !fullYear && hiddenMonths > 0 && pastRows.length > 0
+              ? { label: 'Ver año completo', onClick: () => setFullYear(true) }
+              : undefined
+          }
+        >
+          {yearRows.map((row) => {
+            const reached = row.goalCents !== null && !row.inProgress && row.savingsCents >= row.goalCents
             return (
-              <li key={limit.categoryId} className="limit-row">
-                <div className="limit-row__line">
-                  <span>{name(limit.categoryId)}</span>
-                  <span className="limit-row__amounts">
-                    {formatCents(spent)}
-                    <span className="muted"> de {formatCents(limit.limitCents)}</span>
-                  </span>
-                </div>
-                <ProgressBar
-                  value={spent}
-                  max={limit.limitCents}
-                  level={level === 'over' && spent > limit.limitCents ? 'over' : 'ok'}
-                  label={`Te costó ${name(limit.categoryId)}`}
-                  valueText={`${formatCents(spent)} de ${formatCents(limit.limitCents)}`}
-                />
-                {warning && (
-                  <p className={`limit-row__warning${spent > limit.limitCents ? ' danger' : ''}`}>
-                    {warning}
-                  </p>
-                )}
-              </li>
+              <ListRow
+                key={row.month}
+                title={monthAbbr(row.month)}
+                subtitle={row.inProgress ? 'En curso' : undefined}
+                value={formatCents(row.savingsCents)}
+                valueClassName={reached ? 'amount--income' : undefined}
+                valueSub={row.goalCents === null ? 'Sin meta' : `Meta ${formatCents(row.goalCents)}`}
+              />
             )
           })}
+          <ListRow
+            className="row--result"
+            title="Total"
+            value={formatCents(overview.totalSavingsCents)}
+            valueClassName={
+              overview.totalSavingsCents >= overview.totalGoalCents ? 'amount--income' : undefined
+            }
+            valueSub={`Meta ${formatCents(overview.totalGoalCents)}`}
+          />
         </GroupedSection>
-      )}
-
-      <GroupedSection
-        title={`Ahorro en ${year}`}
-        footer="El total solo suma los meses con presupuesto."
-        action={
-          !fullYear && hiddenMonths > 0 && pastRows.length > 0
-            ? { label: 'Ver año completo', onClick: () => setFullYear(true) }
-            : undefined
-        }
-      >
-        {yearRows.map((row) => {
-          const reached = row.goalCents !== null && !row.inProgress && row.savingsCents >= row.goalCents
-          return (
-            <ListRow
-              key={row.month}
-              title={monthAbbr(row.month)}
-              subtitle={row.inProgress ? 'En curso' : undefined}
-              value={formatCents(row.savingsCents)}
-              valueClassName={reached ? 'amount--income' : undefined}
-              valueSub={row.goalCents === null ? 'Sin meta' : `Meta ${formatCents(row.goalCents)}`}
-            />
-          )
-        })}
-        <ListRow
-          className="row--result"
-          title="Total"
-          value={formatCents(overview.totalSavingsCents)}
-          valueClassName={
-            overview.totalSavingsCents >= overview.totalGoalCents ? 'amount--income' : undefined
-          }
-          valueSub={`Meta ${formatCents(overview.totalGoalCents)}`}
-        />
-      </GroupedSection>
-    </>
+    </div>
   )
 }
 

@@ -69,7 +69,7 @@ export function HomeScreen() {
             </Link>
           </div>
         ) : (
-          <div className="group">
+          <div className="group reveal">
             {activeAccounts.map((account) => {
               const s = accountSummary(account, balances.data?.get(account.id), today)
               return (
@@ -101,7 +101,7 @@ export function HomeScreen() {
         ) : recent.data.length === 0 ? (
           <p className="muted">Todavía no hay movimientos. Toca + para registrar uno.</p>
         ) : (
-          <ul className="group">
+          <ul className="group reveal">
             {recent.data.map((t) => (
               <TransactionRow
                 key={t.id}
@@ -135,6 +135,7 @@ function BudgetHero({
   if (config.isPending || config.error || totals.isPending || totals.error) {
     return (
       <QueryState
+        skeleton="hero"
         error={config.error ?? totals.error}
         onRetry={() => {
           config.refetch()
@@ -165,7 +166,7 @@ function BudgetHero({
   const hero = homeHero(ticket, month)
 
   return (
-    <div className="home-hero">
+    <div className="home-hero reveal">
       <p className="hero-label">{hero.label}</p>
       <p className={`hero-number${hero.over ? ' danger' : ''}`}>{formatCents(hero.amountCents)}</p>
       {hero.detail && <p className="hero-sub">{hero.detail}</p>}
