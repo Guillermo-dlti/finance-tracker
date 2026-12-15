@@ -3,11 +3,61 @@
 /* ---------- Tab layout ---------- */
 
 .tab-layout {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   /* Content scrolls under the floating bar but can always clear it. */
   padding-bottom: calc(var(--tabbar-height) + var(--tabbar-bottom) + 16px - var(--safe-bottom));
+}
+
+/* ---------- Pull to refresh ---------- */
+
+.ptr__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* Lets go with a spring; follows the finger exactly while dragging. */
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+
+.ptr__content--dragging,
+.ptr__indicator--dragging {
+  transition: none;
+}
+
+/* Centered in the gap the pull opens above the content. */
+.ptr__indicator {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  color: var(--text-2);
+  opacity: var(--progress, 0);
+  transform: translate(-50%, calc(var(--pull, 0px) / 2 - 11px));
+  transition:
+    transform var(--dur-med) var(--ease-spring),
+    opacity var(--dur-fast) var(--ease-out);
+  pointer-events: none;
+}
+
+/* The arrow turns with the pull, then spins while it reloads. */
+.ptr__icon {
+  transform: rotate(calc(var(--progress, 0) * 300deg));
+}
+
+.ptr__indicator--refreshing {
+  opacity: 1;
+}
+
+.ptr__indicator--refreshing .ptr__icon {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ---------- Floating glass tab bar ---------- */
@@ -174,7 +224,8 @@
 /* Shrinks toward its left edge and fades as the page scrolls under the bar. */
 .large-title--collapsible {
   transform-origin: left bottom;
-  transform: scale(calc(1 - var(--collapse) * 0.12));
+  /* --stretch comes from pull to refresh: the title grows a bit, like iOS. */
+  transform: scale(calc(1 - var(--collapse) * 0.12 + var(--stretch, 0)));
   opacity: calc(1 - var(--collapse) * 1.4);
 }
 

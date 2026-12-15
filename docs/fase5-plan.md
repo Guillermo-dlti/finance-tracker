@@ -33,7 +33,7 @@ Al terminar una etapa se marca su casilla en el mismo commit. Para seguir en una
 - [x] Etapa 3: Hoja arrastrable y selector de categorías
 - [x] Etapa 4: Teclado numérico del registro rápido
 - [x] Etapa 5: Skeletons y barras animadas
-- [ ] Etapa 6: Deslizar para recargar
+- [x] Etapa 6: Deslizar para recargar
 - [ ] Etapa 7: Gestos en filas, borrar con deshacer y estado vacío
 - [ ] Etapa 8: Selección múltiple y Confirmar todos
 - [ ] Etapa 9: Ahorro del año (Resumen + gráfica)
