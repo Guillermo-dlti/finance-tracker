@@ -387,3 +387,18 @@ select.field__input {
   height: var(--tap);
   accent-color: var(--accent);
 }
+
+/* Every animation and transition is a response, never needed to understand
+   the screen: with reduced motion they jump straight to the end. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

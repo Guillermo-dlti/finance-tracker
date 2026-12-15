@@ -29,7 +29,7 @@ Límites: no cambia ninguna lógica ni ningún cálculo. Las únicas acciones nu
 Al terminar una etapa se marca su casilla en el mismo commit. Para seguir en una conversación nueva: "Continúa con la siguiente etapa de docs/fase5-plan.md".
 
 - [x] Etapa 1: Pestaña Más y Correos de Gmail
-- [ ] Etapa 2: Vidrio iOS 26 y título que se encoge
+- [x] Etapa 2: Vidrio iOS 26 y título que se encoge
 - [ ] Etapa 3: Hoja arrastrable y selector de categorías
 - [ ] Etapa 4: Teclado numérico del registro rápido
 - [ ] Etapa 5: Skeletons y barras animadas

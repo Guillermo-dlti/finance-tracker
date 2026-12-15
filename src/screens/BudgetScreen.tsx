@@ -4,6 +4,7 @@ import { GroupedSection, TitledSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
 import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
+import { LargeTitle } from '../components/LargeTitle'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { useBudgetMonth, useBudgetYear } from '../data/budget'
 import { useLookups } from '../data/lookups'
@@ -54,17 +55,18 @@ export function BudgetScreen() {
 
   return (
     <main className="screen">
-      <header className="title-bar">
-        <div className="title-bar__text">
-          <h1 className="large-title">Presupuesto</h1>
-          <p className="screen__subtitle">{formatMonth(month)}</p>
-        </div>
-        {view === 'resumen' && config.data && (
-          <Link to="/presupuesto/editar" className="pill">
-            Editar
-          </Link>
-        )}
-      </header>
+      <LargeTitle
+        title="Presupuesto"
+        subtitle={formatMonth(month)}
+        action={
+          view === 'resumen' &&
+          config.data && (
+            <Link to="/presupuesto/editar" className="pill">
+              Editar
+            </Link>
+          )
+        }
+      />
 
       <SegmentedControl
         label="Vista"

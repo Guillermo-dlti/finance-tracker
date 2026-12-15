@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { GroupedSection } from '../../components/GroupedSection'
+import { LargeTitle } from '../../components/LargeTitle'
 import { ListRow } from '../../components/ListRow'
 import { useAuth } from '../../auth/authContext'
 import { useImportErrorCount, usePendingReviewCount } from '../../data/review'
@@ -20,7 +21,7 @@ export function MoreScreen() {
 
   return (
     <main className="screen">
-      <h1 className="large-title">Más</h1>
+      <LargeTitle title="Más" />
 
       <GroupedSection title="Gmail">
         <ListRow

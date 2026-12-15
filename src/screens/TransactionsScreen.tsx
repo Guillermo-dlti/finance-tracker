@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router'
 import { ChipGroup } from '../components/ChipGroup'
 import { GroupedSection } from '../components/GroupedSection'
+import { LargeTitle } from '../components/LargeTitle'
 import { MonthPill, PillSelect } from '../components/PillSelect'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
@@ -59,7 +60,7 @@ export function TransactionsScreen() {
 
   return (
     <main className="screen screen--movements">
-      <h1 className="screen__title">Movimientos</h1>
+      <LargeTitle title="Movimientos" />
 
       <div className="pill-row">
         <MonthPill month={month} onChange={(value) => setParam('mes', value)} />

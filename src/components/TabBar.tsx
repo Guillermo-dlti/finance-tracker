@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link, useLocation, type Location } from 'react-router'
 import { Icon, type IconName } from './Icon'
 
@@ -33,8 +34,14 @@ function isActive(tab: Tab, path: string): boolean {
 /** Floating glass capsule with the four sections. */
 export function TabBar() {
   const pathname = tabPath(useLocation())
+  const activeIndex = tabs.findIndex((tab) => isActive(tab, pathname))
   return (
-    <nav className="tabbar" aria-label="Secciones">
+    <nav
+      className="tabbar"
+      aria-label="Secciones"
+      style={{ '--tab-count': tabs.length, '--tab-index': activeIndex } as CSSProperties}
+    >
+      {activeIndex >= 0 && <span className="tabbar__pill" aria-hidden="true" />}
       {tabs.map((tab) => {
         const active = isActive(tab, pathname)
         return (

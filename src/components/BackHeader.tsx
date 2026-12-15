@@ -1,24 +1,18 @@
-import { Link } from 'react-router'
-import { Icon } from './Icon'
+import type { ReactNode } from 'react'
+import { LargeTitle } from './LargeTitle'
 
-/** Header of a pushed screen: "‹ Parent" link, then the large title. */
+/** Header of a pushed screen: "‹ Parent" link, then the large title that collapses on scroll. */
 export function BackHeader({
   title,
   backTo,
   backLabel,
+  action,
 }: {
   title: string
   backTo: string
   /** Name of the screen it goes back to. */
   backLabel: string
+  action?: ReactNode
 }) {
-  return (
-    <header className="back-header">
-      <Link to={backTo} className="back-header__back" aria-label={`Volver a ${backLabel}`}>
-        <Icon name="chevronLeft" size={22} strokeWidth={2.2} />
-        {backLabel}
-      </Link>
-      <h1 className="large-title">{title}</h1>
-    </header>
-  )
+  return <LargeTitle title={title} back={{ to: backTo, label: backLabel }} action={action} />
 }
