@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { ChipGroup } from '../../components/ChipGroup'
 import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import { IncomeBudgetFields } from '../transactions/IncomeBudgetFields'
@@ -72,7 +73,6 @@ export function ReviewCard({
     : (account?.name ?? '?')
   const sign = t.type === 'expense' ? '−' : t.type === 'income' ? '+' : ''
   const amountId = `review-amount-${t.id}`
-  const categoryFieldId = `review-category-${t.id}`
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -104,7 +104,7 @@ export function ReviewCard({
             </span>
           </div>
           {t.amount_cents !== null && (
-            <span className={`tx-row__amount tx-row__amount--${t.type}`}>
+            <span className={`review-card__amount review-card__amount--${t.type}`}>
               {sign}
               {formatCents(t.amount_cents)}
             </span>
@@ -118,64 +118,62 @@ export function ReviewCard({
           </p>
         )}
 
-        <div className="review-card__fields">
-          <div className="field">
-            <label className="field__label" htmlFor={amountId}>
-              Monto
+        <section className="section">
+          <div className="group">
+            <label className="row field-row">
+              <span className="row__title field-row__label">Monto</span>
+              <input
+                id={amountId}
+                className="field-row__input"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0.00"
+                aria-label="Monto"
+                value={amount}
+                aria-describedby={suggestionNote ? `${amountId}-hint` : undefined}
+                onChange={(e) => setEditedAmount(e.target.value)}
+              />
             </label>
-            <input
-              id={amountId}
-              className="field__input"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0.00"
-              value={amount}
-              aria-describedby={suggestionNote ? `${amountId}-hint` : undefined}
-              onChange={(e) => setEditedAmount(e.target.value)}
-            />
-            {suggestionNote && (
-              <span id={`${amountId}-hint`} className="field__hint">
-                {suggestionNote}
-              </span>
-            )}
           </div>
-
-          {!isTransfer && (
-            <label className="field" htmlFor={categoryFieldId}>
-              <span className="field__label">
-                Categoría{t.category_id && categoryId === t.category_id ? ' (sugerida)' : ''}
-              </span>
-              <select
-                id={categoryFieldId}
-                className="field__input"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-              >
-                <option value="">Elige una categoría</option>
-                {categoryOptions.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.icon} {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {suggestionNote && (
+            <p id={`${amountId}-hint`} className="section__footer">
+              {suggestionNote}
+            </p>
           )}
+        </section>
 
-          {t.type === 'income' && categoryId && (
-            <IncomeBudgetFields
-              idPrefix={`review-${t.id}`}
-              date={t.occurred_on}
-              isRefund={isRefund}
-              budgetMonth={budgetMonth}
-              onBudgetMonthChange={setBudgetMonth}
-              categories={categories}
-              refundCents={parseAmountToCents(amount)}
-              splits={splitRows}
-              onSplitsChange={setSplitRows}
+        {!isTransfer && (
+          <section className="section">
+            <div className="section__header">
+              <h3 className="section__title">
+                Categoría{t.category_id && categoryId === t.category_id ? ' · sugerida' : ''}
+              </h3>
+            </div>
+            <ChipGroup
+              radio
+              large
+              label="Categoría"
+              options={categoryOptions.map((c) => ({ value: c.id, label: c.name }))}
+              value={categoryId || null}
+              onChange={setCategoryId}
             />
-          )}
-        </div>
+          </section>
+        )}
+
+        {t.type === 'income' && categoryId && (
+          <IncomeBudgetFields
+            idPrefix={`review-${t.id}`}
+            date={t.occurred_on}
+            isRefund={isRefund}
+            budgetMonth={budgetMonth}
+            onBudgetMonthChange={setBudgetMonth}
+            categories={categories}
+            refundCents={parseAmountToCents(amount)}
+            splits={splitRows}
+            onSplitsChange={setSplitRows}
+          />
+        )}
 
         {shownError && (
           <p className="alert" role="alert">
@@ -184,16 +182,16 @@ export function ReviewCard({
         )}
 
         <div className="review-card__actions">
+          <button type="submit" className="button button--primary" disabled={busy}>
+            Confirmar
+          </button>
           <button
             type="button"
-            className={`button ${duplicate ? 'button--danger' : 'button--secondary'}`}
+            className={`button button--link${duplicate ? ' button--destructive' : ''}`}
             disabled={busy}
             onClick={onDiscard}
           >
             {duplicate ? 'Es duplicado, descartar' : 'Descartar'}
-          </button>
-          <button type="submit" className="button button--primary" disabled={busy}>
-            Confirmar
           </button>
         </div>
       </form>

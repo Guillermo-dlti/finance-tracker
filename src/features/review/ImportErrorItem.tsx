@@ -75,11 +75,11 @@ export function ImportErrorItem({ item, busy = false, onResolve }: ImportErrorIt
 
       <div className="review-card__actions">
         {item.body && (
-          <button type="button" className="button button--secondary" onClick={copy}>
+          <button type="button" className="button button--link" onClick={copy}>
             {copied ? 'Copiado' : isHtml && showHtml ? 'Copiar HTML' : 'Copiar texto'}
           </button>
         )}
-        <button type="button" className="button button--secondary" disabled={busy} onClick={onResolve}>
+        <button type="button" className="button button--link" disabled={busy} onClick={onResolve}>
           Marcar como resuelto
         </button>
       </div>

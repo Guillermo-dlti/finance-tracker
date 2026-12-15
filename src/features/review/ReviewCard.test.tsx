@@ -85,7 +85,8 @@ describe('ReviewCard', () => {
   it('confirms with the suggested category and the imported amount', async () => {
     const { onConfirm, user } = setup({ transaction: imported({ category_id: 'cat-food' }) })
 
-    expect(screen.getByText('Categoría (sugerida)')).toBeInTheDocument()
+    expect(screen.getByText('Categoría · sugerida')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Comida' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(onConfirm).toHaveBeenCalledWith({ amount_cents: 123450, category_id: 'cat-food', budget_month: null, refund_splits: [] })
@@ -94,7 +95,7 @@ describe('ReviewCard', () => {
   it('lets correcting the category and the amount', async () => {
     const { onConfirm, user } = setup({ transaction: imported({ category_id: 'cat-food' }) })
 
-    await user.selectOptions(screen.getByRole('combobox', { name: /Categoría/ }), 'cat-other')
+    await user.click(screen.getByRole('radio', { name: 'Otros' }))
     const amount = screen.getByRole('textbox', { name: 'Monto' })
     await user.clear(amount)
     await user.type(amount, '99.90')
@@ -111,7 +112,7 @@ describe('ReviewCard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Elige una categoría.')
     expect(onConfirm).not.toHaveBeenCalled()
     // Only expense categories are offered for an expense.
-    expect(screen.queryByRole('option', { name: /Sueldo/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Sueldo' })).not.toBeInTheDocument()
   })
 
   it('discards', async () => {
@@ -150,7 +151,7 @@ describe('ReviewCard', () => {
     })
 
     expect(screen.getByText('Sugerido: saldo del periodo 5 dic – 4 ene')).toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Categoría' })).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Monto' })).toHaveValue('5000.00')
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 

@@ -358,23 +358,22 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.review-card,
-.import-error {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--surface);
+  gap: 28px;
 }
 
 .review-card__form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
+
+.import-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 
 .review-card__header {
@@ -382,6 +381,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding: 0 4px;
 }
 
 .review-card__text,
@@ -393,8 +393,15 @@
 }
 
 .review-card__title {
+  font-size: 20px;
+  line-height: 25px;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.import-error .review-card__title {
+  font-size: 17px;
+  line-height: 22px;
 }
 
 .review-card__subtitle {
@@ -402,44 +409,55 @@
   color: var(--text-2);
 }
 
+.review-card__amount {
+  flex: none;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-card__amount--income {
+  color: var(--accent);
+}
+
+.review-card__amount--transfer {
+  color: var(--text-2);
+}
+
 .review-card__warning {
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
   background: var(--accent-soft);
   color: var(--text);
   font-size: 14px;
 }
 
-.review-card__fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.review-card__fields .field {
-  min-width: 0;
-}
-
-.review-card__fields .field:only-child {
-  grid-column: 1 / -1;
-}
-
-.review-card__fields .field__input {
-  background-color: var(--bg);
-}
-
 .review-card__actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.review-card__actions .button:only-child {
-  grid-column: 1 / -1;
+.import-error__text .field__hint {
+  font-size: 13px;
+  color: var(--text-2);
 }
 
-.review-errors__hint {
-  margin-bottom: 8px;
+.import-error .review-card__actions {
+  flex-direction: row;
+  gap: 16px;
+}
+
+.review-empty {
+  margin: 0;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.row__value--muted {
+  color: var(--text-2);
+  font-size: 15px;
 }
 
 .import-error__details summary {
@@ -463,7 +481,7 @@
   overflow: auto;
   padding: 12px;
   border-radius: 12px;
-  background: var(--bg);
+  background: var(--fill);
   font-size: 13px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1088,22 +1106,11 @@ input.edit-row__name::placeholder {
 
 .ignored-emails__summary {
   min-height: var(--tap);
-  padding: 12px 0;
-  color: var(--text-2);
+  padding: 12px 4px;
+  color: var(--accent);
   cursor: pointer;
 }
 
-.ignored-emails__list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ignored-emails__item {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+.ignored-emails[open] > .ignored-emails__summary {
+  padding-bottom: 8px;
 }

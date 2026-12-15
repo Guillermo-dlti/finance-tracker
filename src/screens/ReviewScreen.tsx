@@ -1,4 +1,6 @@
 import { BackHeader } from '../components/BackHeader'
+import { GroupedSection, TitledSection } from '../components/GroupedSection'
+import { ListRow } from '../components/ListRow'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import {
@@ -39,10 +41,7 @@ export function ReviewScreen() {
         <QueryState error={pending.error} onRetry={() => pending.refetch()} />
       ) : (
         items.length > 0 && (
-          <section aria-labelledby="review-pending-title">
-            <h2 id="review-pending-title" className="section-title">
-              Importados de Gmail ({items.length})
-            </h2>
+          <TitledSection title={`Importados de Gmail · ${items.length}`}>
             <ul className="review-list">
               {items.map((t) => (
                 <ReviewItem
@@ -58,7 +57,7 @@ export function ReviewScreen() {
                 />
               ))}
             </ul>
-          </section>
+          </TitledSection>
         )
       )}
 
@@ -66,27 +65,27 @@ export function ReviewScreen() {
         <QueryState error={errors.error} onRetry={() => errors.refetch()} />
       ) : (
         errorItems.length > 0 && (
-          <section aria-labelledby="review-errors-title">
-            <h2 id="review-errors-title" className="section-title">
-              Correos no reconocidos ({errorItems.length})
-            </h2>
-            <p className="field__hint review-errors__hint">
-              Captúralos a mano o copia el texto para corregir el lector. Antes de guardarlo como
-              ejemplo de prueba, cambia los datos reales por inventados.
-            </p>
+          <TitledSection title={`Correos no reconocidos · ${errorItems.length}`}>
             <ul className="review-list">
               {errorItems.map((item) => (
                 <ErrorItem key={item.id} item={item} />
               ))}
             </ul>
-          </section>
+            <p className="section__footer">
+              Captúralos a mano o copia el texto para corregir el lector. Antes de guardarlo como
+              ejemplo de prueba, cambia los datos reales por inventados.
+            </p>
+          </TitledSection>
         )
       )}
 
       {loaded && !pending.error && !errors.error && items.length === 0 && errorItems.length === 0 && (
-        <p className="muted">
-          Todo al día. Aquí aparecen las compras y movimientos que llegan por correo de Santander.
-        </p>
+        <GroupedSection
+          padded
+          footer="Aquí aparecen las compras y movimientos que llegan por correo de Santander."
+        >
+          <p className="review-empty">Todo al día</p>
+        </GroupedSection>
       )}
 
       <IgnoredEmails />
@@ -172,20 +171,18 @@ function IgnoredEmails() {
         Ver correos ignorados ({list.length}
         {list.length >= 50 ? '+' : ''})
       </summary>
-      <p className="field__hint">
-        Correos de Santander que no son movimientos (promociones, avisos). Si alguno sí era un
-        movimiento, captúralo a mano.
-      </p>
-      <ul className="ignored-emails__list">
+      <GroupedSection
+        footer="Correos de Santander que no son movimientos (promociones, avisos). Si alguno sí era un movimiento, captúralo a mano."
+      >
         {list.map((item) => (
-          <li key={item.id} className="ignored-emails__item">
-            <span>{item.subject || '(sin asunto)'}</span>
-            <span className="muted">
-              {receivedFormatter.format(new Date(item.received_at ?? item.created_at))}
-            </span>
-          </li>
+          <ListRow
+            key={item.id}
+            title={item.subject || '(sin asunto)'}
+            value={receivedFormatter.format(new Date(item.received_at ?? item.created_at))}
+            valueClassName="row__value--muted"
+          />
         ))}
-      </ul>
+      </GroupedSection>
     </details>
   )
 }
