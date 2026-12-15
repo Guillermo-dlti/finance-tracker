@@ -11,7 +11,7 @@ export function AccountsScreen() {
 
   return (
     <main className="screen">
-      <BackHeader title="Cuentas" backTo="/ajustes" />
+      <BackHeader title="Cuentas" backTo="/ajustes" backLabel="Ajustes" />
 
       <Link to="/ajustes/cuentas/nueva" className="button button--primary">
         Nueva cuenta

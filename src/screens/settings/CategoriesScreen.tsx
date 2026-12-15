@@ -33,7 +33,7 @@ export function CategoriesScreen() {
 
   return (
     <main className="screen">
-      <BackHeader title="Categorías" backTo="/ajustes" />
+      <BackHeader title="Categorías" backTo="/ajustes" backLabel="Ajustes" />
 
       <div className="segmented" role="group" aria-label="Tipo de categoría">
         {(['expense', 'income'] as const).map((k) => (

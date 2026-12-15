@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import { Icon } from '../components/Icon'
 import { TabBar } from '../components/TabBar'
 import { TransactionSheetProvider } from '../features/transactions/TransactionSheetProvider'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
@@ -9,8 +10,8 @@ export function TabLayout() {
       <div className="tab-layout">
         <Outlet />
       </div>
-      <AddButton />
       <TabBar />
+      <AddButton />
     </TransactionSheetProvider>
   )
 }
@@ -24,7 +25,7 @@ function AddButton() {
       aria-label="Registrar movimiento"
       onClick={() => openTransactionSheet()}
     >
-      +
+      <Icon name="plus" size={26} strokeWidth={2.2} />
     </button>
   )
 }

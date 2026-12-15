@@ -7,7 +7,7 @@ interface SheetProps {
   children: ReactNode
 }
 
-/** Bottom sheet that slides up over the current screen. */
+/** Glass bottom sheet over a dimmed screen, with "Cancelar" on the left. */
 export function Sheet({ open, title, onClose, children }: SheetProps) {
   const keyboardInset = useKeyboardInset(open)
 
@@ -37,11 +37,13 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
         style={{ bottom: keyboardInset }}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="sheet__handle" aria-hidden="true" />
         <div className="sheet__header">
-          <h2 className="sheet__title">{title}</h2>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Cerrar">
-            ✕
+          <button type="button" className="sheet__cancel" onClick={onClose}>
+            Cancelar
           </button>
+          <h2 className="sheet__title">{title}</h2>
+          <span aria-hidden="true" />
         </div>
         <div className="sheet__body">{children}</div>
       </div>

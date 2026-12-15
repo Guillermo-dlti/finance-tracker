@@ -40,7 +40,7 @@ export function TransactionRow({
       <button type="button" className="tx-row" onClick={() => onSelect(t)}>
         <span
           className="tx-row__icon"
-          style={{ background: isTransfer ? 'var(--color-surface)' : `${category?.color ?? '#6b7280'}22` }}
+          style={{ background: isTransfer ? 'var(--fill)' : `${category?.color ?? '#6b7280'}22` }}
           aria-hidden="true"
         >
           {isTransfer ? '⇄' : (category?.icon ?? '•')}

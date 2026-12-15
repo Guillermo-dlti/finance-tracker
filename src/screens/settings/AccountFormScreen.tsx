@@ -25,7 +25,7 @@ export function AccountFormScreen() {
   if (!isNew && !account) {
     return (
       <main className="screen">
-        <BackHeader title={title} backTo={BACK} />
+        <BackHeader title={title} backTo={BACK} backLabel="Cuentas" />
         {accounts.isPending || accounts.error ? (
           <QueryState error={accounts.error} onRetry={() => accounts.refetch()} />
         ) : (
@@ -37,7 +37,7 @@ export function AccountFormScreen() {
 
   return (
     <main className="screen">
-      <BackHeader title={title} backTo={BACK} />
+      <BackHeader title={title} backTo={BACK} backLabel="Cuentas" />
       <AccountForm key={account?.id ?? 'new'} account={account} />
     </main>
   )

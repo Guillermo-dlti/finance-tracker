@@ -18,7 +18,7 @@ export function BudgetEditScreen() {
 
   return (
     <main className="screen">
-      <BackHeader title="Editar presupuesto" backTo="/presupuesto" />
+      <BackHeader title="Editar presupuesto" backTo="/presupuesto" backLabel="Presupuesto" />
       <p className="muted">
         {formatMonth(month)}. Los cambios solo aplican a este mes; los meses siguientes copian lo
         que dejes aquí.

@@ -1,9 +1,11 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { useBudgetMonth, useBudgetYear } from '../data/budget'
 import { useLookups } from '../data/lookups'
 import { useMonthlyTotals } from '../data/totals'
+import { BudgetCharts } from '../features/charts/BudgetCharts'
 import { BudgetResult } from '../features/budget/BudgetResult'
 import { SpendingList } from '../features/budget/SpendingList'
 import { StackedBudgetBar } from '../features/budget/StackedBudgetBar'
@@ -33,8 +35,47 @@ function monthAbbr(month: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+type View = 'resumen' | 'graficas'
+
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'resumen', label: 'Resumen' },
+  { value: 'graficas', label: 'Gráficas' },
+]
+
 export function BudgetScreen() {
+  const [params, setParams] = useSearchParams()
+  const view: View = params.get('vista') === 'graficas' ? 'graficas' : 'resumen'
   const today = todayLocal()
+  const month = monthOf(today)
+  const config = useBudgetMonth(month)
+
+  return (
+    <main className="screen">
+      <header className="title-bar">
+        <div className="title-bar__text">
+          <h1 className="large-title">Presupuesto</h1>
+          <p className="screen__subtitle">{formatMonth(month)}</p>
+        </div>
+        {view === 'resumen' && config.data && (
+          <Link to="/presupuesto/editar" className="pill">
+            Editar
+          </Link>
+        )}
+      </header>
+
+      <SegmentedControl
+        label="Vista"
+        options={VIEWS}
+        value={view}
+        onChange={(v) => setParams(v === 'graficas' ? { vista: v } : {}, { replace: true })}
+      />
+
+      {view === 'graficas' ? <BudgetCharts /> : <BudgetSummary today={today} />}
+    </main>
+  )
+}
+
+function BudgetSummary({ today }: { today: string }) {
   const month = monthOf(today)
   const year = Number(month.slice(0, 4))
   const config = useBudgetMonth(month)
@@ -46,45 +87,24 @@ export function BudgetScreen() {
   const failed = queries.find((q) => q.error)
   const loading = queries.some((q) => q.isPending)
 
-  return (
-    <main className="screen">
-      <header className="home-header">
-        <div>
-          <h1 className="screen__title">Presupuesto</h1>
-          <p className="muted">{formatMonth(month)}</p>
-        </div>
-        {config.data && (
-          <Link to="/presupuesto/editar" className="button button--secondary">
-            Editar
-          </Link>
-        )}
-      </header>
-
-      {failed || loading ? (
-        <QueryState
-          error={failed?.error}
-          onRetry={() => queries.forEach((q) => q.refetch())}
-        />
-      ) : !config.data ? (
-        <section className="card empty">
-          <p>
-            Aún no tienes presupuesto. Captura tus ingresos del mes y cuánto quieres ahorrar.
-          </p>
-          <Link to="/presupuesto/editar" className="button button--primary">
-            Configurar presupuesto
-          </Link>
-        </section>
-      ) : (
-        <BudgetDetails
-          config={config.data}
-          totals={totals.data!}
-          yearConfigs={yearConfigs.data!}
-          categoriesById={categoriesById}
-          today={today}
-          year={year}
-        />
-      )}
-    </main>
+  return failed || loading ? (
+    <QueryState error={failed?.error} onRetry={() => queries.forEach((q) => q.refetch())} />
+  ) : !config.data ? (
+    <section className="card empty">
+      <p>Aún no tienes presupuesto. Captura tus ingresos del mes y cuánto quieres ahorrar.</p>
+      <Link to="/presupuesto/editar" className="button button--primary">
+        Configurar presupuesto
+      </Link>
+    </section>
+  ) : (
+    <BudgetDetails
+      config={config.data}
+      totals={totals.data!}
+      yearConfigs={yearConfigs.data!}
+      categoriesById={categoriesById}
+      today={today}
+      year={year}
+    />
   )
 }
 

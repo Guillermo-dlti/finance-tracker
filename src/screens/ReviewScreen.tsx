@@ -1,3 +1,4 @@
+import { BackHeader } from '../components/BackHeader'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import {
@@ -32,7 +33,7 @@ export function ReviewScreen() {
 
   return (
     <main className="screen">
-      <h1 className="screen__title">Por revisar</h1>
+      <BackHeader title="Por revisar" backTo="/" backLabel="Inicio" />
 
       {pending.isPending || pending.error ? (
         <QueryState error={pending.error} onRetry={() => pending.refetch()} />

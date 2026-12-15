@@ -1,87 +1,48 @@
-import { NavLink } from 'react-router'
-import { usePendingCount } from '../data/review'
+import { Link, useLocation } from 'react-router'
+import { Icon, type IconName } from './Icon'
 
-const tabs = [
-  {
-    to: '/',
-    label: 'Inicio',
-    end: true,
-    icon: (
-      <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
-    ),
-  },
-  {
-    to: '/movimientos',
-    label: 'Movimientos',
-    end: false,
-    icon: <path d="M4 6h16M4 12h16M4 18h10" />,
-  },
-  {
-    to: '/por-revisar',
-    label: 'Por revisar',
-    end: false,
-    icon: (
-      <>
-        <path d="M22 12h-6l-2 3h-4l-2-3H2" />
-        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
-      </>
-    ),
-  },
-  {
-    to: '/presupuesto',
-    label: 'Presupuesto',
-    end: false,
-    icon: (
-      <>
-        <path d="M21.2 15.9A10 10 0 1 1 8 2.8" />
-        <path d="M22 12A10 10 0 0 0 12 2v10z" />
-      </>
-    ),
-  },
-  {
-    to: '/graficas',
-    label: 'Gráficas',
-    end: false,
-    icon: <path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9" />,
-  },
+interface Tab {
+  to: string
+  label: string
+  icon: IconName
+  /** Paths (besides `to` and its children) that belong to this tab. */
+  also?: string[]
+}
+
+const tabs: Tab[] = [
+  // The review inbox and account details are opened from Home.
+  { to: '/', label: 'Inicio', icon: 'home', also: ['/por-revisar', '/cuentas'] },
+  { to: '/movimientos', label: 'Movimientos', icon: 'list' },
+  { to: '/presupuesto', label: 'Presupuesto', icon: 'budget' },
+  { to: '/ajustes', label: 'Ajustes', icon: 'settings' },
 ]
 
+const within = (path: string, base: string) => path === base || path.startsWith(`${base}/`)
+
+function isActive(tab: Tab, path: string): boolean {
+  if (tab.to === '/') return path === '/' || (tab.also ?? []).some((p) => within(path, p))
+  return within(path, tab.to)
+}
+
+/** Floating glass capsule with the four sections. */
 export function TabBar() {
-  const pendingCount = usePendingCount().data ?? 0
+  const { pathname } = useLocation()
   return (
-    <nav className="tabbar" aria-label="Navegación principal">
-      {tabs.map((tab) => (
-        <NavLink
-          key={tab.to}
-          to={tab.to}
-          end={tab.end}
-          className={({ isActive }) => `tabbar__item${isActive ? ' tabbar__item--active' : ''}`}
-          aria-label={
-            tab.to === '/por-revisar' && pendingCount > 0
-              ? `${tab.label}, ${pendingCount} pendientes`
-              : undefined
-          }
-        >
-          {tab.to === '/por-revisar' && pendingCount > 0 && (
-            <span className="tabbar__badge" aria-hidden="true">
-              {pendingCount > 99 ? '99+' : pendingCount}
-            </span>
-          )}
-          <svg
-            className="tabbar__icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+    <nav className="tabbar" aria-label="Secciones">
+      {tabs.map((tab) => {
+        const active = isActive(tab, pathname)
+        return (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            className={`tabbar__item${active ? ' tabbar__item--active' : ''}`}
+            aria-current={active ? 'page' : undefined}
           >
-            {tab.icon}
-          </svg>
-          <span>{tab.label}</span>
-        </NavLink>
-      ))}
+            <Icon name={tab.icon} />
+            <span className="tabbar__label">{tab.label}</span>
+          </Link>
+        )
+      })}
     </nav>
   )
 }

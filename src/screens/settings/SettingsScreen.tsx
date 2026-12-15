@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/authContext'
-import { BackHeader } from '../../components/BackHeader'
 import { supabase } from '../../lib/supabase'
 
 export function SettingsScreen() {
@@ -16,7 +15,7 @@ export function SettingsScreen() {
 
   return (
     <main className="screen">
-      <BackHeader title="Ajustes" backTo="/" />
+      <h1 className="large-title">Ajustes</h1>
 
       <ul className="menu">
         <li>
@@ -28,6 +27,12 @@ export function SettingsScreen() {
         <li>
           <Link to="/ajustes/categorias" className="menu__item">
             <span>Categorías</span>
+            <span aria-hidden="true">›</span>
+          </Link>
+        </li>
+        <li>
+          <Link to="/por-revisar" className="menu__item">
+            <span>Correos de Gmail</span>
             <span aria-hidden="true">›</span>
           </Link>
         </li>

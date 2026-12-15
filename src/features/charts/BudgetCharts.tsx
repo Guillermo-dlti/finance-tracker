@@ -1,18 +1,19 @@
 import { useState } from 'react'
-import { QueryState } from '../components/QueryState'
-import { useLookups } from '../data/lookups'
-import { useMonthlyTotals } from '../data/totals'
-import { CategoryBars } from '../features/charts/CategoryBars'
-import { CHART_MODE_LABELS, type ChartMode } from '../features/charts/chartModes'
-import { TrendChart } from '../features/charts/TrendChart'
-import { categoryCosts, monthSums, trend } from '../lib/budget'
-import { addMonths, currentMonth, formatMonth } from '../lib/dates'
-import { formatCents } from '../lib/money'
+import { QueryState } from '../../components/QueryState'
+import { useLookups } from '../../data/lookups'
+import { useMonthlyTotals } from '../../data/totals'
+import { CategoryBars } from './CategoryBars'
+import { CHART_MODE_LABELS, type ChartMode } from './chartModes'
+import { TrendChart } from './TrendChart'
+import { categoryCosts, monthSums, trend } from '../../lib/budget'
+import { addMonths, currentMonth, formatMonth } from '../../lib/dates'
+import { formatCents } from '../../lib/money'
 
 const TREND_MONTHS = 6
 const MODES: ChartMode[] = ['cost', 'spent', 'refunds']
 
-export function ChartsScreen() {
+/** The "Gráficas" segment of the Budget screen. */
+export function BudgetCharts() {
   const thisMonth = currentMonth()
   const [month, setMonth] = useState(thisMonth)
   // Last month of the trend window. Tapping a bar only selects a month inside
@@ -33,8 +34,7 @@ export function ChartsScreen() {
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived || a.id === accountId)
 
   return (
-    <main className="screen">
-      <h1 className="screen__title">Gráficas</h1>
+    <>
 
       <div className="filters">
         <div className="month-picker">
@@ -121,7 +121,7 @@ export function ChartsScreen() {
           </section>
         </>
       )}
-    </main>
+    </>
   )
 }
 
