@@ -130,7 +130,13 @@ export function Sheet({ open, title, onClose, children, className }: SheetProps)
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        style={{ bottom: keyboardInset }}
+        style={{
+          bottom: keyboardInset,
+          // Above the on-screen keyboard, the sheet gets shorter.
+          maxHeight: keyboardInset
+            ? `calc(100dvh - var(--safe-top) - 40px - ${keyboardInset}px)`
+            : undefined,
+        }}
         onClick={(e) => e.stopPropagation()}
         onAnimationEnd={(e) => {
           if (closing && e.target === e.currentTarget) setMounted(false)

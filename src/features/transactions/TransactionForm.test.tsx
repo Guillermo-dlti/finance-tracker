@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { pickCategory } from '../../test/pickCategory'
+import { typeAmount } from '../../test/typeAmount'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account, Category, Transaction } from '../../lib/types'
 import { TransactionForm, type TransactionFormProps } from './TransactionForm'
@@ -65,7 +66,7 @@ describe('TransactionForm', () => {
   it('saves an expense with today and the last used account by default', async () => {
     const { onSubmit, user } = setup()
 
-    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '1,234.50')
+    await typeAmount(user, '1234.50')
     await pickCategory(user, 'Comida')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -86,7 +87,7 @@ describe('TransactionForm', () => {
   it('falls back to the first active account if the last one is archived', async () => {
     const { onSubmit, user } = setup({ defaultAccountId: 'acc-old' })
 
-    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '10')
+    await typeAmount(user, '10')
     await pickCategory(user, 'Comida')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -111,11 +112,46 @@ describe('TransactionForm', () => {
     expect(await options()).toEqual(['Reembolso', 'Sueldo'])
   })
 
+  it('types the amount on the number pad, with thousands commas and the cents in gray', async () => {
+    const { user } = setup()
+    const amount = screen.getByRole('status', { name: 'Monto' })
+    expect(amount).toHaveTextContent('$0.00')
+
+    await typeAmount(user, '12345.6')
+    expect(amount).toHaveTextContent('$12,345.60')
+
+    // A third decimal is refused: the amount stays as it was.
+    await typeAmount(user, '78')
+    expect(amount).toHaveTextContent('$12,345.67')
+    await typeAmount(user, '9')
+    expect(amount).toHaveTextContent('$12,345.67')
+
+    await user.click(screen.getByRole('button', { name: 'Borrar' }))
+    expect(amount).toHaveTextContent('$12,345.60')
+  })
+
+  it('takes the amount from a physical keyboard too, but not while writing a note', async () => {
+    const { onSubmit, user } = setup()
+    await user.keyboard('42,5')
+    expect(screen.getByRole('status', { name: 'Monto' })).toHaveTextContent('$42.50')
+
+    await user.click(screen.getByRole('textbox', { name: 'Nota' }))
+    expect(screen.queryByRole('group', { name: 'Teclado numérico' })).not.toBeInTheDocument()
+    await user.keyboard('7')
+    expect(screen.getByRole('textbox', { name: 'Nota' })).toHaveValue('7')
+    expect(screen.getByRole('status', { name: 'Monto' })).toHaveTextContent('$42.50')
+
+    await pickCategory(user, 'Comida')
+    expect(screen.getByRole('group', { name: 'Teclado numérico' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 4250, note: '7' }))
+  })
+
   it('saves a transfer without category', async () => {
     const { onSubmit, user } = setup()
 
     await user.click(screen.getByRole('radio', { name: 'Transferencia' }))
-    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '5000')
+    await typeAmount(user, '5000')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Hacia' }), 'acc-credit')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -139,12 +175,12 @@ describe('TransactionForm', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Escribe un monto mayor a cero.')
 
-    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '0')
+    await typeAmount(user, '0')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Escribe un monto mayor a cero.')
 
-    await user.clear(screen.getByRole('textbox', { name: 'Monto' }))
-    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '10')
+    await user.click(screen.getByRole('button', { name: 'Borrar' }))
+    await typeAmount(user, '10')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Elige una categoría.')
 
@@ -179,7 +215,7 @@ describe('TransactionForm', () => {
     const onDelete = vi.fn()
     const { onSubmit, user } = setup({ initial: existing, onDelete })
 
-    expect(screen.getByRole('textbox', { name: 'Monto' })).toHaveValue('25.50')
+    expect(screen.getByRole('status', { name: 'Monto' })).toHaveTextContent('$25.50')
     expect(screen.getByLabelText('Fecha')).toHaveValue('2026-12-01')
 
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -222,7 +258,7 @@ describe('TransactionForm', () => {
     expect(screen.getAllByRole('option', { name: 'Cine' })[0]).toHaveAttribute('aria-selected', 'true')
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
 
-    await user.type(screen.getByRole('textbox', { name: 'Monto' }), '10')
+    await typeAmount(user, '10')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ category_id: 'cat-3' }))
   })
@@ -244,7 +280,7 @@ describe('TransactionForm', () => {
     it('an income in the last 5 days counts for next month by default', async () => {
       const { onSubmit, user } = setup({ today: '2026-12-29' })
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
-      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await typeAmount(user, '100')
       await pickCategory(user, 'Sueldo')
 
       const group = screen.getByRole('group', { name: 'Cuenta para' })
@@ -258,7 +294,7 @@ describe('TransactionForm', () => {
     it('can be corrected to the month of the date', async () => {
       const { onSubmit, user } = setup({ today: '2026-12-29' })
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
-      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await typeAmount(user, '100')
       await pickCategory(user, 'Sueldo')
       await user.click(screen.getByRole('button', { name: 'diciembre' }))
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -269,7 +305,7 @@ describe('TransactionForm', () => {
     it('a refund counts on its date and offers the previous month', async () => {
       const { onSubmit, user } = setup({ today: '2026-12-29' })
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
-      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await typeAmount(user, '100')
       await pickCategory(user, 'Reembolso')
 
       const group = screen.getByRole('group', { name: 'Cuenta para' })
@@ -285,7 +321,7 @@ describe('TransactionForm', () => {
     it('a refund can be split across expense categories, with the rest unassigned', async () => {
       const { onSubmit, user } = setup()
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
-      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '1,500')
+      await typeAmount(user, '1500')
       await pickCategory(user, 'Reembolso')
 
       // The first part proposes the whole refund.
@@ -320,7 +356,7 @@ describe('TransactionForm', () => {
     it('does not save a split larger than the refund', async () => {
       const { onSubmit, user } = setup()
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
-      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await typeAmount(user, '100')
       await pickCategory(user, 'Reembolso')
       await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
       await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 1' }), 'cat-gym')
@@ -336,7 +372,7 @@ describe('TransactionForm', () => {
     it('a category already used is not offered again', async () => {
       const { user } = setup()
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
-      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await typeAmount(user, '100')
       await pickCategory(user, 'Reembolso')
       await user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
       await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría de la parte 1' }), 'cat-gym')
@@ -347,7 +383,7 @@ describe('TransactionForm', () => {
 
     it('expenses have neither field', async () => {
       const { onSubmit, user } = setup()
-      await user.type(screen.getByRole('textbox', { name: 'Monto' }), '100')
+      await typeAmount(user, '100')
       await pickCategory(user, 'Comida')
       expect(screen.queryByRole('group', { name: 'Cuenta para' })).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Guardar' }))

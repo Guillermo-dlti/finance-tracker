@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type FocusEvent, type FormEvent } from 'react'
 import { CategoryRow } from '../../components/CategoryPicker'
 import { DateRow, SelectRow, TextRow } from '../../components/FormRows'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { formatDayHeading } from '../../lib/dates'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
-import { AmountInput } from './AmountInput'
+import { AmountReadout } from './AmountReadout'
+import { keyFromKeyboard, pressKey, type PadKey } from './keypad'
+import { NumberPad } from './NumberPad'
 import { IncomeBudgetFields } from './IncomeBudgetFields'
 import { budgetMonthFromDb, resolveBudgetMonth } from './budgetMonth'
 import { splitRowsFromDb, splitsToDb, type SplitRow } from './refundSplits'
@@ -65,6 +67,39 @@ export function TransactionForm({
   )
   const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(initial?.refund_splits))
   const [validationError, setValidationError] = useState<string | null>(null)
+  // Bumped to shake the amount (a refused key, or saving without an amount).
+  const [shake, setShake] = useState(0)
+  // While Descripción or Nota is focused the system keyboard takes over.
+  const [typingText, setTypingText] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  function press(key: PadKey) {
+    const next = pressKey(amount, key)
+    if (!next.valid) return setShake((n) => n + 1)
+    setAmount(next.value)
+    if (validationError) setValidationError(null)
+  }
+
+  // A physical keyboard types the amount too (desktop), unless a text field
+  // has the focus or another sheet (the category picker) is on top.
+  const onPhysicalKey = useEffectEvent((key: PadKey) => press(key))
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const target = e.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+      // Only while this form's sheet is the one on top.
+      const dialogs = document.querySelectorAll('[role="dialog"]')
+      const top = dialogs[dialogs.length - 1]
+      if (top && !top.contains(formRef.current)) return
+      const key = keyFromKeyboard(e.key)
+      if (!key) return
+      e.preventDefault()
+      onPhysicalKey(key)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   // Archived accounts / categories are only listed if already selected (editing).
   const keep = (id: string | null | undefined) => (x: { id: string; archived: boolean }) =>
@@ -95,7 +130,10 @@ export function TransactionForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const cents = parseAmountToCents(amount)
-    if (!cents || cents <= 0) return setValidationError('Escribe un monto mayor a cero.')
+    if (!cents || cents <= 0) {
+      setShake((n) => n + 1)
+      return setValidationError('Escribe un monto mayor a cero.')
+    }
     if (!accountId) return setValidationError('Elige una cuenta.')
     if (type === 'transfer') {
       if (!toAccountId) return setValidationError('Elige la cuenta destino.')
@@ -135,85 +173,87 @@ export function TransactionForm({
   const shownError = validationError ?? error
   const accountChoices = accountOptions.map((a) => ({ value: a.id, label: a.name }))
 
+  const isTextField = (e: FocusEvent) =>
+    e.target instanceof HTMLInputElement && e.target.type === 'text'
+
   return (
-    <form className="form quick-entry" onSubmit={handleSubmit} noValidate>
-      <SegmentedControl
-        radio
-        label="Tipo de movimiento"
-        options={TYPES.map((t) => ({ value: t, label: TRANSACTION_TYPE_LABELS[t] }))}
-        value={type}
-        onChange={changeType}
-      />
+    <form
+      ref={formRef}
+      className={`quick-entry${typingText ? ' quick-entry--typing' : ''}`}
+      onSubmit={handleSubmit}
+      onFocus={(e) => isTextField(e) && setTypingText(true)}
+      onBlur={(e) => isTextField(e) && setTypingText(false)}
+      noValidate
+    >
+      {/* Always in view: the type and the amount. */}
+      <div className="quick-entry__top">
+        <SegmentedControl
+          radio
+          label="Tipo de movimiento"
+          options={TYPES.map((t) => ({ value: t, label: TRANSACTION_TYPE_LABELS[t] }))}
+          value={type}
+          onChange={changeType}
+        />
+        <AmountReadout value={amount} shake={shake} />
+      </div>
 
-      <AmountInput value={amount} onChange={setAmount} autoFocus={!initial} />
-
-      <div className="group">
-        {type !== 'transfer' && (
-          <CategoryRow
-            options={categoryOptions}
-            recentIds={recentCategoryIds}
-            value={categoryId}
-            onChange={setCategoryId}
-          />
-        )}
-        {type === 'transfer' ? (
-          <>
+      <div className="quick-entry__scroll">
+        <div className="group">
+          {type !== 'transfer' && (
+            <CategoryRow
+              options={categoryOptions}
+              recentIds={recentCategoryIds}
+              value={categoryId}
+              onChange={setCategoryId}
+            />
+          )}
+          {type === 'transfer' ? (
+            <>
+              <SelectRow
+                label="Desde"
+                value={accountId}
+                onChange={setSelectedAccountId}
+                options={accountChoices}
+              />
+              <SelectRow
+                label="Hacia"
+                value={toAccountId}
+                onChange={setToAccountId}
+                placeholder="Elige una cuenta"
+                options={toAccountOptions.map((a) => ({ value: a.id, label: a.name }))}
+              />
+            </>
+          ) : (
             <SelectRow
-              label="Desde"
+              label="Cuenta"
               value={accountId}
               onChange={setSelectedAccountId}
               options={accountChoices}
             />
-            <SelectRow
-              label="Hacia"
-              value={toAccountId}
-              onChange={setToAccountId}
-              placeholder="Elige una cuenta"
-              options={toAccountOptions.map((a) => ({ value: a.id, label: a.name }))}
-            />
-          </>
-        ) : (
-          <SelectRow
-            label="Cuenta"
-            value={accountId}
-            onChange={setSelectedAccountId}
-            options={accountChoices}
+          )}
+          <DateRow
+            label="Fecha"
+            value={occurredOn}
+            text={occurredOn ? dateText(occurredOn, today) : 'Elige'}
+            onChange={setOccurredOn}
+          />
+          <TextRow label="Descripción" value={description} onChange={setDescription} maxLength={200} />
+          <TextRow label="Nota" value={note} onChange={setNote} maxLength={1000} />
+        </div>
+
+        {type === 'income' && categoryId && (
+          <IncomeBudgetFields
+            idPrefix="tx"
+            date={occurredOn || today}
+            isRefund={isRefund}
+            budgetMonth={budgetMonth}
+            onBudgetMonthChange={setBudgetMonth}
+            categories={categories}
+            refundCents={parseAmountToCents(amount)}
+            splits={splitRows}
+            onSplitsChange={setSplitRows}
           />
         )}
-        <DateRow
-          label="Fecha"
-          value={occurredOn}
-          text={occurredOn ? dateText(occurredOn, today) : 'Elige'}
-          onChange={setOccurredOn}
-        />
-        <TextRow label="Descripción" value={description} onChange={setDescription} maxLength={200} />
-        <TextRow label="Nota" value={note} onChange={setNote} maxLength={1000} />
-      </div>
-
-      {type === 'income' && categoryId && (
-        <IncomeBudgetFields
-          idPrefix="tx"
-          date={occurredOn || today}
-          isRefund={isRefund}
-          budgetMonth={budgetMonth}
-          onBudgetMonthChange={setBudgetMonth}
-          categories={categories}
-          refundCents={parseAmountToCents(amount)}
-          splits={splitRows}
-          onSplitsChange={setSplitRows}
-        />
-      )}
-
-      {shownError && (
-        <p className="alert" role="alert">
-          {shownError}
-        </p>
-      )}
-
-      <div className="quick-entry__actions">
-        <button className="button button--primary" type="submit" disabled={submitting || deleting}>
-          {submitting ? 'Guardando…' : 'Guardar'}
-        </button>
 
         {onDelete && (
           <button
@@ -225,6 +265,18 @@ export function TransactionForm({
             {deleting ? 'Borrando…' : 'Borrar movimiento'}
           </button>
         )}
+      </div>
+
+      <div className="quick-entry__bottom">
+        {shownError && (
+          <p className="alert" role="alert">
+            {shownError}
+          </p>
+        )}
+        {!typingText && <NumberPad onKey={press} />}
+        <button className="button button--primary" type="submit" disabled={submitting || deleting}>
+          {submitting ? 'Guardando…' : 'Guardar'}
+        </button>
       </div>
     </form>
   )

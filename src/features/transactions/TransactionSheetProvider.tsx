@@ -68,6 +68,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
         open={state.open}
         title={state.editing ? 'Editar movimiento' : 'Nuevo movimiento'}
         onClose={close}
+        className="sheet--entry"
       >
         {loadError ? (
           <p className="alert" role="alert">

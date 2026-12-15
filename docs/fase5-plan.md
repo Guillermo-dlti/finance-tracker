@@ -31,7 +31,7 @@ Al terminar una etapa se marca su casilla en el mismo commit. Para seguir en una
 - [x] Etapa 1: Pestaña Más y Correos de Gmail
 - [x] Etapa 2: Vidrio iOS 26 y título que se encoge
 - [x] Etapa 3: Hoja arrastrable y selector de categorías
-- [ ] Etapa 4: Teclado numérico del registro rápido
+- [x] Etapa 4: Teclado numérico del registro rápido
 - [ ] Etapa 5: Skeletons y barras animadas
 - [ ] Etapa 6: Deslizar para recargar
 - [ ] Etapa 7: Gestos en filas, borrar con deshacer y estado vacío
