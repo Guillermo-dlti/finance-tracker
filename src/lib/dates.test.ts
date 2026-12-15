@@ -76,7 +76,7 @@ describe('formatDayHeading', () => {
   it('uses Hoy / Ayer', () => {
     expect(formatDayHeading('2026-12-12', '2026-12-12')).toBe('Hoy')
     expect(formatDayHeading('2026-12-11', '2026-12-12')).toBe('Ayer')
-    expect(formatDayHeading('2026-12-10', '2026-12-12')).toMatch(/^Jueves, 10 de diciembre$/)
+    expect(formatDayHeading('2026-12-10', '2026-12-12')).toBe('Jueves 10 dic')
   })
 })
 

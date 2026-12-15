@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,5 +70,12 @@ describe('TransactionsScreen type filter', () => {
     setup('/movimientos?mes=2026-12&tipo=reembolsos')
     expect(screen.getByRole('button', { name: 'Reembolsos' })).toHaveAttribute('aria-pressed', 'true')
     expect(lastFilters().kind).toBe('refund')
+  })
+
+  it('filters with the month and category pills', async () => {
+    const user = setup()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría' }), 'cat-food')
+    fireEvent.change(screen.getByLabelText('Mes'), { target: { value: '2026-11' } })
+    expect(lastFilters()).toMatchObject({ month: '2026-11', categoryId: 'cat-food' })
   })
 })

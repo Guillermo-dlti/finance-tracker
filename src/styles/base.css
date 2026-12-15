@@ -153,6 +153,10 @@ legend {
   font-variant-numeric: tabular-nums;
 }
 
+.screen--movements {
+  gap: 16px;
+}
+
 .screen--center {
   justify-content: center;
 }

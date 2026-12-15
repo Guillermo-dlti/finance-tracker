@@ -1,4 +1,7 @@
 import { useSearchParams } from 'react-router'
+import { ChipGroup } from '../components/ChipGroup'
+import { GroupedSection } from '../components/GroupedSection'
+import { MonthPill, PillSelect } from '../components/PillSelect'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import { useTransactions, type TransactionKind } from '../data/transactions'
@@ -8,12 +11,12 @@ import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { currentMonth, formatDayHeading, todayLocal } from '../lib/dates'
 
 // URL value ("tipo") → filter; "" is every kind.
-const KIND_OPTIONS: [string, string][] = [
-  ['', 'Todos'],
-  ['gastos', 'Gastos'],
-  ['ingresos', 'Ingresos'],
-  ['reembolsos', 'Reembolsos'],
-  ['transferencias', 'Transferencias'],
+const KIND_OPTIONS = [
+  { value: '', label: 'Todos' },
+  { value: 'gastos', label: 'Gastos' },
+  { value: 'ingresos', label: 'Ingresos' },
+  { value: 'reembolsos', label: 'Reembolsos' },
+  { value: 'transferencias', label: 'Transferencias' },
 ]
 const KIND_BY_PARAM: Record<string, TransactionKind | undefined> = {
   gastos: 'expense',
@@ -51,77 +54,60 @@ export function TransactionsScreen() {
   const expenseCategories = (categories.data ?? []).filter((c) => c.kind === 'expense')
   const incomeCategories = (categories.data ?? []).filter((c) => c.kind === 'income')
   const today = todayLocal()
+  const accountName = accountId ? accountsById.get(accountId)?.name : undefined
+  const categoryName = categoryId ? categoriesById.get(categoryId)?.name : undefined
 
   return (
-    <main className="screen">
+    <main className="screen screen--movements">
       <h1 className="screen__title">Movimientos</h1>
 
-      <div className="filters">
-        <div className="segmented segmented--scroll" role="group" aria-label="Tipo de movimiento">
-          {KIND_OPTIONS.map(([param, label]) => (
-            <button
-              key={param}
-              type="button"
-              className={`segmented__item${kindParam === param ? ' segmented__item--active' : ''}`}
-              aria-pressed={kindParam === param}
-              onClick={() => setParam('tipo', param)}
-            >
-              {label}
-            </button>
+      <div className="pill-row">
+        <MonthPill month={month} onChange={(value) => setParam('mes', value)} />
+        <PillSelect
+          label="Cuenta"
+          text={accountName ?? 'Todas las cuentas'}
+          value={accountId ?? ''}
+          onChange={(value) => setParam('cuenta', value)}
+        >
+          <option value="">Todas las cuentas</option>
+          {(accounts.data ?? []).map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+              {a.archived ? ' (archivada)' : ''}
+            </option>
           ))}
-        </div>
-        <label className="field">
-          <span className="field__label">Mes</span>
-          <input
-            className="field__input"
-            type="month"
-            value={month}
-            onChange={(e) => setParam('mes', e.target.value)}
-          />
-        </label>
-        <div className="filters__row">
-          <label className="field">
-            <span className="field__label">Cuenta</span>
-            <select
-              className="field__input"
-              value={accountId ?? ''}
-              onChange={(e) => setParam('cuenta', e.target.value)}
-            >
-              <option value="">Todas</option>
-              {(accounts.data ?? []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                  {a.archived ? ' (archivada)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span className="field__label">Categoría</span>
-            <select
-              className="field__input"
-              value={categoryId ?? ''}
-              onChange={(e) => setParam('categoria', e.target.value)}
-            >
-              <option value="">Todas</option>
-              <optgroup label="Gastos">
-                {expenseCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.icon} {c.name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Ingresos">
-                {incomeCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.icon} {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </label>
-        </div>
+        </PillSelect>
+        <PillSelect
+          label="Categoría"
+          text={categoryName ?? 'Categoría'}
+          value={categoryId ?? ''}
+          onChange={(value) => setParam('categoria', value)}
+        >
+          <option value="">Todas las categorías</option>
+          <optgroup label="Gastos">
+            {expenseCategories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Ingresos">
+            {incomeCategories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
+        </PillSelect>
       </div>
+
+      <ChipGroup
+        label="Tipo de movimiento"
+        options={KIND_OPTIONS}
+        value={kindParam}
+        onChange={(value) => setParam('tipo', value)}
+        scroll
+      />
 
       {transactions.isPending || transactions.error ? (
         <QueryState error={transactions.error} onRetry={() => transactions.refetch()} />
@@ -129,20 +115,17 @@ export function TransactionsScreen() {
         <p className="muted">No hay movimientos con estos filtros.</p>
       ) : (
         groupByDay(transactions.data).map(([day, items]) => (
-          <section key={day} className="day-group">
-            <h2 className="day-group__title">{formatDayHeading(day, today)}</h2>
-            <ul className="tx-list">
-              {items.map((t) => (
-                <TransactionRow
-                  key={t.id}
-                  transaction={t}
-                  accountsById={accountsById}
-                  categoriesById={categoriesById}
-                  onSelect={openTransactionSheet}
-                />
-              ))}
-            </ul>
-          </section>
+          <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
+            {items.map((t) => (
+              <TransactionRow
+                key={t.id}
+                transaction={t}
+                accountsById={accountsById}
+                categoriesById={categoriesById}
+                onSelect={openTransactionSheet}
+              />
+            ))}
+          </GroupedSection>
         ))
       )}
     </main>

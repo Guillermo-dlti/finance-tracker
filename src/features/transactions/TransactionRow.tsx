@@ -1,3 +1,4 @@
+import { ListRow } from '../../components/ListRow'
 import { autoBudgetMonth, monthOf } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import { monthLabel } from './budgetMonth'
@@ -9,6 +10,9 @@ interface TransactionRowProps {
   categoriesById: Map<string, Category>
   onSelect: (transaction: Transaction) => void
 }
+
+// Spending stays in the text color (docs/diseno.md).
+const VALUE_CLASS = { expense: undefined, income: 'accent', transfer: 'muted' }
 
 export function TransactionRow({
   transaction: t,
@@ -37,26 +41,18 @@ export function TransactionRow({
 
   return (
     <li>
-      <button type="button" className="tx-row" onClick={() => onSelect(t)}>
-        <span
-          className="tx-row__icon"
-          style={{ background: isTransfer ? 'var(--fill)' : `${category?.color ?? '#6b7280'}22` }}
-          aria-hidden="true"
-        >
-          {isTransfer ? '⇄' : (category?.icon ?? '•')}
-        </span>
-        <span className="tx-row__text">
-          <span className="tx-row__title">{title}</span>
-          <span className="tx-row__subtitle">
-            {otherMonth && <span className="tx-row__tag">Para {monthLabel(otherMonth)}</span>}
+      <ListRow
+        title={title}
+        subtitle={
+          <>
+            {otherMonth && <span className="row__tag">Para {monthLabel(otherMonth)}</span>}
             {subtitle}
-          </span>
-        </span>
-        <span className={`tx-row__amount tx-row__amount--${t.type}`}>
-          {sign}
-          {formatCents(t.amount_cents)}
-        </span>
-      </button>
+          </>
+        }
+        value={`${sign}${formatCents(t.amount_cents)}`}
+        valueClassName={VALUE_CLASS[t.type]}
+        onClick={() => onSelect(t)}
+      />
     </li>
   )
 }

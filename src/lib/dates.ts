@@ -106,11 +106,7 @@ export function addDays(date: string, days: number): string {
 }
 
 const shortFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
-const longFormatter = new Intl.DateTimeFormat('es-MX', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-})
+const weekdayFormatter = new Intl.DateTimeFormat('es-MX', { weekday: 'long' })
 const monthFormatter = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' })
 
 function parseLocal(date: string): Date {
@@ -123,12 +119,12 @@ export function formatShortDate(date: string): string {
   return shortFormatter.format(parseLocal(date)).replace('.', '')
 }
 
-/** "Hoy", "Ayer" or "jueves, 10 de diciembre" */
+/** "Hoy", "Ayer" or "Jueves 10 dic" */
 export function formatDayHeading(date: string, today: string = todayLocal()): string {
   if (date === today) return 'Hoy'
   if (date === addDays(today, -1)) return 'Ayer'
-  const text = longFormatter.format(parseLocal(date))
-  return text.charAt(0).toUpperCase() + text.slice(1)
+  const weekday = weekdayFormatter.format(parseLocal(date))
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${formatShortDate(date)}`
 }
 
 /** "diciembre de 2026" → "Diciembre de 2026" */
