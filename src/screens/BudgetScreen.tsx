@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
@@ -30,14 +29,6 @@ import {
 import { formatMonth, monthOf, todayLocal } from '../lib/dates'
 import { formatCents } from '../lib/money'
 import type { Category } from '../lib/types'
-
-const shortMonth = new Intl.DateTimeFormat('es-MX', { month: 'short' })
-
-function monthAbbr(month: string): string {
-  const [y, m] = month.split('-').map(Number)
-  const text = shortMonth.format(new Date(y, m - 1, 1)).replace('.', '')
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
 
 type View = 'resumen' | 'graficas'
 
@@ -139,10 +130,6 @@ function BudgetDetails({
   const costByCategory = costMap(costs)
   const bar = stackedBar(costs, ticket.budgetCents, ticket.fixed.pendingCents)
   const overview = yearOverview(totals, yearConfigs, year, today)
-  const [fullYear, setFullYear] = useState(false)
-  const pastRows = overview.rows.filter((row) => row.month <= month)
-  const hiddenMonths = overview.rows.length - pastRows.length
-  const yearRows = fullYear || pastRows.length === 0 ? overview.rows : pastRows
   const limits = config.limits.filter((l) => !fixedIds.includes(l.categoryId))
   const name = (id: string) => categoriesById.get(id)?.name ?? 'Categoría'
   const hero = budgetHero(ticket)
@@ -277,36 +264,16 @@ function BudgetDetails({
           </GroupedSection>
         )}
 
-        <GroupedSection
-          title={`Ahorro en ${year}`}
-          footer="El total solo suma los meses con presupuesto."
-          action={
-            !fullYear && hiddenMonths > 0 && pastRows.length > 0
-              ? { label: 'Ver año completo', onClick: () => setFullYear(true) }
-              : undefined
-          }
-        >
-          {yearRows.map((row) => {
-            const reached = row.goalCents !== null && !row.inProgress && row.savingsCents >= row.goalCents
-            return (
-              <ListRow
-                key={row.month}
-                title={monthAbbr(row.month)}
-                subtitle={row.inProgress ? 'En curso' : undefined}
-                value={formatCents(row.savingsCents)}
-                valueClassName={reached ? 'amount--income' : undefined}
-                valueSub={row.goalCents === null ? 'Sin meta' : `Meta ${formatCents(row.goalCents)}`}
-              />
-            )
-          })}
+        <GroupedSection>
           <ListRow
-            className="row--result"
-            title="Total"
-            value={formatCents(overview.totalSavingsCents)}
-            valueClassName={
-              overview.totalSavingsCents >= overview.totalGoalCents ? 'amount--income' : undefined
+            className="row--wrap"
+            to="/presupuesto?vista=graficas"
+            title={
+              <>
+                En {year} llevas <strong>{formatCents(overview.totalSavingsCents)}</strong> ahorrado
+                · meta {formatCents(overview.totalGoalCents)}
+              </>
             }
-            valueSub={`Meta ${formatCents(overview.totalGoalCents)}`}
           />
         </GroupedSection>
     </div>

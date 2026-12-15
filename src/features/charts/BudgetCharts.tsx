@@ -4,13 +4,15 @@ import { GroupedSection, TitledSection } from '../../components/GroupedSection'
 import { MonthPill, PillSelect } from '../../components/PillSelect'
 import { QueryState } from '../../components/QueryState'
 import { useLookups } from '../../data/lookups'
+import { useBudgetYear } from '../../data/budget'
 import { useMonthlyTotals } from '../../data/totals'
 import { TicketLines } from '../budget/TicketLines'
 import { CategoryBars } from './CategoryBars'
 import { CHART_MODE_LABELS, type ChartMode } from './chartModes'
+import { SavingsChart } from './SavingsChart'
 import { TrendChart } from './TrendChart'
-import { categoryCosts, monthSums, trend } from '../../lib/budget'
-import { addMonths, currentMonth } from '../../lib/dates'
+import { categoryCosts, monthSums, trend, yearOverview } from '../../lib/budget'
+import { addMonths, currentMonth, todayLocal } from '../../lib/dates'
 
 const TREND_MONTHS = 6
 const MODE_OPTIONS = (['cost', 'spent', 'refunds'] as const).map((value) => ({
@@ -92,7 +94,38 @@ export function BudgetCharts() {
             </GroupedSection>
         </div>
       )}
+
+      <YearSavings />
     </>
+  )
+}
+
+/** Savings per month of the current year against each month's goal. */
+function YearSavings() {
+  const today = todayLocal()
+  const thisMonth = today.slice(0, 7)
+  const year = Number(thisMonth.slice(0, 4))
+  const configs = useBudgetYear(year)
+  const totals = useMonthlyTotals(`${year}-01`, thisMonth)
+  const [selected, setSelected] = useState(thisMonth)
+
+  if (configs.isPending || totals.isPending || configs.error || totals.error) {
+    return (
+      <QueryState
+        skeleton="chart"
+        error={configs.error ?? totals.error}
+        onRetry={() => {
+          configs.refetch()
+          totals.refetch()
+        }}
+      />
+    )
+  }
+  const overview = yearOverview(totals.data, configs.data, year, today)
+  return (
+    <GroupedSection title={`Ahorro en ${year}`} padded>
+      <SavingsChart rows={overview.rows} selected={selected} onSelect={setSelected} />
+    </GroupedSection>
   )
 }
 

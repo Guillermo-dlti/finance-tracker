@@ -400,6 +400,15 @@ a.row:active {
   white-space: nowrap;
 }
 
+/* A sentence that may need two lines (the year's savings in Resumen). */
+.row--wrap .row__title {
+  white-space: normal;
+}
+
+.row--wrap strong {
+  font-weight: 600;
+}
+
 .row__subtitle {
   font-size: 13px;
   line-height: 18px;

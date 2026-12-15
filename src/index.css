@@ -700,6 +700,153 @@
   font-weight: 600;
 }
 
+/* ---------- Savings of the year (Gráficas) ---------- */
+
+.chart-legend__key--goal::before {
+  height: 0;
+  border-radius: 0;
+  border-top: 1.5px dashed var(--text);
+}
+
+.chart-legend__key--progress::before {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--accent) 0 2px,
+    var(--accent-soft) 2px 4px
+  );
+}
+
+.savings-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.savings-chart__plot {
+  display: flex;
+}
+
+/* A whole month column is the tap target: plot area plus initial. */
+.savings-chart__month {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.savings-chart__area {
+  position: relative;
+  height: 140px;
+  border-radius: 6px;
+}
+
+/* Zero baseline: a hairline across every column. */
+.savings-chart__area::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--zero);
+  border-top: 1px solid var(--separator);
+}
+
+.savings-chart__month--active .savings-chart__area {
+  background: var(--fill);
+}
+
+.savings-chart__bar {
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  margin-left: -6px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: bar-rise 600ms var(--ease-out) both;
+}
+
+.savings-chart__bar--negative {
+  border-radius: 0 0 4px 4px;
+  transform-origin: top;
+}
+
+/* The month is not over yet: striped, so it doesn't read as final. */
+.savings-chart__bar--progress {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--accent) 0 3px,
+    var(--accent-soft) 3px 5px
+  );
+}
+
+/* That month's goal: a short dashed reference mark over the bar, on a
+   strip of the surface color so it stays legible across the bar. */
+.savings-chart__goal {
+  position: absolute;
+  left: 50%;
+  width: 22px;
+  height: 5.5px;
+  margin-left: -11px;
+  margin-bottom: -2.75px;
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.savings-chart__goal::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 2px;
+  border-top: 1.5px dashed var(--text);
+}
+
+.savings-chart__label {
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.savings-chart__month--active .savings-chart__label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.savings-chart__month:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.savings-chart__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--separator);
+  font-size: 15px;
+}
+
+.savings-chart__detail-month {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.savings-chart__detail strong {
+  font-weight: 600;
+}
+
 /* ---------- Budget: summary ---------- */
 
 .budget-hero {
@@ -1162,4 +1309,8 @@ input.edit-row__name::placeholder {
 
 .ignored-emails[open] > .ignored-emails__summary {
   padding-bottom: 8px;
+}
+
+.savings-chart__detail-text::first-letter {
+  text-transform: uppercase;
 }
