@@ -3,9 +3,9 @@ import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import { useTransactions, type TransactionKind } from '../data/transactions'
 import { TransactionRow } from '../features/transactions/TransactionRow'
+import { groupByDay } from '../features/transactions/groupByDay'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { currentMonth, formatDayHeading, todayLocal } from '../lib/dates'
-import type { Transaction } from '../lib/types'
 
 // URL value ("tipo") → filter; "" is every kind.
 const KIND_OPTIONS: [string, string][] = [
@@ -147,15 +147,4 @@ export function TransactionsScreen() {
       )}
     </main>
   )
-}
-
-/** Groups transactions (already sorted newest first) by occurred_on. */
-function groupByDay(transactions: Transaction[]): [string, Transaction[]][] {
-  const groups = new Map<string, Transaction[]>()
-  for (const t of transactions) {
-    const list = groups.get(t.occurred_on)
-    if (list) list.push(t)
-    else groups.set(t.occurred_on, [t])
-  }
-  return [...groups.entries()]
 }

@@ -10,12 +10,6 @@
 
 /* ---------- Cards (pre-redesign screens) ---------- */
 
-.home-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .section-title {
   margin: 0 4px 8px;
   font-size: 13px;
@@ -74,73 +68,88 @@
   color: inherit;
 }
 
-/* ---------- Accounts ---------- */
+/* ---------- Home and account detail ---------- */
 
-.account-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.home-hero,
+.account-hero {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
-.account-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--separator);
+.home-hero__bar {
+  margin-top: 18px;
 }
 
-.account-row:last-child {
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
-.account-row__main {
+.home-hero__legend {
+  margin-top: 8px;
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
 }
 
-.account-row__name {
+/* "N por revisar": a card that leads to the review inbox. */
+.notice-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap);
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.notice-card:active {
+  background: var(--fill);
+}
+
+.notice-card__icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.notice-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.notice-card__title {
+  font-size: 16px;
   font-weight: 600;
 }
 
-.account-row__balance {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.account-row__type {
+.notice-card__subtitle {
   font-size: 13px;
+  line-height: 18px;
   color: var(--text-2);
 }
 
-.account-row__periods {
-  margin: 6px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 14px;
+/* Section titled in 20 px bold (Home), instead of small caps. */
+.section__heading {
+  margin: 0 4px;
 }
 
-.account-row__periods div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+.row__title--medium {
+  font-weight: 500;
 }
 
-.account-row__periods dt {
-  color: var(--text-2);
-}
-
-.account-row__periods dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+/* Transaction rows inside a grouped card (restyled in stage 3). */
+.group > li > .tx-row {
+  padding: 8px 16px;
 }
 
 /* ---------- Transactions ---------- */
@@ -461,19 +470,6 @@
 }
 
 /* ---------- Review inbox ---------- */
-
-.review-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--tap);
-  padding: 0 16px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
-}
 
 .review-list {
   list-style: none;
@@ -1099,19 +1095,8 @@
   text-align: center;
 }
 
-.budget-compact {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.budget-compact__equation,
 .month-equation {
   font-variant-numeric: tabular-nums;
-}
-
-.budget-compact__equation > span {
-  white-space: nowrap;
 }
 
 .chart-key {

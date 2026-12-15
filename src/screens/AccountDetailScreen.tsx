@@ -1,0 +1,160 @@
+import { Link, useParams } from 'react-router'
+import { BackHeader } from '../components/BackHeader'
+import { GroupedSection } from '../components/GroupedSection'
+import { ListRow } from '../components/ListRow'
+import { QueryState } from '../components/QueryState'
+import { useAccountBalances } from '../data/accounts'
+import { useLookups } from '../data/lookups'
+import { useAccountTransactionsSince, useTransactions } from '../data/transactions'
+import { paymentDate } from '../features/home/homeText'
+import { TransactionRow } from '../features/transactions/TransactionRow'
+import { monthLabel } from '../features/transactions/budgetMonth'
+import { groupByDay } from '../features/transactions/groupByDay'
+import { useTransactionSheet } from '../features/transactions/sheetContext'
+import { creditPeriodCharges } from '../lib/balances'
+import {
+  creditPeriod,
+  formatDayHeading,
+  formatShortDate,
+  monthOf,
+  previousCreditPeriod,
+  todayLocal,
+  type Period,
+} from '../lib/dates'
+import { formatCents } from '../lib/money'
+import type { Account } from '../lib/types'
+
+const range = (p: Period) => `${formatShortDate(p.start)} – ${formatShortDate(p.end)}`
+
+/** One account: balance, credit periods and this month's transactions. */
+export function AccountDetailScreen() {
+  const { accountId = '' } = useParams()
+  const { accounts, accountsById } = useLookups()
+  const account = accountsById.get(accountId)
+
+  if (accounts.isPending || accounts.error) {
+    return (
+      <main className="screen">
+        <BackHeader title="Cuenta" backTo="/" backLabel="Inicio" />
+        <QueryState error={accounts.error} onRetry={() => accounts.refetch()} />
+      </main>
+    )
+  }
+  if (!account) {
+    return (
+      <main className="screen">
+        <BackHeader title="Cuenta" backTo="/" backLabel="Inicio" />
+        <p className="muted">No encontramos esta cuenta.</p>
+      </main>
+    )
+  }
+  return <AccountDetail account={account} />
+}
+
+function AccountDetail({ account }: { account: Account }) {
+  const today = todayLocal()
+  const month = monthOf(today)
+  const balances = useAccountBalances()
+  const balance = balances.data?.get(account.id)
+  const isCredit = account.type === 'credit'
+
+  let label = 'Disponible'
+  if (isCredit) label = balance !== undefined && balance < 0 ? 'A favor' : 'Por pagar'
+
+  return (
+    <main className="screen">
+      <BackHeader title={account.name} backTo="/" backLabel="Inicio" />
+
+      <div className="account-hero">
+        <p className="hero-label">{label}</p>
+        <p className="hero-number">
+          {balance === undefined ? '…' : formatCents(isCredit ? Math.abs(balance) : balance)}
+        </p>
+        {isCredit && account.statement_day !== null && (
+          <p className="hero-sub">
+            Pagas el {formatShortDate(paymentDate(today, account.statement_day))}
+          </p>
+        )}
+      </div>
+
+      {isCredit && account.statement_day !== null && (
+        <CreditPeriods accountId={account.id} statementDay={account.statement_day} today={today} />
+      )}
+
+      <AccountTransactions accountId={account.id} month={month} today={today} />
+    </main>
+  )
+}
+
+function CreditPeriods({
+  accountId,
+  statementDay,
+  today,
+}: {
+  accountId: string
+  statementDay: number
+  today: string
+}) {
+  const previous = previousCreditPeriod(today, statementDay)
+  const current = creditPeriod(today, statementDay)
+  const tx = useAccountTransactionsSince([accountId], previous.start)
+  const charges = (p: Period) =>
+    tx.data ? formatCents(creditPeriodCharges(tx.data, accountId, p)) : '…'
+
+  return (
+    <GroupedSection title="Periodos">
+      {tx.error ? (
+        <QueryState error={tx.error} onRetry={() => tx.refetch()} />
+      ) : (
+        <>
+          <ListRow title="Al corte" subtitle={range(previous)} value={charges(previous)} strongValue />
+          <ListRow title="Periodo actual" subtitle={range(current)} value={charges(current)} strongValue />
+        </>
+      )}
+    </GroupedSection>
+  )
+}
+
+function AccountTransactions({
+  accountId,
+  month,
+  today,
+}: {
+  accountId: string
+  month: string
+  today: string
+}) {
+  const { openTransactionSheet } = useTransactionSheet()
+  const { accountsById, categoriesById } = useLookups()
+  const transactions = useTransactions({ month, accountId })
+
+  return (
+    <>
+      <div className="section__header">
+        <h2 className="title-2">Movimientos de {monthLabel(month)}</h2>
+        <Link to={`/movimientos?cuenta=${accountId}`} className="section__action">
+          Ver todos
+        </Link>
+      </div>
+      {transactions.isPending || transactions.error ? (
+        <QueryState error={transactions.error} onRetry={() => transactions.refetch()} />
+      ) : transactions.data.length === 0 ? (
+        <p className="muted">Sin movimientos este mes.</p>
+      ) : (
+        groupByDay(transactions.data).map(([day, items]) => (
+          <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
+            {items.map((t) => (
+              <TransactionRow
+                key={t.id}
+                transaction={t}
+                accountsById={accountsById}
+                categoriesById={categoriesById}
+                onSelect={openTransactionSheet}
+              />
+            ))}
+          </GroupedSection>
+        ))
+      )}
+    </>
+  )
+}

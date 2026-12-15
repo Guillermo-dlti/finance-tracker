@@ -155,12 +155,12 @@
   padding: 16px;
 }
 
-/* Separator between rows, never after the last one. */
-.group > * + * {
+/* Separator between rows, never after the last one (beats the .row reset). */
+.group > :not(:first-child) {
   border-top: 1px solid var(--separator);
 }
 
-.group--padded > * + * {
+.group--padded > :not(:first-child) {
   border-top: none;
 }
 
@@ -194,6 +194,10 @@ a.row:active {
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+.row__title {
+  line-height: 21px;
 }
 
 .row__title,

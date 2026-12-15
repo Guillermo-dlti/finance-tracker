@@ -13,7 +13,7 @@ Pautas que mandan sobre el skill frontend-design: docs/diseno.md gana en todo (f
 Al terminar una etapa se marca su casilla en el mismo commit. Para seguir en una conversación nueva: "Continúa con la siguiente etapa de docs/fase4-plan.md".
 
 - [x] Etapa 1: Sistema de diseño y navegación
-- [ ] Etapa 2: Inicio + detalle de cuenta
+- [x] Etapa 2: Inicio + detalle de cuenta
 - [ ] Etapa 3: Movimientos
 - [ ] Etapa 4: Registro rápido
 - [ ] Etapa 5: Presupuesto: Resumen
