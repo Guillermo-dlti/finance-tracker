@@ -1,19 +1,11 @@
+import { useLocation } from 'react-router'
 import { BackHeader } from '../components/BackHeader'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
-import {
-  useConfirmReview,
-  useDiscardReview,
-  useIgnoredEmails,
-  useImportErrors,
-  usePendingReview,
-  useResolveImportError,
-  type ImportError,
-} from '../data/review'
+import { useConfirmReview, useDiscardReview, useImportErrorCount, usePendingReview } from '../data/review'
 import { useAccountTransactionsSince } from '../data/transactions'
-import { ImportErrorItem } from '../features/review/ImportErrorItem'
 import { ReviewCard } from '../features/review/ReviewCard'
 import {
   isCardPaymentWithoutAmount,
@@ -24,62 +16,43 @@ import { formatShortDate } from '../lib/dates'
 import { dbErrorMessage } from '../lib/dbErrors'
 import type { Account, Category, ReviewTransaction, Transaction } from '../lib/types'
 
+/** Screens that open the inbox; the back button returns there. */
+const ORIGINS: Record<string, string> = { '/': 'Inicio', '/mas': 'Más' }
+
 export function ReviewScreen() {
   const { categories, accountsById } = useLookups()
   const pending = usePendingReview()
-  const errors = useImportErrors()
+  const emailErrorCount = useImportErrorCount().data ?? 0
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const backTo = from && ORIGINS[from] ? from : '/'
 
   const items = pending.data?.items ?? []
-  const errorItems = errors.data ?? []
-  const loaded = !pending.isPending && !errors.isPending
 
   return (
     <main className="screen">
-      <BackHeader title="Por revisar" backTo="/" backLabel="Inicio" />
+      <BackHeader title="Por revisar" backTo={backTo} backLabel={ORIGINS[backTo]} />
 
       {pending.isPending || pending.error ? (
         <QueryState error={pending.error} onRetry={() => pending.refetch()} />
+      ) : items.length > 0 ? (
+        <TitledSection title={`Importados de Gmail · ${items.length}`}>
+          <ul className="review-list">
+            {items.map((t) => (
+              <ReviewItem
+                key={t.id}
+                transaction={t}
+                accountsById={accountsById}
+                categories={categories.data ?? []}
+                duplicate={
+                  t.possible_duplicate_of
+                    ? pending.data.duplicates.get(t.possible_duplicate_of)
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        </TitledSection>
       ) : (
-        items.length > 0 && (
-          <TitledSection title={`Importados de Gmail · ${items.length}`}>
-            <ul className="review-list">
-              {items.map((t) => (
-                <ReviewItem
-                  key={t.id}
-                  transaction={t}
-                  accountsById={accountsById}
-                  categories={categories.data ?? []}
-                  duplicate={
-                    t.possible_duplicate_of
-                      ? pending.data.duplicates.get(t.possible_duplicate_of)
-                      : undefined
-                  }
-                />
-              ))}
-            </ul>
-          </TitledSection>
-        )
-      )}
-
-      {errors.error ? (
-        <QueryState error={errors.error} onRetry={() => errors.refetch()} />
-      ) : (
-        errorItems.length > 0 && (
-          <TitledSection title={`Correos no reconocidos · ${errorItems.length}`}>
-            <ul className="review-list">
-              {errorItems.map((item) => (
-                <ErrorItem key={item.id} item={item} />
-              ))}
-            </ul>
-            <p className="section__footer">
-              Captúralos a mano o copia el texto para corregir el lector. Antes de guardarlo como
-              ejemplo de prueba, cambia los datos reales por inventados.
-            </p>
-          </TitledSection>
-        )
-      )}
-
-      {loaded && !pending.error && !errors.error && items.length === 0 && errorItems.length === 0 && (
         <GroupedSection
           padded
           footer="Aquí aparecen las compras y movimientos que llegan por correo de Santander."
@@ -88,7 +61,11 @@ export function ReviewScreen() {
         </GroupedSection>
       )}
 
-      <IgnoredEmails />
+      {emailErrorCount > 0 && (
+        <GroupedSection>
+          <ListRow title="Correos no reconocidos" to="/mas/correos" badge={emailErrorCount} />
+        </GroupedSection>
+      )}
     </main>
   )
 }
@@ -142,47 +119,5 @@ function ReviewItem({
       onConfirm={(input) => confirm.mutate({ id: transaction.id, ...input })}
       onDiscard={() => discard.mutate(transaction.id)}
     />
-  )
-}
-
-function ErrorItem({ item }: { item: ImportError }) {
-  const resolve = useResolveImportError()
-  return (
-    <ImportErrorItem item={item} busy={resolve.isPending} onResolve={() => resolve.mutate(item.id)} />
-  )
-}
-
-const receivedFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
-
-/**
- * Santander emails that are not transactions (promotions, notices), logged
- * as ignored. Collapsed: it is only there to check nothing important was
- * ignored.
- */
-function IgnoredEmails() {
-  const ignored = useIgnoredEmails()
-  const list = ignored.data ?? []
-  if (ignored.error) return <QueryState error={ignored.error} onRetry={() => ignored.refetch()} />
-  if (list.length === 0) return null
-
-  return (
-    <details className="ignored-emails">
-      <summary className="ignored-emails__summary">
-        Ver correos ignorados ({list.length}
-        {list.length >= 50 ? '+' : ''})
-      </summary>
-      <GroupedSection
-        footer="Correos de Santander que no son movimientos (promociones, avisos). Si alguno sí era un movimiento, captúralo a mano."
-      >
-        {list.map((item) => (
-          <ListRow
-            key={item.id}
-            title={item.subject || '(sin asunto)'}
-            value={receivedFormatter.format(new Date(item.received_at ?? item.created_at))}
-            valueClassName="row__value--muted"
-          />
-        ))}
-      </GroupedSection>
-    </details>
   )
 }

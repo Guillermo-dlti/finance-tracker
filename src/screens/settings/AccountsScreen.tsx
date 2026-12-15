@@ -13,9 +13,9 @@ export function AccountsScreen() {
 
   return (
     <main className="screen">
-      <BackHeader title="Cuentas" backTo="/ajustes" backLabel="Ajustes" />
+      <BackHeader title="Cuentas" backTo="/mas" backLabel="Más" />
 
-      <Link to="/ajustes/cuentas/nueva" className="button button--primary">
+      <Link to="/mas/cuentas/nueva" className="button button--primary">
         Nueva cuenta
       </Link>
 
@@ -47,7 +47,7 @@ function AccountRows({ accounts }: { accounts: Account[] }) {
       {accounts.map((a) => (
         <ListRow
           key={a.id}
-          to={`/ajustes/cuentas/${a.id}`}
+          to={`/mas/cuentas/${a.id}`}
           title={a.name}
           subtitle={`${ACCOUNT_TYPE_LABELS[a.type]}${
             a.last_four.length > 0 ? ` · ${a.last_four.map((d) => `•${d}`).join(', ')}` : ''

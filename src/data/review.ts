@@ -87,25 +87,33 @@ export function useIgnoredEmails(limit = 50) {
   })
 }
 
-/** Pending transactions plus unresolved import errors, for the tab badge. */
-export function usePendingCount() {
+/** Imported transactions waiting for review. */
+export function usePendingReviewCount() {
   return useQuery({
-    queryKey: reviewKeys.count,
+    queryKey: [...reviewKeys.count, 'pending'],
     queryFn: async (): Promise<number> => {
-      const [pending, errors] = await Promise.all([
-        supabase
-          .from('transactions')
-          .select('id', { count: 'exact', head: true })
-          .eq('status', 'pending_review'),
-        supabase
-          .from('email_imports')
-          .select('id', { count: 'exact', head: true })
-          .in('status', ['unrecognized', 'no_account'])
-          .eq('resolved', false),
-      ])
-      if (pending.error) throw pending.error
-      if (errors.error) throw errors.error
-      return (pending.count ?? 0) + (errors.count ?? 0)
+      const { count, error } = await supabase
+        .from('transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'pending_review')
+      if (error) throw error
+      return count ?? 0
+    },
+  })
+}
+
+/** Emails the importer could not read, not yet dismissed. */
+export function useImportErrorCount() {
+  return useQuery({
+    queryKey: [...reviewKeys.count, 'errors'],
+    queryFn: async (): Promise<number> => {
+      const { count, error } = await supabase
+        .from('email_imports')
+        .select('id', { count: 'exact', head: true })
+        .in('status', ['unrecognized', 'no_account'])
+        .eq('resolved', false)
+      if (error) throw error
+      return count ?? 0
     },
   })
 }

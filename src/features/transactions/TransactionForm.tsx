@@ -129,7 +129,7 @@ export function TransactionForm({
   if (activeAccounts.length === 0 && !initial) {
     return (
       <p className="muted">
-        Primero crea una cuenta en Ajustes → Cuentas para poder registrar movimientos.
+        Primero crea una cuenta en Más → Cuentas para poder registrar movimientos.
       </p>
     )
   }

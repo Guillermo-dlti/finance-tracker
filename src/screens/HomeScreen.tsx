@@ -6,7 +6,7 @@ import { QueryState } from '../components/QueryState'
 import { useAccountBalances } from '../data/accounts'
 import { useBudgetMonth } from '../data/budget'
 import { useLookups } from '../data/lookups'
-import { usePendingCount } from '../data/review'
+import { useImportErrorCount, usePendingReviewCount } from '../data/review'
 import { useRecentTransactions } from '../data/transactions'
 import { useMonthlyTotals } from '../data/totals'
 import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
@@ -25,7 +25,8 @@ export function HomeScreen() {
   const { accounts, accountsById, categoriesById } = useLookups()
   const balances = useAccountBalances()
   const recent = useRecentTransactions(3)
-  const pendingCount = usePendingCount().data ?? 0
+  const pendingCount = usePendingReviewCount().data ?? 0
+  const emailErrorCount = useImportErrorCount().data ?? 0
 
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived)
 
@@ -33,14 +34,24 @@ export function HomeScreen() {
     <main className="screen screen--home">
       <BudgetHero month={month} today={today} categoriesById={categoriesById} />
 
-      {pendingCount > 0 && (
-        <Link to="/por-revisar" className="notice-card">
+      {(pendingCount > 0 || emailErrorCount > 0) && (
+        <Link
+          to={pendingCount > 0 ? '/por-revisar' : '/mas/correos'}
+          state={{ from: '/' }}
+          className="notice-card"
+        >
           <span className="notice-card__icon">
-            <Icon name="inbox" size={18} />
+            <Icon name={pendingCount > 0 ? 'inbox' : 'mail'} size={18} />
           </span>
           <span className="notice-card__text">
-            <span className="notice-card__title">{pendingCount} por revisar</span>
-            <span className="notice-card__subtitle">Llegaron de tu correo</span>
+            <span className="notice-card__title">
+              {pendingCount > 0
+                ? `${pendingCount} por revisar`
+                : `${emailErrorCount} ${emailErrorCount === 1 ? 'correo no reconocido' : 'correos no reconocidos'}`}
+            </span>
+            <span className="notice-card__subtitle">
+              {pendingCount > 0 ? 'Llegaron de tu correo' : 'Captúralos a mano'}
+            </span>
           </span>
           <Icon name="chevronRight" size={16} strokeWidth={2} className="row__chevron" />
         </Link>
@@ -53,7 +64,7 @@ export function HomeScreen() {
         ) : activeAccounts.length === 0 ? (
           <div className="group group--padded empty">
             <p className="muted">Aún no tienes cuentas.</p>
-            <Link to="/ajustes/cuentas/nueva" className="button button--primary">
+            <Link to="/mas/cuentas/nueva" className="button button--primary">
               Agregar cuenta
             </Link>
           </div>

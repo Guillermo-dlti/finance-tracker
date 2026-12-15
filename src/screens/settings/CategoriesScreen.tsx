@@ -29,7 +29,7 @@ export function CategoriesScreen() {
 
   return (
     <main className="screen">
-      <BackHeader title="Categorías" backTo="/ajustes" backLabel="Ajustes" />
+      <BackHeader title="Categorías" backTo="/mas" backLabel="Más" />
 
       <SegmentedControl
         label="Tipo de categoría"

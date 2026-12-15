@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, type Location } from 'react-router'
 import { Icon, type IconName } from './Icon'
 
 interface Tab {
@@ -14,10 +14,16 @@ const tabs: Tab[] = [
   { to: '/', label: 'Inicio', icon: 'home', also: ['/por-revisar', '/cuentas'] },
   { to: '/movimientos', label: 'Movimientos', icon: 'list' },
   { to: '/presupuesto', label: 'Presupuesto', icon: 'budget' },
-  { to: '/ajustes', label: 'Ajustes', icon: 'settings' },
+  { to: '/mas', label: 'Más', icon: 'more' },
 ]
 
 const within = (path: string, base: string) => path === base || path.startsWith(`${base}/`)
+
+/** Path that decides the tab: the review inbox counts for the screen that opened it. */
+function tabPath({ pathname, state }: Location): string {
+  const from = (state as { from?: string } | null)?.from
+  return within(pathname, '/por-revisar') && from === '/mas' ? '/mas' : pathname
+}
 
 function isActive(tab: Tab, path: string): boolean {
   if (tab.to === '/') return path === '/' || (tab.also ?? []).some((p) => within(path, p))
@@ -26,7 +32,7 @@ function isActive(tab: Tab, path: string): boolean {
 
 /** Floating glass capsule with the four sections. */
 export function TabBar() {
-  const { pathname } = useLocation()
+  const pathname = tabPath(useLocation())
   return (
     <nav className="tabbar" aria-label="Secciones">
       {tabs.map((tab) => {

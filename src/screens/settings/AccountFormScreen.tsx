@@ -15,7 +15,7 @@ import {
   type AccountType,
 } from '../../lib/types'
 
-const BACK = '/ajustes/cuentas'
+const BACK = '/mas/cuentas'
 
 export function AccountFormScreen() {
   const { accountId } = useParams()

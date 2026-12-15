@@ -246,6 +246,20 @@ a.row:active {
   color: var(--text-2);
 }
 
+.row__badge {
+  flex: none;
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .row__chevron {
   flex: none;
   color: var(--text-3);

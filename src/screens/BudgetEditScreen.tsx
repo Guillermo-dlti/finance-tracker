@@ -227,7 +227,7 @@ function BudgetForm({
       {fixedCategories.length === 0 ? (
         <GroupedSection title="Gastos fijos" padded>
           <p className="muted">
-            Marca categorías como "Es gasto fijo" en Ajustes → Categorías (renta, suscripciones…)
+            Marca categorías como "Es gasto fijo" en Más → Categorías (renta, suscripciones…)
             para apartar su monto desde el día 1.
           </p>
         </GroupedSection>

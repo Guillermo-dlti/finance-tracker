@@ -13,9 +13,13 @@ interface ListRowProps {
   valueClassName?: string
   /** Makes the row a link with a chevron. */
   to?: string
+  /** Router state sent with `to`, e.g. which screen the link was opened from. */
+  state?: unknown
   /** Makes the row a button. */
   onClick?: () => void
   chevron?: boolean
+  /** Count shown as a gray capsule before the chevron; hidden when 0. */
+  badge?: number
   ariaLabel?: string
   className?: string
 }
@@ -29,8 +33,10 @@ export function ListRow({
   strongValue = false,
   valueClassName,
   to,
+  state,
   onClick,
   chevron = Boolean(to),
+  badge,
   ariaLabel,
   className,
 }: ListRowProps) {
@@ -51,13 +57,14 @@ export function ListRow({
           {valueSub && <span className="row__value-sub">{valueSub}</span>}
         </span>
       )}
+      {badge !== undefined && badge > 0 && <span className="row__badge">{badge}</span>}
       {chevron && <Icon name="chevronRight" size={16} strokeWidth={2} className="row__chevron" />}
     </>
   )
 
   if (to) {
     return (
-      <Link to={to} className={rowClass} aria-label={ariaLabel}>
+      <Link to={to} state={state} className={rowClass} aria-label={ariaLabel}>
         {content}
       </Link>
     )
