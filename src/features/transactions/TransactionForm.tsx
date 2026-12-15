@@ -1,5 +1,11 @@
-import { useState, type CSSProperties, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { ChipGroup } from '../../components/ChipGroup'
+import { DateRow, SelectRow, TextRow } from '../../components/FormRows'
+import { SegmentedControl } from '../../components/SegmentedControl'
+import { formatDayHeading } from '../../lib/dates'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
+import { AmountInput } from './AmountInput'
+import { allCategories, quickCategories } from './categoryChips'
 import { IncomeBudgetFields } from './IncomeBudgetFields'
 import { budgetMonthFromDb, resolveBudgetMonth } from './budgetMonth'
 import { splitRowsFromDb, splitsToDb, type SplitRow } from './refundSplits'
@@ -17,6 +23,8 @@ export interface TransactionFormProps {
   categories: Category[]
   /** Last used account; falls back to the first active account. */
   defaultAccountId: string | null
+  /** Categories of the latest transactions; the most used become the quick chips. */
+  recentCategoryIds?: (string | null)[]
   today: string
   initial?: Transaction
   submitting?: boolean
@@ -32,6 +40,7 @@ export function TransactionForm({
   accounts,
   categories,
   defaultAccountId,
+  recentCategoryIds = [],
   today,
   initial,
   submitting = false,
@@ -56,9 +65,7 @@ export function TransactionForm({
     budgetMonthFromDb(initial?.budget_month),
   )
   const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(initial?.refund_splits))
-  const [showDetails, setShowDetails] = useState(
-    Boolean(initial?.description || initial?.note || (initial && initial.occurred_on !== today)),
-  )
+  const [showAllCategories, setShowAllCategories] = useState(false)
   const [validationError, setValidationError] = useState<string | null>(null)
 
   // Archived accounts / categories are only listed if already selected (editing).
@@ -128,162 +135,97 @@ export function TransactionForm({
   }
 
   const shownError = validationError ?? error
+  const accountChoices = accountOptions.map((a) => ({ value: a.id, label: a.name }))
+  const quick = quickCategories(categoryOptions, recentCategoryIds, categoryId)
+  const chips = showAllCategories ? allCategories(categoryOptions, quick.shown) : quick.shown
 
   return (
-    <form className="form" onSubmit={handleSubmit} noValidate>
-      <div className="segmented" role="group" aria-label="Tipo de movimiento">
-        {TYPES.map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={`segmented__item${type === t ? ' segmented__item--active' : ''}`}
-            aria-pressed={type === t}
-            onClick={() => changeType(t)}
-          >
-            {TRANSACTION_TYPE_LABELS[t]}
-          </button>
-        ))}
-      </div>
+    <form className="form quick-entry" onSubmit={handleSubmit} noValidate>
+      <SegmentedControl
+        radio
+        label="Tipo de movimiento"
+        options={TYPES.map((t) => ({ value: t, label: TRANSACTION_TYPE_LABELS[t] }))}
+        value={type}
+        onChange={changeType}
+      />
 
-      <label className="amount-field">
-        <span className="visually-hidden">Monto</span>
-        <span className="amount-field__currency" aria-hidden="true">
-          $
-        </span>
-        <input
-          className="amount-field__input"
-          type="text"
-          inputMode="decimal"
-          placeholder="0.00"
-          autoComplete="off"
-          autoFocus={!initial}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
+      <AmountInput value={amount} onChange={setAmount} autoFocus={!initial} />
 
-      {type === 'transfer' ? (
-        <>
-          <label className="field">
-            <span className="field__label">Desde</span>
-            <select
-              className="field__input"
-              value={accountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-            >
-              {accountOptions.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span className="field__label">Hacia</span>
-            <select
-              className="field__input"
-              value={toAccountId}
-              onChange={(e) => setToAccountId(e.target.value)}
-            >
-              <option value="">Elige una cuenta</option>
-              {toAccountOptions.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </>
-      ) : (
-        <>
-          <fieldset className="category-grid">
-            <legend className="field__label">Categoría</legend>
-            {categoryOptions.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`category-chip${categoryId === c.id ? ' category-chip--active' : ''}`}
-                style={{ '--chip-color': c.color } as CSSProperties}
-                aria-pressed={categoryId === c.id}
-                onClick={() => setCategoryId(c.id)}
-              >
-                <span className="category-chip__icon" aria-hidden="true">
-                  {c.icon}
-                </span>
-                <span className="category-chip__name">{c.name}</span>
-              </button>
-            ))}
-          </fieldset>
-          <label className="field">
-            <span className="field__label">Cuenta</span>
-            <select
-              className="field__input"
-              value={accountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-            >
-              {accountOptions.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {type === 'income' && categoryId && (
-            <IncomeBudgetFields
-              idPrefix="tx"
-              date={occurredOn || today}
-              isRefund={isRefund}
-              budgetMonth={budgetMonth}
-              onBudgetMonthChange={setBudgetMonth}
-              categories={categories}
-              refundCents={parseAmountToCents(amount)}
-              splits={splitRows}
-              onSplitsChange={setSplitRows}
-            />
-          )}
-        </>
+      {type !== 'transfer' && (
+        <section className="section">
+          <div className="section__header">
+            <h3 className="section__title">Categoría</h3>
+          </div>
+          <ChipGroup
+            radio
+            large
+            label="Categoría"
+            options={chips.map((c) => ({ value: c.id, label: c.name }))}
+            value={categoryId}
+            onChange={setCategoryId}
+            after={
+              (quick.hasMore || showAllCategories) && (
+                <button
+                  type="button"
+                  className="filter-chip filter-chip--large filter-chip--more"
+                  aria-expanded={showAllCategories}
+                  onClick={() => setShowAllCategories((v) => !v)}
+                >
+                  {showAllCategories ? 'Ver menos' : 'Ver todas'}
+                </button>
+              )
+            }
+          />
+        </section>
       )}
 
-      {showDetails ? (
-        <>
-          <label className="field">
-            <span className="field__label">Fecha</span>
-            <input
-              className="field__input"
-              type="date"
-              value={occurredOn}
-              onChange={(e) => setOccurredOn(e.target.value)}
+      <div className="group">
+        {type === 'transfer' ? (
+          <>
+            <SelectRow
+              label="Desde"
+              value={accountId}
+              onChange={setSelectedAccountId}
+              options={accountChoices}
             />
-          </label>
-          <label className="field">
-            <span className="field__label">Descripción o comercio</span>
-            <input
-              className="field__input"
-              type="text"
-              maxLength={200}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+            <SelectRow
+              label="Hacia"
+              value={toAccountId}
+              onChange={setToAccountId}
+              placeholder="Elige una cuenta"
+              options={toAccountOptions.map((a) => ({ value: a.id, label: a.name }))}
             />
-          </label>
-          <label className="field">
-            <span className="field__label">Nota</span>
-            <textarea
-              className="field__input field__input--textarea"
-              maxLength={1000}
-              rows={2}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
-        </>
-      ) : (
-        <button
-          type="button"
-          className="button button--link"
-          onClick={() => setShowDetails(true)}
-        >
-          Más detalles (fecha, descripción, nota)
-        </button>
+          </>
+        ) : (
+          <SelectRow
+            label="Cuenta"
+            value={accountId}
+            onChange={setSelectedAccountId}
+            options={accountChoices}
+          />
+        )}
+        <DateRow
+          label="Fecha"
+          value={occurredOn}
+          text={occurredOn ? dateText(occurredOn, today) : 'Elige'}
+          onChange={setOccurredOn}
+        />
+        <TextRow label="Descripción" value={description} onChange={setDescription} maxLength={200} />
+        <TextRow label="Nota" value={note} onChange={setNote} maxLength={1000} />
+      </div>
+
+      {type === 'income' && categoryId && (
+        <IncomeBudgetFields
+          idPrefix="tx"
+          date={occurredOn || today}
+          isRefund={isRefund}
+          budgetMonth={budgetMonth}
+          onBudgetMonthChange={setBudgetMonth}
+          categories={categories}
+          refundCents={parseAmountToCents(amount)}
+          splits={splitRows}
+          onSplitsChange={setSplitRows}
+        />
       )}
 
       {shownError && (
@@ -292,20 +234,28 @@ export function TransactionForm({
         </p>
       )}
 
-      <button className="button button--primary" type="submit" disabled={submitting || deleting}>
-        {submitting ? 'Guardando…' : 'Guardar'}
-      </button>
-
-      {onDelete && (
-        <button
-          className="button button--danger"
-          type="button"
-          disabled={submitting || deleting}
-          onClick={onDelete}
-        >
-          {deleting ? 'Borrando…' : 'Borrar movimiento'}
+      <div className="quick-entry__actions">
+        <button className="button button--primary" type="submit" disabled={submitting || deleting}>
+          {submitting ? 'Guardando…' : 'Guardar'}
         </button>
-      )}
+
+        {onDelete && (
+          <button
+            className="button button--link button--destructive"
+            type="button"
+            disabled={submitting || deleting}
+            onClick={onDelete}
+          >
+            {deleting ? 'Borrando…' : 'Borrar movimiento'}
+          </button>
+        )}
+      </div>
     </form>
   )
+}
+
+/** "Hoy", "Ayer", "Jueves 10 dic"; with the year when it is not this one. */
+function dateText(date: string, today: string): string {
+  const text = formatDayHeading(date, today)
+  return date.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${date.slice(0, 4)}`
 }

@@ -5,6 +5,7 @@ import { useCategories } from '../../data/categories'
 import {
   useDeleteTransaction,
   useLastUsedAccountId,
+  useRecentCategoryIds,
   useSaveTransaction,
 } from '../../data/transactions'
 import { todayLocal } from '../../lib/dates'
@@ -25,6 +26,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
   const accounts = useAccounts()
   const categories = useCategories()
   const lastAccount = useLastUsedAccountId()
+  const recentCategories = useRecentCategoryIds()
   const save = useSaveTransaction()
   const remove = useDeleteTransaction()
 
@@ -53,7 +55,9 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
     remove.mutate(state.editing.id, { onSuccess: close })
   }
 
-  const loading = accounts.isPending || categories.isPending || lastAccount.isPending
+  // If the recent categories fail to load, the chips keep their usual order.
+  const loading =
+    accounts.isPending || categories.isPending || lastAccount.isPending || recentCategories.isPending
   const loadError = accounts.error ?? categories.error
   const mutationError = save.error ?? remove.error
 
@@ -77,6 +81,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
             accounts={accounts.data ?? []}
             categories={categories.data ?? []}
             defaultAccountId={lastAccount.data ?? null}
+            recentCategoryIds={recentCategories.data ?? []}
             today={todayLocal()}
             initial={state.editing}
             submitting={save.isPending}

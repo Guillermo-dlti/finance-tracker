@@ -275,7 +275,8 @@ a.row:active {
 }
 
 .segmented__item--active,
-.segmented__item[aria-pressed='true'] {
+.segmented__item[aria-pressed='true'],
+.segmented__item[aria-checked='true'] {
   background: var(--segment-active);
   box-shadow: var(--pill-shadow);
   font-weight: 600;
@@ -324,7 +325,8 @@ a.row:active {
   font-size: 15px;
 }
 
-.filter-chip[aria-pressed='true'] {
+.filter-chip[aria-pressed='true'],
+.filter-chip[aria-checked='true'] {
   background: var(--inverse);
   color: var(--on-inverse);
   font-weight: 600;
@@ -375,6 +377,90 @@ a.row:active {
 .pill--filter:has(.pill__control:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ---------- Form rows (components/FormRows.tsx) ---------- */
+
+.field-row {
+  position: relative;
+}
+
+.field-row > .row__title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A text field's label keeps its width; the input takes the rest. */
+.field-row > .field-row__label {
+  flex: none;
+}
+
+.field-row__value {
+  flex: none;
+  max-width: 62%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+
+.field-row__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field-row__value--placeholder {
+  color: var(--text-3);
+}
+
+/* The native picker, invisible over the whole row. */
+.field-row__control {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.field-row:has(.field-row__control:active) {
+  background: var(--fill);
+}
+
+.field-row:has(.field-row__control:focus-visible),
+.field-row:has(.field-row__input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.field-row__input {
+  flex: 1 1 50%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font-size: 16px;
+  text-align: right;
+}
+
+.field-row__input::placeholder {
+  color: var(--text-3);
+}
+
+/* A small segmented control at the right of a row ("Cuenta para"). */
+.field-row__segmented {
+  flex: none;
+  width: 200px;
+}
+
+.field-row__segmented .segmented__item {
+  height: 28px;
+  font-size: 13px;
 }
 
 /* ---------- Progress bar ---------- */

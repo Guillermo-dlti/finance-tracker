@@ -23,6 +23,7 @@ export const transactionKeys = {
   range: (accountIds: string[], from: string) =>
     ['transactions', 'range', accountIds, from] as const,
   lastAccount: ['transactions', 'last-account'] as const,
+  recentCategories: (limit: number) => ['transactions', 'recent-categories', limit] as const,
 }
 
 const LAST_ACCOUNT_KEY = 'lastAccountId'
@@ -101,6 +102,25 @@ export function useAccountTransactionsSince(accountIds: string[], from: string) 
         .gte('occurred_on', from)
       if (error) throw error
       return data as Transaction[]
+    },
+  })
+}
+
+/** Categories of the latest confirmed transactions, to rank the quick entry chips. */
+export function useRecentCategoryIds(limit = 100) {
+  return useQuery({
+    queryKey: transactionKeys.recentCategories(limit),
+    queryFn: async (): Promise<(string | null)[]> => {
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('category_id')
+        .eq('status', 'confirmed')
+        .not('category_id', 'is', null)
+        .order('occurred_on', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(limit)
+      if (error) throw error
+      return data.map((row) => row.category_id)
     },
   })
 }

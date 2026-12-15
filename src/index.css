@@ -168,79 +168,70 @@
   gap: 12px;
 }
 
-/* ---------- Quick entry form ---------- */
+/* ---------- Quick entry ---------- */
 
-.amount-field {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px;
-  padding: 8px 0;
-  border-bottom: 2px solid var(--separator);
+.quick-entry {
+  gap: var(--block-gap);
 }
 
-.amount-field:focus-within {
-  border-color: var(--accent);
-}
-
-.amount-field__currency {
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--text-2);
-}
-
-.amount-field__input {
-  width: 100%;
-  max-width: 260px;
-  border: none;
-  outline: none;
-  background: none;
-  font-size: 44px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  text-align: left;
-}
-
-.category-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 8px;
-}
-
-.category-grid legend {
-  grid-column: 1 / -1;
-}
-
-.category-chip {
+.amount-input {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 2px;
-  min-height: 68px;
-  padding: 6px 4px;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  background: var(--surface);
+}
+
+.amount-input__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.amount-input__figure {
+  display: flex;
+  max-width: 100%;
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The input lies over a copy of its text that adds the gray cents. */
+.amount-input__box {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.amount-input__typed {
+  visibility: hidden;
+}
+
+.amount-input__ghost {
+  color: var(--text-3);
+}
+
+.amount-input__control {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
   color: var(--text);
-  cursor: pointer;
+  caret-color: var(--accent);
+  font: inherit;
+  letter-spacing: inherit;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.category-chip--active {
-  border-color: var(--chip-color, var(--accent));
-  background: var(--bg);
-}
-
-.category-chip__icon {
-  font-size: 24px;
-}
-
-.category-chip__name {
-  font-size: 12px;
-  line-height: 1.2;
-  text-align: center;
-  overflow-wrap: anywhere;
+.quick-entry__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* ---------- Settings ---------- */
@@ -1030,41 +1021,63 @@
 
 /* ---------- Refund splits, filters, badges, ignored emails ---------- */
 
-.split-fields {
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.split-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .split-row {
-  display: flex;
-  align-items: center;
   gap: 8px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 .split-row__category {
   flex: 1;
   min-width: 0;
+  min-height: var(--tap);
+  padding: 0 20px 0 0;
+  border: none;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aeaeb2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    right center / 14px no-repeat;
+  color: var(--text);
+  font-size: 16px;
+  text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .split-row__amount {
-  width: 110px;
   flex: none;
+  width: 104px;
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-segment);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.split-fields__unassigned {
+.split-row__remove {
+  flex: none;
+  width: 32px;
+  margin-right: -6px;
+  color: var(--text-2);
+}
+
+.split-add {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.section__footer .split-total {
+  margin-bottom: 4px;
+  color: var(--text);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
+}
+
+.section__footer .split-total--over {
+  color: var(--danger);
 }
 
 .badge {

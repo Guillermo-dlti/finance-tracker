@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+import { radioKeyDown, radioTabIndex } from './radioKeys'
+
 /**
  * Pill chips to pick one option; the chosen one is inverted (black with
  * white text, the other way around in dark mode).
@@ -9,9 +12,12 @@ export function ChipGroup<T extends string>({
   label,
   scroll = false,
   large = false,
+  radio = false,
+  after,
 }: {
   options: { value: T; label: string }[]
-  value: T
+  /** The chosen option; null when nothing is chosen yet. */
+  value: T | null
   onChange: (value: T) => void
   /** Accessible name of the group. */
   label: string
@@ -19,20 +25,37 @@ export function ChipGroup<T extends string>({
   scroll?: boolean
   /** 36 px chips on the page background (category choice). */
   large?: boolean
+  /** A radio group (a value to save) instead of toggle buttons (filters). */
+  radio?: boolean
+  /** Extra chip after the options, e.g. "Ver todas". */
+  after?: ReactNode
 }) {
+  const anyChecked = options.some((o) => o.value === value)
   return (
-    <div className={`chip-row${scroll ? ' chip-row--scroll' : ''}`} role="group" aria-label={label}>
-      {options.map((o) => (
+    <div
+      className={`chip-row${scroll ? ' chip-row--scroll' : ''}`}
+      role={radio ? 'radiogroup' : 'group'}
+      aria-label={label}
+      onKeyDown={radio ? radioKeyDown : undefined}
+    >
+      {options.map((o, i) => (
         <button
           key={o.value}
           type="button"
           className={`filter-chip${large ? ' filter-chip--large' : ''}`}
-          aria-pressed={value === o.value}
+          {...(radio
+            ? {
+                role: 'radio',
+                'aria-checked': value === o.value,
+                tabIndex: radioTabIndex(value === o.value, i, anyChecked),
+              }
+            : { 'aria-pressed': value === o.value })}
           onClick={() => onChange(o.value)}
         >
           {o.label}
         </button>
       ))}
+      {after}
     </div>
   )
 }

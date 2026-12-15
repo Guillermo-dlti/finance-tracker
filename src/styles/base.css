@@ -318,6 +318,10 @@ select.field__input {
   font-weight: 500;
 }
 
+.button--destructive {
+  color: var(--danger);
+}
+
 .button--danger {
   background: var(--surface);
   color: var(--danger);

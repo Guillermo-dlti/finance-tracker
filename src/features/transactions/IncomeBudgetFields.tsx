@@ -1,3 +1,5 @@
+import { Icon } from '../../components/Icon'
+import { SegmentedControl } from '../../components/SegmentedControl'
 import { autoBudgetMonth, budgetMonthOptions } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import type { Category } from '../../lib/types'
@@ -38,22 +40,18 @@ export function IncomeBudgetFields({
 
   return (
     <>
-      <div className="field">
-        <span className="field__label" id={`${idPrefix}-budget-month`}>
-          Cuenta para
-        </span>
-        <div className="segmented" role="group" aria-labelledby={`${idPrefix}-budget-month`}>
-          {options.map((m) => (
-            <button
-              key={m}
-              type="button"
-              className={`segmented__item${selected === m ? ' segmented__item--active' : ''}`}
-              aria-pressed={selected === m}
-              onClick={() => onBudgetMonthChange(m === auto ? null : m)}
-            >
-              {monthLabel(m)}
-            </button>
-          ))}
+      <div className="group">
+        <div className="row field-row">
+          <span className="row__title" aria-hidden="true">
+            Cuenta para
+          </span>
+          <SegmentedControl
+            className="field-row__segmented"
+            label="Cuenta para"
+            options={options.map((m) => ({ value: m, label: monthLabel(m) }))}
+            value={selected}
+            onChange={(m) => onBudgetMonthChange(m === auto ? null : m)}
+          />
         </div>
       </div>
 
@@ -102,79 +100,83 @@ function RefundSplitFields({
   }
 
   return (
-    <fieldset className="field split-fields" aria-labelledby={titleId}>
-      <legend className="field__label" id={titleId}>
-        Repartir reembolso
-      </legend>
-      <span className="field__hint">
-        Cada parte se resta de lo que te costó esa categoría. Lo que no repartas queda como "Sin
-        asignar" y se resta del total del mes.
-      </span>
-      {rows.length > 0 && (
-        <ul className="split-list">
-          {rows.map((row, index) => {
-            const options = categories.filter(
-              (c) =>
-                c.kind === 'expense' &&
-                (c.id === row.categoryId || (!c.archived && !used.has(c.id))),
-            )
-            return (
-              <li key={index} className="split-row">
-                <select
-                  className="field__input split-row__category"
-                  aria-label={`Categoría de la parte ${index + 1}`}
-                  value={row.categoryId}
-                  onChange={(e) => chooseCategory(index, e.target.value)}
-                >
-                  <option value="">Categoría</option>
-                  {options.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  className="field__input split-row__amount"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0.00"
-                  aria-label={`Monto de la parte ${index + 1}`}
-                  value={row.amount}
-                  onChange={(e) => update(index, { amount: e.target.value })}
-                />
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Quitar la parte ${index + 1}`}
-                  onClick={() => onChange(rows.filter((_, i) => i !== index))}
-                >
-                  ×
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      <button
-        type="button"
-        className="button button--link"
-        onClick={() =>
-          onChange([...rows, { categoryId: '', amount: nextSplitAmount(rows, refundCents) }])
-        }
-      >
-        + Agregar categoría
-      </button>
-      {unassigned !== null && rows.length > 0 && (
-        <p
-          className={`split-fields__unassigned${unassigned < 0 ? ' amount--expense' : ''}`}
-          aria-live="polite"
-        >
-          {unassigned < 0
-            ? `Repartiste ${formatCents(-unassigned)} de más`
-            : `Sin asignar: ${formatCents(unassigned)}`}
+    <section className="section" aria-labelledby={titleId}>
+      <div className="section__header">
+        <h3 className="section__title" id={titleId}>
+          Repartir reembolso
+        </h3>
+      </div>
+      <ul className="group">
+        {rows.map((row, index) => {
+          const options = categories.filter(
+            (c) =>
+              c.kind === 'expense' &&
+              (c.id === row.categoryId || (!c.archived && !used.has(c.id))),
+          )
+          return (
+            <li key={index} className="row split-row">
+              <select
+                className="split-row__category"
+                aria-label={`Categoría de la parte ${index + 1}`}
+                value={row.categoryId}
+                onChange={(e) => chooseCategory(index, e.target.value)}
+              >
+                <option value="">Categoría</option>
+                {options.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="split-row__amount"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0.00"
+                aria-label={`Monto de la parte ${index + 1}`}
+                value={row.amount}
+                onChange={(e) => update(index, { amount: e.target.value })}
+              />
+              <button
+                type="button"
+                className="icon-button split-row__remove"
+                aria-label={`Quitar la parte ${index + 1}`}
+                onClick={() => onChange(rows.filter((_, i) => i !== index))}
+              >
+                <Icon name="close" size={18} strokeWidth={2} />
+              </button>
+            </li>
+          )
+        })}
+        <li>
+          <button
+            type="button"
+            className="row split-add"
+            onClick={() =>
+              onChange([...rows, { categoryId: '', amount: nextSplitAmount(rows, refundCents) }])
+            }
+          >
+            + Agregar categoría
+          </button>
+        </li>
+      </ul>
+      <div className="section__footer">
+        {unassigned !== null && rows.length > 0 && (
+          <p
+            className={`split-total${unassigned < 0 ? ' split-total--over' : ''}`}
+            aria-live="polite"
+          >
+            {unassigned < 0
+              ? `Repartiste ${formatCents(-unassigned)} de más`
+              : `Sin asignar: ${formatCents(unassigned)}`}
+          </p>
+        )}
+        <p>
+          Cada parte se resta de lo que te costó esa categoría. Lo que no repartas queda como "Sin
+          asignar" y se resta del total del mes.
         </p>
-      )}
-    </fieldset>
+      </div>
+    </section>
   )
 }

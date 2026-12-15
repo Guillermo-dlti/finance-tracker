@@ -1,6 +1,7 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { formatMonth } from '../lib/dates'
 import { Icon } from './Icon'
+import { openPicker } from './openPicker'
 
 /*
  * Filter pills: a white pill with the current choice and a chevron. The native
@@ -46,15 +47,6 @@ export function PillSelect({
       </select>
     </Pill>
   )
-}
-
-/** Desktop browsers only open the month picker from its hidden icon. */
-function openPicker(event: MouseEvent<HTMLInputElement>) {
-  try {
-    event.currentTarget.showPicker?.()
-  } catch {
-    // Not supported: the input keeps its default behaviour.
-  }
 }
 
 export function MonthPill({
