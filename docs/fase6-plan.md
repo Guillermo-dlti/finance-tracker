@@ -28,7 +28,7 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 - **Los avisos de importación son inmediatos.** "Nuevo movimiento por revisar" y "Correo no reconocido" salen al importar, aunque sea de noche, porque responden a algo que acabas de hacer. Solo se avisa una vez por correo: un correo que se reprocesa y vuelve a fallar no avisa de nuevo. El envío no detiene la importación: va con `EdgeRuntime.waitUntil` y sus errores solo se registran.
 - **Presupuesto con la misma cuenta que la app.** Se usa el nivel de `budgetTicket` (`src/lib/budget.ts`): Te costó + fijos por pagar contra Puedes gastar, 80 % y 100 %. Solo se revisa el mes en curso. Hay una notificación por umbral y por mes. Si en la misma corrida se cruzan los dos umbrales, solo sale la del 100 % y quedan registrados ambos. El aviso puede llegar hasta 1 hora después de confirmar el movimiento.
 - **Código de cálculo compartido.** Las funciones de Supabase no pueden importar de `src/` con seguridad, así que los módulos puros (`budget.ts`, `dates.ts`, `money.ts`, `creditPeriodCharges` de `balances.ts` y `fixedCategoryIds`) pasan a `supabase/functions/_shared/`, con extensiones `.ts`. Los archivos de `src/lib/` quedan como `export * from '…/_shared/…'`, para que ningún import de la app ni ninguna prueba cambie. El servidor saca "hoy" con la hora de Ciudad de México y no con `new Date()` en UTC.
-- **Envío Web Push** con `jsr:@negrel/webpush`, que usa WebCrypto y funciona en Deno y Edge Runtime. Si no funciona en Supabase, uso `npm:web-push`. Las claves VAPID se generan con un script propio (`scripts/generate-vapid-keys.mjs`, que usa el WebCrypto de Node). Imprime la pública en base64url para `VITE_VAPID_PUBLIC_KEY` y el par en JWK para el secreto `VAPID_KEYS_JWK`. El script no escribe nada en el repo y lo corres tú, para que la clave privada nunca pase por mí.
+- **Envío Web Push** con código propio sobre WebCrypto (`supabase/functions/_shared/webpush.ts`): cifrado RFC 8291 (aes128gcm) y firma VAPID RFC 8292 (JWT ES256). Corre igual en Edge Runtime y en Node, así que se prueba con vitest: viaje completo de cifrado y descifrado, y los valores intermedios del vector del Apéndice A del RFC. *Cambio durante la etapa 4:* el plan decía `jsr:@negrel/webpush`, pero sin Deno local no se podía probar aquí. Las claves usan el formato habitual de web-push (pública de 65 bytes y privada de 32, en base64url). `scripts/generate-vapid-keys.mjs` las imprime junto con un token para el cron; no escribe nada en disco. Lo corres tú, para que la clave privada nunca pase por mí.
 - **La función `notify`** se publica con `--no-verify-jwt` y acepta dos llamadas:
   - **Del cron:** encabezado `x-cron-token`, que se compara contra el secreto `NOTIFY_CRON_TOKEN` en tiempo constante, como `import-email/auth.ts`. Recorre a los usuarios que tienen suscripciones.
   - **De la app:** `Authorization: Bearer <jwt>`, validado con `auth.getUser`. Solo sirve para `{ action: 'test' }`, la notificación de prueba a tus dispositivos.
@@ -79,7 +79,7 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 - [x] Etapa 1: Service worker con injectManifest, push y clic
 - [x] Etapa 2: Migración de suscripciones, preferencias y registro
 - [x] Etapa 3: Código compartido, textos y horarios
-- [ ] Etapa 4: Función notify y claves VAPID
+- [x] Etapa 4: Función notify y claves VAPID
 - [ ] Etapa 5: Avisos de importación en import-email
 - [ ] Etapa 6: Programador con pg_cron
 - [ ] Etapa 7: Pantalla Notificaciones
@@ -133,7 +133,7 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
   - Sin suscripciones no se reserva nada.
   - Un 410 borra la suscripción.
   - Un token o JWT inválido responde 401.
-- `scripts/generate-vapid-keys.mjs` y `.env.example` con `VITE_VAPID_PUBLIC_KEY=` vacío.
+- `_shared/webpush.ts` con sus pruebas, `scripts/generate-vapid-keys.mjs` y `.env.example` con `VITE_VAPID_PUBLIC_KEY=` vacío.
 - Publicar con `npx supabase functions deploy notify --no-verify-jwt`, después de que guardes los secretos (ver pasos manuales). **Te pido confirmación antes de publicar.**
 
 ### 5. Avisos de importación en import-email
@@ -180,7 +180,7 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
 
 1. **Generar las claves:** `node scripts/generate-vapid-keys.mjs` (en tu terminal, no conmigo).
 2. **Clave pública:** `VITE_VAPID_PUBLIC_KEY=…` en `.env.local` y en Vercel → Settings → Environment Variables (Production y Preview).
-3. **Secretos de la función:** `npx supabase secrets set VAPID_KEYS_JWK='…' VAPID_SUBJECT=https://<tu-dominio-de-vercel> NOTIFY_CRON_TOKEN=<token aleatorio de 32+ caracteres>`. Usa una URL https como subject para no poner un correo.
+3. **Secretos de la función:** `npx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=https://<tu-dominio-de-vercel> NOTIFY_CRON_TOKEN=…`. El script imprime el comando completo. El subject es una URL https para no poner un correo.
 4. **Vault, en el SQL Editor de Supabase:** `select vault.create_secret('https://<ref>.supabase.co/functions/v1/notify', 'notify_url');` y `select vault.create_secret('<el mismo token>', 'notify_cron_token');`.
 5. **Confirmar** cada `db push` y cada `functions deploy` cuando te lo pida.
 6. **En el iPhone,** después del push a `main`: abrir Stack desde el ícono → Más → Notificaciones → Activar → permitir → Enviar notificación de prueba. Si la app se instaló antes de este cambio y no aparece el permiso, quítala de la pantalla de inicio y agrégala otra vez.
