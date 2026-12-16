@@ -44,16 +44,17 @@ export function reviewFields(
 
 /**
  * Cards that "Confirmar todos" confirms: the ones whose values on screen are
- * complete (`ready`, by transaction id), except possible duplicates, which
- * need a decision of their own.
+ * complete (`ready`, by transaction id), except possible duplicates and cards
+ * asking "¿Es el pago de…?" (`asking`), which need a decision of their own.
  */
 export function confirmableReviews(
   items: ReviewTransaction[],
   ready: Map<string, ReviewFields>,
+  asking: ReadonlySet<string> = new Set(),
 ): ConfirmReviewInput[] {
   const result: ConfirmReviewInput[] = []
   for (const t of items) {
-    if (t.possible_duplicate_of) continue
+    if (t.possible_duplicate_of || asking.has(t.id)) continue
     const fields = ready.get(t.id)
     if (fields) result.push({ id: t.id, ...fields })
   }

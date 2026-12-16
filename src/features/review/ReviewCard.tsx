@@ -3,6 +3,8 @@ import { CategoryRow } from '../../components/CategoryPicker'
 import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import { reviewFields, type ReviewFields } from './confirmAll'
+import { suggestionText } from './debtLink'
+import type { PaymentSuggestion } from '../people/debts'
 import { IncomeBudgetFields } from '../transactions/IncomeBudgetFields'
 import { budgetMonthFromDb } from '../transactions/budgetMonth'
 import { splitRowsFromDb, type SplitRow } from '../transactions/refundSplits'
@@ -33,6 +35,12 @@ export interface ReviewCardProps {
   /** Card payment without amount: suggested amount and where it comes from. */
   suggestedCents?: number | null
   suggestionNote?: string
+  /** "¿Es el pago de…?": an open debt this movement seems to pay. */
+  debtSuggestion?: PaymentSuggestion | null
+  /** "Sí, ligar": confirms as that payment; gets the card's budget month. */
+  onLink?: (budgetMonth: string | null) => void
+  /** "No": hides the suggestion. */
+  onDismissSuggestion?: () => void
   busy?: boolean
   error?: string | null
   onConfirm: (input: ReviewFields) => void | Promise<boolean>
@@ -54,6 +62,9 @@ export function ReviewCard({
   duplicate,
   suggestedCents,
   suggestionNote,
+  debtSuggestion,
+  onLink,
+  onDismissSuggestion,
   busy = false,
   error,
   onConfirm,
@@ -128,6 +139,15 @@ export function ReviewCard({
             </span>
           )}
         </div>
+
+        {debtSuggestion && (
+          <DebtSuggestion
+            suggestion={debtSuggestion}
+            busy={busy}
+            onLink={() => onLink?.(budgetMonth)}
+            onDismiss={() => onDismissSuggestion?.()}
+          />
+        )}
 
         {duplicate && (
           <p className="review-card__warning" role="note">
@@ -204,6 +224,36 @@ export function ReviewCard({
           </button>
         </div>
       </form>
+    </div>
+  )
+}
+
+function DebtSuggestion({
+  suggestion,
+  busy,
+  onLink,
+  onDismiss,
+}: {
+  suggestion: PaymentSuggestion
+  busy: boolean
+  onLink: () => void
+  onDismiss: () => void
+}) {
+  const { title, detail } = suggestionText(suggestion)
+  return (
+    <div className="review-card__suggestion" role="group" aria-label={title}>
+      <div className="review-card__suggestion-text">
+        <span className="review-card__suggestion-title">{title}</span>
+        <span className="review-card__suggestion-detail">{detail}</span>
+      </div>
+      <div className="review-card__suggestion-actions">
+        <button type="button" className="button button--primary" disabled={busy} onClick={onLink}>
+          Sí, ligar
+        </button>
+        <button type="button" className="button button--link" disabled={busy} onClick={onDismiss}>
+          No
+        </button>
+      </div>
     </div>
   )
 }

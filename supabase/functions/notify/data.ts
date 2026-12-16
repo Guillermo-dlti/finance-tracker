@@ -15,6 +15,8 @@ export interface CardAccount {
 
 export interface CategoryRow extends FixedCategoryLike {
   is_refund: boolean
+  /** System use (phase 7): 'debt_settlement' never counts in the budget. */
+  role: 'loans' | 'debt_settlement' | null
 }
 
 export interface TxRow extends ChargeLike {
@@ -117,7 +119,7 @@ export function supabaseNotifyData(db: SupabaseClient): NotifyData {
     async categories(userId) {
       const { data, error } = await db
         .from('categories')
-        .select('id, name, kind, is_fixed, is_refund, archived, sort_order')
+        .select('id, name, kind, is_fixed, is_refund, archived, sort_order, role')
         .eq('user_id', userId)
       if (error) throw error
       return data

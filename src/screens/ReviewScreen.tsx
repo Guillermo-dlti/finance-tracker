@@ -5,12 +5,20 @@ import { GroupedSection, TitledSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
+import {
+  useOpenDebts,
+  usePeople,
+  usePersonSenders,
+  useSaveTransactionWithDebts,
+} from '../data/people'
 import { useConfirmReview, useDiscardReview, useImportErrorCount, usePendingReview } from '../data/review'
 import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/transactions'
 import { SwipeRow } from '../components/SwipeRow'
 import { AllCaughtUp } from '../features/review/AllCaughtUp'
 import { confirmableReviews, type ReviewFields } from '../features/review/confirmAll'
 import { ReviewCard, type ReviewCardHandle } from '../features/review/ReviewCard'
+import { linkInput } from '../features/review/debtLink'
+import { paymentSuggestion, type PaymentSuggestion } from '../features/people/debts'
 import {
   isCardPaymentWithoutAmount,
   paidPeriod,
@@ -18,7 +26,7 @@ import {
 } from '../features/review/cardPayment'
 import { formatShortDate } from '../lib/dates'
 import { dbErrorMessage } from '../lib/dbErrors'
-import type { Account, Category, ReviewTransaction, Transaction } from '../lib/types'
+import type { Account, Category, DebtBalance, ReviewTransaction, Transaction } from '../lib/types'
 
 /** Screens that open the inbox; the back button returns there. */
 const ORIGINS: Record<string, string> = { '/': 'Inicio', '/mas': 'Más' }
@@ -33,6 +41,25 @@ export function ReviewScreen() {
 
   const items = pending.data?.items ?? []
 
+  // "¿Es el pago de…?": open debts each card may pay, until answered with "No".
+  // If people or debts fail to load, the cards simply show no suggestion.
+  const people = usePeople().data
+  const openDebts = useOpenDebts().data
+  const senders = usePersonSenders().data
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set())
+  const suggestions = new Map<string, PaymentSuggestion>()
+  if (people && openDebts && senders) {
+    for (const t of items) {
+      if (dismissed.has(t.id)) continue
+      const s = paymentSuggestion(t, openDebts, senders, people)
+      if (s) suggestions.set(t.id, s)
+    }
+  }
+  const dismiss = useCallback(
+    (id: string) => setDismissed((prev) => new Set(prev).add(id)),
+    [],
+  )
+
   // "Confirmar todos": the cards whose values on screen (edited or not) are complete.
   const confirmReview = useConfirmReview()
   const [confirmingAll, setConfirmingAll] = useState(false)
@@ -46,7 +73,7 @@ export function ReviewScreen() {
       return next
     })
   }, [])
-  const confirmable = confirmableReviews(items, ready)
+  const confirmable = confirmableReviews(items, ready, new Set(suggestions.keys()))
 
   async function confirmAll() {
     setConfirmingAll(true)
@@ -98,6 +125,9 @@ export function ReviewScreen() {
                 categories={categories.data ?? []}
                 recentCategoryIds={recentCategoryIds}
                 onReadyChange={reportReady}
+                suggestion={suggestions.get(t.id)}
+                openDebts={openDebts ?? []}
+                onDismissSuggestion={dismiss}
                 duplicate={
                   t.possible_duplicate_of
                     ? pending.data.duplicates.get(t.possible_duplicate_of)
@@ -126,6 +156,9 @@ function ReviewItem({
   categories,
   recentCategoryIds,
   onReadyChange,
+  suggestion,
+  openDebts,
+  onDismissSuggestion,
   duplicate,
 }: {
   transaction: ReviewTransaction
@@ -133,10 +166,15 @@ function ReviewItem({
   categories: Category[]
   recentCategoryIds: (string | null)[]
   onReadyChange: (id: string, fields: ReviewFields | null) => void
+  suggestion?: PaymentSuggestion
+  openDebts: DebtBalance[]
+  onDismissSuggestion: (id: string) => void
   duplicate?: Transaction
 }) {
   const confirm = useConfirmReview()
   const discard = useDiscardReview()
+  const link = useSaveTransactionWithDebts()
+  const [linkError, setLinkError] = useState<string | null>(null)
   const cardRef = useRef<ReviewCardHandle>(null)
 
   const account = accountsById.get(transaction.account_id)
@@ -158,9 +196,20 @@ function ReviewItem({
       ? `Sugerido: saldo del periodo ${formatShortDate(period.start)} – ${formatShortDate(period.end)}`
       : undefined
 
-  const mutationError = confirm.error ?? discard.error
+  const mutationError = confirm.error ?? discard.error ?? link.error
 
-  const busy = confirm.isPending || discard.isPending
+  const busy = confirm.isPending || discard.isPending || link.isPending
+
+  function handleLink(budgetMonth: string | null) {
+    if (!suggestion) return
+    const built = linkInput(transaction, suggestion, categories, openDebts, budgetMonth)
+    if ('error' in built) {
+      setLinkError(built.error)
+      return
+    }
+    setLinkError(null)
+    link.mutate(built.input)
+  }
   const saved = (p: Promise<unknown>) => p.then(() => true, () => false)
 
   return (
@@ -189,10 +238,13 @@ function ReviewItem({
         suggestedCents={suggestedCents}
         suggestionNote={suggestionNote}
         busy={busy}
-        error={mutationError ? dbErrorMessage(mutationError) : null}
+        error={linkError ?? (mutationError ? dbErrorMessage(mutationError) : null)}
         onConfirm={(input) => saved(confirm.mutateAsync({ id: transaction.id, ...input }))}
         onDiscard={() => discard.mutate(transaction.id)}
         onReadyChange={onReadyChange}
+        debtSuggestion={suggestion}
+        onLink={handleLink}
+        onDismissSuggestion={() => onDismissSuggestion(transaction.id)}
       />
     </SwipeRow>
   )

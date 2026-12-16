@@ -125,4 +125,14 @@ describe('confirmableReviews', () => {
     ])
     expect(confirmableReviews([item('dup', { possible_duplicate_of: 'manual-1' })], ready)).toEqual([])
   })
+
+  it('skips cards still asking "¿Es el pago de…?"', () => {
+    const ready = new Map([
+      ['a', fields],
+      ['b', fields],
+    ])
+    expect(confirmableReviews([item('a'), item('b')], ready, new Set(['a']))).toEqual([
+      { id: 'b', ...fields },
+    ])
+  })
 })

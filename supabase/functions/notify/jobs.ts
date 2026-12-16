@@ -43,7 +43,11 @@ export async function monthTicket(
   return budgetTicket(config, totals, month, fixedCategoryIds(byId, config), today)
 }
 
-/** Te costó of a date range: confirmed expenses minus confirmed refunds. */
+/**
+ * Te costó of a date range: confirmed expenses minus confirmed refunds.
+ * Paying a debt without a movement ("Pago de deuda") does not count, like in
+ * monthly_totals.
+ */
 export async function rangeCost(
   data: NotifyData,
   userId: string,
@@ -55,8 +59,10 @@ export async function rangeCost(
     data.categories(userId),
   ])
   const refundIds = new Set(categories.filter((c) => c.is_refund).map((c) => c.id))
+  const outsideIds = new Set(categories.filter((c) => c.role === 'debt_settlement').map((c) => c.id))
   let cost = 0
   for (const t of rows) {
+    if (t.category_id && outsideIds.has(t.category_id)) continue
     if (t.type === 'expense') cost += t.amount_cents ?? 0
     else if (t.type === 'income' && t.category_id && refundIds.has(t.category_id)) {
       cost -= t.amount_cents ?? 0

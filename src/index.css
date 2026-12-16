@@ -402,6 +402,37 @@
   font-size: 14px;
 }
 
+.review-card__suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+}
+
+.review-card__suggestion-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.review-card__suggestion-title {
+  font-weight: 600;
+}
+
+.review-card__suggestion-detail {
+  font-size: 14px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-card__suggestion-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .review-card__actions {
   display: flex;
   flex-direction: column;

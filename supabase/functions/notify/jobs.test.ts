@@ -16,9 +16,11 @@ const mx = (date: string, hour: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + (hour + 6) * 3_600_000)
 
 const categories: CategoryRow[] = [
-  { id: 'food', name: 'Comida', kind: 'expense', is_fixed: false, is_refund: false, archived: false, sort_order: 1 },
-  { id: 'rent', name: 'Renta', kind: 'expense', is_fixed: true, is_refund: false, archived: false, sort_order: 0 },
-  { id: 'refund', name: 'Reembolso', kind: 'income', is_fixed: false, is_refund: true, archived: false, sort_order: 2 },
+  { id: 'food', name: 'Comida', kind: 'expense', is_fixed: false, is_refund: false, archived: false, sort_order: 1, role: null },
+  { id: 'rent', name: 'Renta', kind: 'expense', is_fixed: true, is_refund: false, archived: false, sort_order: 0, role: null },
+  { id: 'refund', name: 'Reembolso', kind: 'income', is_fixed: false, is_refund: true, archived: false, sort_order: 2, role: null },
+  { id: 'debt-out', name: 'Pago de deuda', kind: 'expense', is_fixed: false, is_refund: false, archived: false, sort_order: 3, role: 'debt_settlement' },
+  { id: 'debt-in', name: 'Cobro de deuda', kind: 'income', is_fixed: false, is_refund: false, archived: false, sort_order: 4, role: 'debt_settlement' },
 ]
 
 interface World {
@@ -278,6 +280,20 @@ describe('rangeCost', () => {
       confirmedTransactions: async () => w.transactions,
     } as unknown as NotifyData
     expect(await rangeCost(data, USER, '2026-12-01', '2026-12-31')).toBe(6_000)
+  })
+})
+
+describe('debts', () => {
+  it('leaves paying and collecting debts out of the week', async () => {
+    const data = {
+      categories: async () => categories,
+      confirmedTransactions: async () => [
+        tx({ amount_cents: 10_000 }),
+        tx({ amount_cents: 25_000, category_id: 'debt-out' }),
+        tx({ type: 'income', amount_cents: 30_000, category_id: 'debt-in' }),
+      ],
+    } as unknown as NotifyData
+    expect(await rangeCost(data, USER, '2026-12-01', '2026-12-31')).toBe(10_000)
   })
 })
 

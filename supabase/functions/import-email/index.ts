@@ -26,6 +26,7 @@ import { isNotMovement } from './notMovement.ts'
 import { toPlainText } from './htmlToText.ts'
 import { importNotice, type ImportNotice, type ImportStatus } from './notice.ts'
 import { parseSantander } from './parsers/santander.ts'
+import { firstSuggestSource, SUGGEST_LOOKBACK } from './suggestSource.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined
 
@@ -204,8 +205,9 @@ class Importer {
    * confirmed transaction from the same merchant and payment concept; then
    * from the same merchant; then a manual transaction whose description is
    * the merchant name. For SPEI the merchant is the sender, so the concept
-   * tells apart different deposits from the same account. The budget month
-   * is left automatic.
+   * tells apart different deposits from the same account. Transactions that
+   * paid someone's debt are skipped: the app suggests linking those. The
+   * budget month is left automatic.
    */
   private async suggest(draft: TransactionDraft): Promise<Suggestion> {
     const none: Suggestion = { categoryId: null, refundSplits: [] }
@@ -214,14 +216,14 @@ class Importer {
     const base = () =>
       this.db
         .from('transactions')
-        .select('category_id, amount_cents, refund_splits')
+        .select('category_id, amount_cents, refund_splits, debt_payments(id)')
         .eq('user_id', this.userId)
         .eq('status', 'confirmed')
         .eq('type', draft.type)
         .not('category_id', 'is', null)
         .order('occurred_on', { ascending: false })
         .order('created_at', { ascending: false })
-        .limit(1)
+        .limit(SUGGEST_LOOKBACK)
 
     const attempts = [
       draft.concept
@@ -238,7 +240,7 @@ class Importer {
       if (!attempt) continue
       const { data, error } = await attempt()
       if (error) throw error
-      const row = data[0]
+      const row = firstSuggestSource(data)
       if (row) {
         return {
           categoryId: row.category_id,
