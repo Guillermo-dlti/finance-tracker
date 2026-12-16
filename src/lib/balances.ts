@@ -1,4 +1,3 @@
-import type { Period } from './dates'
 import type { Transaction } from './types'
 
 type TxLike = Pick<
@@ -24,21 +23,4 @@ export function summarize(transactions: TxLike[]): MonthSummary {
   return { incomeCents, expenseCents, balanceCents: incomeCents - expenseCents }
 }
 
-/**
- * Net charges on a credit card within a billing period: expenses minus
- * incomes (refunds). Transfers (card payments) are not subtracted.
- */
-export function creditPeriodCharges(
-  transactions: TxLike[],
-  accountId: string,
-  period: Period,
-): number {
-  let total = 0
-  for (const t of transactions) {
-    if (t.status !== 'confirmed' || t.account_id !== accountId) continue
-    if (t.occurred_on < period.start || t.occurred_on > period.end) continue
-    if (t.type === 'expense') total += t.amount_cents
-    else if (t.type === 'income') total -= t.amount_cents
-  }
-  return total
-}
+export { creditPeriodCharges } from '../../supabase/functions/_shared/balances.ts'

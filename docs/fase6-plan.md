@@ -78,7 +78,7 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 
 - [x] Etapa 1: Service worker con injectManifest, push y clic
 - [x] Etapa 2: Migración de suscripciones, preferencias y registro
-- [ ] Etapa 3: Código compartido, textos y horarios
+- [x] Etapa 3: Código compartido, textos y horarios
 - [ ] Etapa 4: Función notify y claves VAPID
 - [ ] Etapa 5: Avisos de importación en import-email
 - [ ] Etapa 6: Programador con pg_cron
@@ -114,7 +114,7 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
 - Se mueven los módulos puros a `supabase/functions/_shared/` y quedan reexportados desde `src/lib/`. Las pruebas actuales no cambian y deben seguir en verde.
 - `_shared/notifications/messages.ts`: arma el título, el cuerpo y la URL de cada tipo, con y sin montos.
 - `_shared/notifications/schedule.ts`: `mexicoCityNow(date)` → `{ date, hour, weekday }`, y `dueJobs(now, cardDays)` → qué toca a esa hora.
-- `_shared/notifications/cardDates.ts`: día del corte de este mes (los meses cortos usan el último día), víspera y día de pago.
+- `isCutDate` (en `schedule.ts`): el corte cae en el día de corte, o en el último día si el mes es más corto; la víspera y el día de pago se sacan de ahí.
 - Pruebas: cada texto con y sin montos; horarios en las orillas (7:59, 8:00, 21:59, 22:00, domingo 18:00); corte el 31 en febrero; cambio de año el 1 de enero; semana lunes–domingo.
 
 ### 4. Función notify y claves VAPID
