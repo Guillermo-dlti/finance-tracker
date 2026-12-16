@@ -18,11 +18,16 @@
 // It bypasses RLS, so every query below filters by user_id explicitly.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { reviewMessage, unrecognizedEmailMessage } from '../_shared/notifications/messages.ts'
+import { sendToUser, supabasePushStore, vapidKeysFromEnv, webPushSender } from '../_shared/push.ts'
 import { authenticate } from './auth.ts'
 import { classify, type AccountRef, type TransactionDraft } from './classify.ts'
 import { isNotMovement } from './notMovement.ts'
 import { toPlainText } from './htmlToText.ts'
+import { importNotice, type ImportNotice, type ImportStatus } from './notice.ts'
 import { parseSantander } from './parsers/santander.ts'
+
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined
 
 interface EmailPayload {
   messageId: string
@@ -30,8 +35,6 @@ interface EmailPayload {
   subject: string
   body: string
 }
-
-type ImportStatus = 'imported' | 'duplicate' | 'ignored' | 'unrecognized' | 'no_account'
 
 interface RefundSplit {
   category_id: string
@@ -82,8 +85,25 @@ class Importer {
     private email: EmailPayload,
   ) {}
 
-  async run(): Promise<{ status: ImportStatus; transactionId?: string }> {
+  /** Imports the email; `notice` is the push notification it should produce. */
+  async run(): Promise<{ status: ImportStatus; transactionId?: string; notice: ImportNotice | null }> {
     const previous = await this.previousImport()
+    const result = await this.process(previous)
+    const notice = importNotice(
+      previous?.status ?? null,
+      result.status,
+      result.draft && result.transactionId
+        ? { transactionId: result.transactionId, draft: result.draft }
+        : undefined,
+    )
+    return { status: result.status, transactionId: result.transactionId, notice }
+  }
+
+  private async process(previous: { status: string } | null): Promise<{
+    status: ImportStatus
+    transactionId?: string
+    draft?: TransactionDraft
+  }> {
     if (previous?.status === 'imported') return { status: 'duplicate' }
 
     const existing = await this.transactionForMessage()
@@ -145,7 +165,7 @@ class Importer {
     }
 
     await this.logImported(data.id)
-    return { status: 'imported', transactionId: data.id }
+    return { status: 'imported', transactionId: data.id, draft }
   }
 
   private async previousImport(): Promise<{ status: string } | null> {
@@ -336,6 +356,30 @@ class Importer {
   }
 }
 
+/**
+ * Sends the push notification after answering, so the Apps Script never waits
+ * for it and a push failure never fails the import.
+ */
+function notifyLater(db: SupabaseClient, userId: string, messageId: string, notice: ImportNotice) {
+  const send = async () => {
+    try {
+      await sendToUser(supabasePushStore(db), webPushSender(vapidKeysFromEnv((n) => Deno.env.get(n))), {
+        userId,
+        kind: notice.kind,
+        build: (hide) =>
+          notice.kind === 'new_review'
+            ? reviewMessage(notice.draft, hide)
+            : unrecognizedEmailMessage(messageId),
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : JSON.stringify(error)
+      console.error(`import-email: notification failed for message ${messageId}: ${message}`)
+    }
+  }
+  const pending = send()
+  if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(pending)
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' })
 
@@ -361,7 +405,8 @@ Deno.serve(async (req) => {
   )
 
   try {
-    const result = await new Importer(db, userId, payload).run()
+    const { notice, ...result } = await new Importer(db, userId, payload).run()
+    if (notice) notifyLater(db, userId, payload.messageId, notice)
     return json(200, result)
   } catch (error) {
     // Never log the email body: it holds personal data.

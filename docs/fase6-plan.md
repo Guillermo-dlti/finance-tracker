@@ -80,7 +80,7 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 - [x] Etapa 2: Migración de suscripciones, preferencias y registro
 - [x] Etapa 3: Código compartido, textos y horarios
 - [x] Etapa 4: Función notify y claves VAPID
-- [ ] Etapa 5: Avisos de importación en import-email
+- [x] Etapa 5: Avisos de importación en import-email
 - [ ] Etapa 6: Programador con pg_cron
 - [ ] Etapa 7: Pantalla Notificaciones
 - [ ] Etapa 8: Documentación
@@ -141,7 +141,7 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
   - Cuando el resultado es `imported`, se avisa "Por revisar" con tipo, monto y comercio.
   - Cuando un correo es `unrecognized` o `no_account` y no estaba ya registrado como fallido, se avisa "Correo no reconocido".
   - Las dos van con `waitUntil` y un `try/catch` que solo registra el error.
-- Pruebas: la decisión de cuándo avisar es una función pura `importNotification(previousStatus, result, draft)`.
+- Pruebas: la decisión de cuándo avisar es una función pura, `importNotice(previousStatus, status, imported)` en `import-email/notice.ts`.
 - Volver a publicar `import-email` (**con tu confirmación**) y probar con `npm run import:test` usando un fixture inventado.
 
 ### 6. Programador con pg_cron
