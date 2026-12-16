@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Category, ReviewTransaction } from '../../lib/types'
-import { confirmableReviews } from './confirmAll'
+import { confirmableReviews, reviewFields, type ReviewValues } from './confirmAll'
 
 // Fake test data only.
 const base = { user_id: 'u1', created_at: '', updated_at: '' }
@@ -18,11 +18,9 @@ const category = (id: string, kind: Category['kind'], is_refund = false): Catego
   is_fixed: false,
 })
 
-const categoriesById = new Map(
-  [category('food', 'expense'), category('salary', 'income'), category('refund', 'income', true)].map(
-    (c) => [c.id, c],
-  ),
-)
+const food = category('food', 'expense')
+const salary = category('salary', 'income')
+const refund = category('refund', 'income', true)
 
 const item = (id: string, extra: Partial<ReviewTransaction> = {}): ReviewTransaction => ({
   ...base,
@@ -46,55 +44,84 @@ const item = (id: string, extra: Partial<ReviewTransaction> = {}): ReviewTransac
   ...extra,
 })
 
-describe('confirmableReviews', () => {
-  it('keeps the ones with an amount and a category, with their stored values', () => {
-    expect(confirmableReviews([item('a')], categoriesById)).toEqual([
-      { id: 'a', amount_cents: 10000, category_id: 'food', budget_month: null, refund_splits: [] },
-    ])
+const values = (extra: Partial<ReviewValues> = {}): ReviewValues => ({
+  amount: '100.00',
+  categoryId: 'food',
+  budgetMonth: null,
+  splitRows: [],
+  ...extra,
+})
+
+describe('reviewFields', () => {
+  it('uses the values on screen, not the stored ones', () => {
+    const stored = item('a', { amount_cents: 10000, category_id: null })
+    expect(reviewFields(stored, values({ amount: '250.50', categoryId: 'food' }), food)).toEqual({
+      fields: { amount_cents: 25050, category_id: 'food', budget_month: null, refund_splits: [] },
+    })
   })
 
-  it('skips missing amounts, missing categories and possible duplicates', () => {
-    const items = [
-      item('no-amount', { amount_cents: null }),
-      item('zero', { amount_cents: 0 }),
-      item('no-category', { category_id: null }),
-      item('unknown-category', { category_id: 'gone' }),
-      item('duplicate', { possible_duplicate_of: 'manual-1' }),
-    ]
-    expect(confirmableReviews(items, categoriesById)).toEqual([])
+  it('says what is missing', () => {
+    expect(reviewFields(item('a'), values({ amount: '' }), food)).toEqual({
+      error: 'Escribe un monto mayor a cero.',
+    })
+    expect(reviewFields(item('a'), values({ amount: '0' }), food)).toEqual({
+      error: 'Escribe un monto mayor a cero.',
+    })
+    expect(reviewFields(item('a'), values({ categoryId: '' }), undefined)).toEqual({
+      error: 'Elige una categoría.',
+    })
   })
 
   it('confirms transfers without a category', () => {
     const transfer = item('t', { type: 'transfer', category_id: null, to_account_id: 'acc-2' })
-    expect(confirmableReviews([transfer], categoriesById)).toEqual([
-      { id: 't', amount_cents: 10000, category_id: null, budget_month: null, refund_splits: [] },
-    ])
+    expect(reviewFields(transfer, values({ categoryId: '' }), undefined)).toEqual({
+      fields: { amount_cents: 10000, category_id: null, budget_month: null, refund_splits: [] },
+    })
   })
 
   it('keeps a chosen budget month and drops the automatic one', () => {
     const late = item('i', { type: 'income', category_id: 'salary', occurred_on: '2027-01-29' })
-    const chosen = item('j', { ...late, id: 'j', budget_month: '2027-01-01' })
-    const auto = item('k', { ...late, id: 'k', budget_month: '2027-02-01' })
-    expect(confirmableReviews([late, chosen, auto], categoriesById).map((r) => r.budget_month)).toEqual([
-      null,
-      '2027-01-01',
-      null,
+    const month = (budgetMonth: string | null) =>
+      reviewFields(late, values({ categoryId: 'salary', budgetMonth }), salary)
+    expect(month(null)).toMatchObject({ fields: { budget_month: null } })
+    expect(month('2027-01')).toMatchObject({ fields: { budget_month: '2027-01-01' } })
+    expect(month('2027-02')).toMatchObject({ fields: { budget_month: null } })
+  })
+
+  it('keeps valid refund splits and rejects splits beyond the amount', () => {
+    const income = item('r', { type: 'income', category_id: 'refund' })
+    const split = (amount: string) =>
+      reviewFields(
+        income,
+        values({ categoryId: 'refund', splitRows: [{ categoryId: 'food', amount }] }),
+        refund,
+      )
+    expect(split('40.00')).toMatchObject({
+      fields: { refund_splits: [{ category_id: 'food', amount_cents: 4000 }] },
+    })
+    expect(split('400.00')).toHaveProperty('error')
+  })
+})
+
+describe('confirmableReviews', () => {
+  const fields = { amount_cents: 10000, category_id: 'food', budget_month: null, refund_splits: [] }
+
+  it('takes the cards that are ready, in list order', () => {
+    const ready = new Map([
+      ['b', { ...fields, amount_cents: 500 }],
+      ['a', fields],
+    ])
+    expect(confirmableReviews([item('a'), item('b'), item('c')], ready)).toEqual([
+      { id: 'a', ...fields },
+      { id: 'b', ...fields, amount_cents: 500 },
     ])
   })
 
-  it('keeps valid refund splits and skips refunds split beyond their amount', () => {
-    const ok = item('r1', {
-      type: 'income',
-      category_id: 'refund',
-      refund_splits: [{ category_id: 'food', amount_cents: 4000 }],
-    })
-    const over = item('r2', {
-      type: 'income',
-      category_id: 'refund',
-      refund_splits: [{ category_id: 'food', amount_cents: 40000 }],
-    })
-    const result = confirmableReviews([ok, over], categoriesById)
-    expect(result.map((r) => r.id)).toEqual(['r1'])
-    expect(result[0].refund_splits).toEqual([{ category_id: 'food', amount_cents: 4000 }])
+  it('skips possible duplicates and cards no longer listed', () => {
+    const ready = new Map([
+      ['dup', fields],
+      ['gone', fields],
+    ])
+    expect(confirmableReviews([item('dup', { possible_duplicate_of: 'manual-1' })], ready)).toEqual([])
   })
 })

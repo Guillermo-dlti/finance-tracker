@@ -1,39 +1,61 @@
 import type { ConfirmReviewInput } from '../../data/review'
+import { parseAmountToCents } from '../../lib/money'
 import type { Category, ReviewTransaction } from '../../lib/types'
-import { budgetMonthFromDb, resolveBudgetMonth } from '../transactions/budgetMonth'
-import { splitRowsFromDb, splitsToDb } from '../transactions/refundSplits'
+import { resolveBudgetMonth } from '../transactions/budgetMonth'
+import { splitsToDb, type SplitRow } from '../transactions/refundSplits'
+
+/** What a review card confirms with, without the transaction id. */
+export type ReviewFields = Omit<ConfirmReviewInput, 'id'>
+
+/** The values a review card shows, edited or not. */
+export interface ReviewValues {
+  amount: string
+  categoryId: string
+  budgetMonth: string | null
+  splitRows: SplitRow[]
+}
 
 /**
- * Imported transactions that can be confirmed as they were stored, without
- * opening them: they have an amount and a category (transfers need none) and
- * are not flagged as a possible duplicate. Returns what to confirm each one
- * with, the same values the card would send untouched.
+ * Checks a card's values and builds what to confirm it with, or says what is
+ * missing. `category` is the chosen one (undefined when none or unknown).
+ */
+export function reviewFields(
+  t: ReviewTransaction,
+  values: ReviewValues,
+  category: Category | undefined,
+): { fields: ReviewFields } | { error: string } {
+  const cents = parseAmountToCents(values.amount)
+  if (!cents || cents <= 0) return { error: 'Escribe un monto mayor a cero.' }
+  const isTransfer = t.type === 'transfer'
+  if (!isTransfer && !values.categoryId) return { error: 'Elige una categoría.' }
+  const isRefund = t.type === 'income' && Boolean(category?.is_refund)
+  const split = isRefund ? splitsToDb(values.splitRows, cents) : { splits: [] }
+  if ('error' in split) return { error: split.error }
+  return {
+    fields: {
+      amount_cents: cents,
+      category_id: isTransfer ? null : values.categoryId,
+      budget_month:
+        t.type === 'income' ? resolveBudgetMonth(t.occurred_on, isRefund, values.budgetMonth) : null,
+      refund_splits: split.splits,
+    },
+  }
+}
+
+/**
+ * Cards that "Confirmar todos" confirms: the ones whose values on screen are
+ * complete (`ready`, by transaction id), except possible duplicates, which
+ * need a decision of their own.
  */
 export function confirmableReviews(
   items: ReviewTransaction[],
-  categoriesById: Map<string, Category>,
+  ready: Map<string, ReviewFields>,
 ): ConfirmReviewInput[] {
   const result: ConfirmReviewInput[] = []
   for (const t of items) {
     if (t.possible_duplicate_of) continue
-    const cents = t.amount_cents
-    if (!cents || cents <= 0) continue
-    const isTransfer = t.type === 'transfer'
-    const category = t.category_id ? categoriesById.get(t.category_id) : undefined
-    if (!isTransfer && !category) continue
-    const isRefund = t.type === 'income' && Boolean(category?.is_refund)
-    const split = isRefund ? splitsToDb(splitRowsFromDb(t.refund_splits), cents) : { splits: [] }
-    if ('error' in split) continue
-    result.push({
-      id: t.id,
-      amount_cents: cents,
-      category_id: isTransfer ? null : t.category_id,
-      budget_month:
-        t.type === 'income'
-          ? resolveBudgetMonth(t.occurred_on, isRefund, budgetMonthFromDb(t.budget_month))
-          : null,
-      refund_splits: split.splits,
-    })
+    const fields = ready.get(t.id)
+    if (fields) result.push({ id: t.id, ...fields })
   }
   return result
 }

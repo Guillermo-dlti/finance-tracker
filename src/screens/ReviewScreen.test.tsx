@@ -80,6 +80,32 @@ describe('ReviewScreen Confirmar todos', () => {
     ])
   })
 
+  it('uses what each card shows, edited or not', async () => {
+    items = [item('a'), item('b', { category_id: null, amount_cents: null })]
+    const user = setup()
+    expect(screen.getByRole('button', { name: 'Confirmar todos (1)' })).toBeInTheDocument()
+
+    const [amountA, amountB] = screen.getAllByRole('textbox', { name: 'Monto' })
+    await user.clear(amountA)
+    await user.type(amountA, '120.50')
+    await user.type(amountB, '80')
+    await user.click(screen.getByRole('button', { name: 'Categoría: sin elegir' }))
+    await user.click(screen.getByRole('option', { name: 'Comida' }))
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar todos (2)' }))
+    expect(confirmReview.mock.calls.map(([input]) => input)).toEqual([
+      { id: 'a', amount_cents: 12050, category_id: 'cat-food', budget_month: null, refund_splits: [] },
+      { id: 'b', amount_cents: 8000, category_id: 'cat-food', budget_month: null, refund_splits: [] },
+    ])
+  })
+
+  it('stops counting a card whose amount is cleared', async () => {
+    items = [item('a'), item('b')]
+    const user = setup()
+    await user.clear(screen.getAllByRole('textbox', { name: 'Monto' })[1])
+    expect(screen.getByRole('button', { name: 'Confirmar todos (1)' })).toBeInTheDocument()
+  })
+
   it('says how many failed', async () => {
     items = [item('a'), item('b')]
     confirmReview.mockRejectedValueOnce(new Error('offline'))

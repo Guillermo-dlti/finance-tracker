@@ -1,19 +1,15 @@
-import { useImperativeHandle, useState, type FormEvent, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } from 'react'
 import { CategoryRow } from '../../components/CategoryPicker'
 import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
+import { reviewFields, type ReviewFields } from './confirmAll'
 import { IncomeBudgetFields } from '../transactions/IncomeBudgetFields'
-import { budgetMonthFromDb, resolveBudgetMonth } from '../transactions/budgetMonth'
-import {
-  splitRowsFromDb,
-  splitsToDb,
-  type SplitRow,
-} from '../transactions/refundSplits'
+import { budgetMonthFromDb } from '../transactions/budgetMonth'
+import { splitRowsFromDb, type SplitRow } from '../transactions/refundSplits'
 import {
   TRANSACTION_TYPE_LABELS,
   type Account,
   type Category,
-  type RefundSplit,
   type ReviewTransaction,
   type Transaction,
 } from '../../lib/types'
@@ -39,13 +35,13 @@ export interface ReviewCardProps {
   suggestionNote?: string
   busy?: boolean
   error?: string | null
-  onConfirm: (input: {
-    amount_cents: number
-    category_id: string | null
-    budget_month: string | null
-    refund_splits: RefundSplit[]
-  }) => void | Promise<boolean>
+  onConfirm: (input: ReviewFields) => void | Promise<boolean>
   onDiscard: () => void
+  /**
+   * Told what the card would confirm with right now (null when something is
+   * missing), whenever that changes: "Confirmar todos" uses it. Keep it stable.
+   */
+  onReadyChange?: (id: string, fields: ReviewFields | null) => void
 }
 
 export function ReviewCard({
@@ -62,6 +58,7 @@ export function ReviewCard({
   error,
   onConfirm,
   onDiscard,
+  onReadyChange,
 }: ReviewCardProps) {
   // null = not edited: show the imported amount or, for card payments, the suggestion.
   const [editedAmount, setEditedAmount] = useState<string | null>(null)
@@ -71,8 +68,8 @@ export function ReviewCard({
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const isTransfer = t.type === 'transfer'
-  const isRefund =
-    t.type === 'income' && Boolean(categories.find((c) => c.id === categoryId)?.is_refund)
+  const category = categories.find((c) => c.id === categoryId)
+  const isRefund = t.type === 'income' && Boolean(category?.is_refund)
   const initialCents = t.amount_cents ?? suggestedCents ?? null
   const amount = editedAmount ?? (initialCents ? centsToInput(initialCents) : '')
   const categoryOptions = categories
@@ -90,20 +87,18 @@ export function ReviewCard({
     return false
   }
 
+  const current = reviewFields(t, { amount, categoryId, budgetMonth, splitRows }, category)
+  // A string, so the report below runs only when the values really change.
+  const readyKey = JSON.stringify('fields' in current ? current.fields : null)
+
+  useEffect(() => {
+    onReadyChange?.(t.id, JSON.parse(readyKey) as ReviewFields | null)
+  }, [onReadyChange, t.id, readyKey])
+
   function confirm(): boolean | Promise<boolean> {
-    const cents = parseAmountToCents(amount)
-    if (!cents || cents <= 0) return fail('Escribe un monto mayor a cero.')
-    if (!isTransfer && !categoryId) return fail('Elige una categoría.')
-    const split = isRefund ? splitsToDb(splitRows, cents) : { splits: [] }
-    if ('error' in split) return fail(split.error)
+    if ('error' in current) return fail(current.error)
     setValidationError(null)
-    const saved = onConfirm({
-      amount_cents: cents,
-      category_id: isTransfer ? null : categoryId,
-      budget_month:
-        t.type === 'income' ? resolveBudgetMonth(t.occurred_on, isRefund, budgetMonth) : null,
-      refund_splits: split.splits,
-    })
+    const saved = onConfirm(current.fields)
     return saved ?? true
   }
 

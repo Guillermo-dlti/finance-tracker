@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { BackHeader } from '../components/BackHeader'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
@@ -9,7 +9,7 @@ import { useConfirmReview, useDiscardReview, useImportErrorCount, usePendingRevi
 import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/transactions'
 import { SwipeRow } from '../components/SwipeRow'
 import { AllCaughtUp } from '../features/review/AllCaughtUp'
-import { confirmableReviews } from '../features/review/confirmAll'
+import { confirmableReviews, type ReviewFields } from '../features/review/confirmAll'
 import { ReviewCard, type ReviewCardHandle } from '../features/review/ReviewCard'
 import {
   isCardPaymentWithoutAmount,
@@ -24,7 +24,7 @@ import type { Account, Category, ReviewTransaction, Transaction } from '../lib/t
 const ORIGINS: Record<string, string> = { '/': 'Inicio', '/mas': 'Más' }
 
 export function ReviewScreen() {
-  const { categories, accountsById, categoriesById } = useLookups()
+  const { categories, accountsById } = useLookups()
   const pending = usePendingReview()
   const recentCategoryIds = useRecentCategoryIds().data ?? []
   const emailErrorCount = useImportErrorCount().data ?? 0
@@ -33,11 +33,20 @@ export function ReviewScreen() {
 
   const items = pending.data?.items ?? []
 
-  // "Confirmar todos": the ones that are complete as imported.
+  // "Confirmar todos": the cards whose values on screen (edited or not) are complete.
   const confirmReview = useConfirmReview()
   const [confirmingAll, setConfirmingAll] = useState(false)
   const [confirmAllFailed, setConfirmAllFailed] = useState(0)
-  const confirmable = confirmableReviews(items, categoriesById)
+  const [ready, setReady] = useState<Map<string, ReviewFields>>(() => new Map())
+  const reportReady = useCallback((id: string, fields: ReviewFields | null) => {
+    setReady((prev) => {
+      const next = new Map(prev)
+      if (fields) next.set(id, fields)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+  const confirmable = confirmableReviews(items, ready)
 
   async function confirmAll() {
     setConfirmingAll(true)
@@ -88,6 +97,7 @@ export function ReviewScreen() {
                 accountsById={accountsById}
                 categories={categories.data ?? []}
                 recentCategoryIds={recentCategoryIds}
+                onReadyChange={reportReady}
                 duplicate={
                   t.possible_duplicate_of
                     ? pending.data.duplicates.get(t.possible_duplicate_of)
@@ -115,12 +125,14 @@ function ReviewItem({
   accountsById,
   categories,
   recentCategoryIds,
+  onReadyChange,
   duplicate,
 }: {
   transaction: ReviewTransaction
   accountsById: Map<string, Account>
   categories: Category[]
   recentCategoryIds: (string | null)[]
+  onReadyChange: (id: string, fields: ReviewFields | null) => void
   duplicate?: Transaction
 }) {
   const confirm = useConfirmReview()
@@ -180,6 +192,7 @@ function ReviewItem({
         error={mutationError ? dbErrorMessage(mutationError) : null}
         onConfirm={(input) => saved(confirm.mutateAsync({ id: transaction.id, ...input }))}
         onDiscard={() => discard.mutate(transaction.id)}
+        onReadyChange={onReadyChange}
       />
     </SwipeRow>
   )

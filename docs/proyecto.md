@@ -134,7 +134,7 @@ Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito 
 **5. Importación desde Gmail**
 
 - Las compras con Santander llegan solas a una bandeja “Por revisar”.
-- Ahí se confirman, se corrige la categoría o se descartan, con botones o deslizando (a la derecha confirma, a la izquierda descarta). "Confirmar todos (N)" confirma de una vez los que ya traen monto y categoría y no son posible duplicado.
+- Ahí se confirman, se corrige la categoría o se descartan, con botones o deslizando (a la derecha confirma, a la izquierda descarta). "Confirmar todos (N)" confirma de una vez las tarjetas que tienen monto y categoría en pantalla (con lo que hayas cambiado en ellas aunque no las confirmaras), menos las marcadas como posible duplicado.
 - Los correos que el lector no reconoce y los ignorados se ven aparte, en Más → Correos de Gmail.
 - Detalle en la sección del flujo de importación.
 
