@@ -270,7 +270,29 @@ export type Database = {
           transaction_id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "debt_payments_debt_fk"
+            columns: ["debt_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "debt_balances"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "debt_payments_debt_fk"
+            columns: ["debt_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "debt_payments_transaction_fk"
+            columns: ["transaction_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       debts: {
         Row: {
@@ -316,7 +338,36 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "debts_category_fk"
+            columns: ["category_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "debts_person_fk"
+            columns: ["person_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "debts_person_fk"
+            columns: ["person_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "person_balances"
+            referencedColumns: ["person_id", "user_id"]
+          },
+          {
+            foreignKeyName: "debts_transaction_fk"
+            columns: ["transaction_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       email_imports: {
         Row: {
@@ -485,7 +536,22 @@ export type Database = {
           sender_key?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "person_senders_person_fk"
+            columns: ["person_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "person_senders_person_fk"
+            columns: ["person_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "person_balances"
+            referencedColumns: ["person_id", "user_id"]
+          },
+        ]
       }
       push_subscriptions: {
         Row: {
@@ -666,7 +732,36 @@ export type Database = {
           user_id: string | null
         }
         ComputedFields: never
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "debts_category_fk"
+            columns: ["category_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "debts_person_fk"
+            columns: ["person_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "debts_person_fk"
+            columns: ["person_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "person_balances"
+            referencedColumns: ["person_id", "user_id"]
+          },
+          {
+            foreignKeyName: "debts_transaction_fk"
+            columns: ["transaction_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       monthly_totals: {
         Row: {
@@ -695,6 +790,15 @@ export type Database = {
       }
     }
     Functions: {
+      check_debt_paid_total: { Args: { p_debt_id: string }; Returns: undefined }
+      check_debt_payment: {
+        Args: { p_debt_id: string; p_transaction_id: string }
+        Returns: undefined
+      }
+      check_transaction_debt_totals: {
+        Args: { p_transaction_id: string }
+        Returns: undefined
+      }
       create_default_categories: {
         Args: { p_user_id: string }
         Returns: undefined
