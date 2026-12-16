@@ -295,6 +295,105 @@ export type Database = {
           },
         ]
       }
+      notification_log: {
+        Row: {
+          id: string
+          kind: string
+          period_key: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          kind: string
+          period_key: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          period_key?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notification_preferences: {
+        Row: {
+          budget: boolean
+          card: boolean
+          created_at: string
+          hide_amounts: boolean
+          month_start: boolean
+          new_review: boolean
+          unrecognized_email: boolean
+          updated_at: string
+          user_id: string
+          weekly: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          budget?: boolean
+          card?: boolean
+          created_at?: string
+          hide_amounts?: boolean
+          month_start?: boolean
+          new_review?: boolean
+          unrecognized_email?: boolean
+          updated_at?: string
+          user_id?: string
+          weekly?: boolean
+        }
+        Update: {
+          budget?: boolean
+          card?: boolean
+          created_at?: string
+          hide_amounts?: boolean
+          month_start?: boolean
+          new_review?: boolean
+          unrecognized_email?: boolean
+          updated_at?: string
+          user_id?: string
+          weekly?: boolean
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          device: string | null
+          endpoint: string
+          id: string
+          last_seen_at: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          device?: string | null
+          endpoint: string
+          id?: string
+          last_seen_at?: string
+          p256dh: string
+          user_id?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          device?: string | null
+          endpoint?: string
+          id?: string
+          last_seen_at?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           account_id: string
@@ -447,6 +546,10 @@ export type Database = {
         Returns: string
       }
       ensure_budget_month: { Args: { p_month: string }; Returns: boolean }
+      ensure_budget_month_for_user: {
+        Args: { p_month: string; p_user: string }
+        Returns: boolean
+      }
       save_budget_month: {
         Args: {
           p_limits: Json

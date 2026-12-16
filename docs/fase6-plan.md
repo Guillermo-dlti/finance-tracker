@@ -71,13 +71,13 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 - `push_subscriptions`: id, user_id, endpoint, p256dh, auth, device (p. ej. "iPhone", sacado del user agent), created_at, last_seen_at. Único `(user_id, endpoint)`. RLS: el dueño puede leer, insertar, actualizar y borrar.
 - `notification_preferences`: user_id (PK), new_review, unrecognized_email, budget, card, weekly, month_start, hide_amounts, updated_at. RLS: el dueño puede leer, insertar y actualizar.
 - `notification_log`: id, user_id, kind (`budget_80`, `budget_100`, `card_cut`, `card_payment`, `weekly`, `month_start`), period_key (mes, fecha o `cuenta:fecha`), sent_at. Único `(user_id, kind, period_key)`. RLS: el dueño solo lee; la escritura es solo con service_role. Para reservar un aviso se usa `insert … on conflict do nothing returning`: solo envía quien logra insertar.
-- `ensure_budget_month_for_user(p_user uuid, p_month date)`: la lógica actual de copia, ejecutable solo por service_role. `ensure_budget_month(date)` pasa a llamarla con `auth.uid()`, sin cambiar su comportamiento.
+- `ensure_budget_month_for_user(p_user uuid, p_month date)`: la misma copia que `ensure_budget_month(date)`, para un usuario dado y ejecutable solo por service_role. `ensure_budget_month` no se toca: si la llamara, `authenticated` necesitaría permiso de ejecutar la nueva, que confía en `p_user`.
 - Una segunda migración (etapa 6) con `pg_cron`, `pg_net` y el job `notify-hourly`.
 
 ## Avance
 
 - [x] Etapa 1: Service worker con injectManifest, push y clic
-- [ ] Etapa 2: Migración de suscripciones, preferencias y registro
+- [x] Etapa 2: Migración de suscripciones, preferencias y registro
 - [ ] Etapa 3: Código compartido, textos y horarios
 - [ ] Etapa 4: Función notify y claves VAPID
 - [ ] Etapa 5: Avisos de importación en import-email
