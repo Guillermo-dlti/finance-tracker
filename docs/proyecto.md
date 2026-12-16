@@ -23,7 +23,7 @@
 
 ## Alcance del MVP
 
-El MVP cubre cuatro funciones: cuentas, movimientos, presupuesto y gráficas, más la importación desde Gmail. La Fase 6 suma notificaciones push.
+El MVP cubre cuatro funciones: cuentas, movimientos, presupuesto y gráficas, más la importación desde Gmail. La Fase 6 suma notificaciones push y la Fase 7, cuentas con personas.
 
 **1. Cuentas y tarjetas**
 
@@ -127,6 +127,17 @@ LO QUE LLEVAS                     AHORRO DEL MES
 | Ingreso | El de su fecha; si llega en los últimos 5 días del mes, el mes siguiente (el sueldo llega el último día hábil y es para el mes siguiente) | Su mes / mes siguiente |
 | Reembolso | El de su fecha | Mes anterior / su mes (para alinearlo con el gasto que cubre) |
 
+- **Cuentas con personas** (Fase 7; detalle en la sección 7):
+
+| Caso | Al anotarlo | Al pagarse |
+| --- | --- | --- |
+| Gasto compartido (alguien te debe parte) | El gasto cuenta completo en su categoría | El pago entra como reembolso repartido a la categoría del gasto, así que baja "Te costó" en el mes del pago (o el anterior, con "Cuenta para") |
+| Préstamo que haces | Un gasto en **Préstamos** que la persona te debe completo | Un reembolso repartido a Préstamos; pagado todo, se anula |
+| Lo que tú debes: "Un gasto mío" | Queda pendiente y no toca el presupuesto | El pago es un gasto en la categoría que elegiste al anotarla y cuenta |
+| Lo que tú debes: "Me prestaron dinero" | Queda pendiente y no toca el presupuesto | El pago va a **Pago de deuda** y no cuenta |
+| Deuda sin movimiento (te deben algo que nunca pasó por la app) | No toca el presupuesto | El cobro va a **Cobro de deuda** y no cuenta como ingreso |
+
+  "Cobro de deuda" y "Pago de deuda" mueven el saldo de la cuenta, pero no cuentan en presupuesto, ahorro, gráficas ni avisos: su origen nunca pasó por el presupuesto, así que contarlas inflaría el ahorro o bajaría "Te costó" sin un gasto detrás.
 - **Reembolsos** (ingresos en una categoría "Es reembolso"): no cuentan como ingreso. Se restan de lo gastado del mes (Te costó = Gastaste − Te reembolsaron) y cada parte repartida se resta de su categoría en las gráficas, en su límite y en lo apartado de su gasto fijo (no en lo que falta por pagar, que va por lo gastado). Lo no repartido ("Sin asignar") solo baja el total.
 - El mes de presupuesto solo afecta presupuesto, ahorro, gráficas y el resumen de Inicio. La lista de movimientos y los saldos van por fecha.
 
@@ -135,7 +146,7 @@ Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito 
 **5. Importación desde Gmail**
 
 - Las compras con Santander llegan solas a una bandeja “Por revisar”.
-- Ahí se confirman, se corrige la categoría o se descartan, con botones o deslizando (a la derecha confirma, a la izquierda descarta). "Confirmar todos (N)" confirma de una vez las tarjetas que tienen monto y categoría en pantalla (con lo que hayas cambiado en ellas aunque no las confirmaras), menos las marcadas como posible duplicado.
+- Ahí se confirman, se corrige la categoría o se descartan, con botones o deslizando (a la derecha confirma, a la izquierda descarta). "Confirmar todos (N)" confirma de una vez las tarjetas que tienen monto y categoría en pantalla (con lo que hayas cambiado en ellas aunque no las confirmaras), menos las marcadas como posible duplicado y las que preguntan "¿Es el pago de…?".
 - Los correos que el lector no reconoce y los ignorados se ven aparte, en Más → Correos de Gmail.
 - Detalle en la sección del flujo de importación.
 
@@ -152,6 +163,17 @@ Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito 
 - "Ocultar montos en notificaciones" quita las cantidades de los textos.
 - Los automáticos salen entre las 8:00 y las 22:00, hora de Ciudad de México. Al tocar un aviso se abre la pantalla que corresponde.
 - Detalle e instalación: `docs/notificaciones.md`.
+
+**7. Cuentas con personas**
+
+- **Personas** (Más → Personas): se crean, se editan y se archivan (no se borran). Son solo nombres para llevar cuentas; no son usuarios ni ven nada. Cada una muestra su saldo: "Te debe $X", "Le debes $X", "Están a mano" o "Te debe $X · le debes $Y" (no se compensan solas: cada deuda se salda con su propio pago).
+- **"¿Alguien te debe parte?"** al registrar o editar un gasto: una o varias personas, cada una con su monto, y "Dividir en partes iguales" entre tú y ellas (los centavos que sobran te tocan a ti). Lo que deben no puede pasar del gasto.
+- **"Le presté"** abre el registro como gasto en Préstamos con la persona debiendo el total.
+- **"Anotar deuda"** sin movimiento: "Te debe" o "Le debes", monto, descripción y fecha. En "Le debes" se elige a fuerza "¿Qué fue?": "Un gasto mío" (con categoría de gasto) o "Me prestaron dinero". La hoja dice qué pasará en el presupuesto al pagarla.
+- **Pagos parciales:** un ingreso (o un gasto, si tú debes) puede pagar deudas de una persona. Se reparte de la más vieja a la más nueva, solo entre deudas de una misma clase (gasto compartido o préstamo, sin movimiento, gasto tuyo o dinero que te prestaron). La categoría y el reparto del reembolso se ponen solos; lo que sobra queda sin asignar.
+- **En Por revisar**, un ingreso que coincide con una deuda abierta (por remitente recordado, por lo pendiente de una deuda o por el total que te debe esa persona) pregunta "¿Es el pago de {nombre}? · $X de $Y pendientes". "Sí, ligar" lo confirma como ese pago; "No" quita la pregunta. Lo mismo para una transferencia enviada contra lo que tú debes.
+- **Remitente recordado:** la primera vez que un movimiento con remitente paga a una persona, se recuerda ese remitente para ella. En Editar persona se puede olvidar.
+- **Borrar:** un gasto cuyas partes ya tienen pagos no se borra hasta quitar esos pagos; si no tienen, sus deudas se van con él. Borrar un pago reabre la deuda.
 
 ## Arquitectura general
 
@@ -170,12 +192,12 @@ La PWA y el Apps Script nunca hablan entre sí: los dos escriben en la misma bas
 
 ## Modelo de datos
 
-Diez tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
+Catorce tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
 
 | Tabla | Campos principales | Notas |
 | --- | --- | --- |
 | `accounts` | id, nombre, tipo (efectivo / débito / crédito), saldo inicial, terminaciones (lista de últimos 4 dígitos), archivada | Una cuenta puede tener varias terminaciones: la de débito usa la del número de cuenta en SPEI y transferencias, y la de la tarjeta física en compras |
-| `categories` | id, nombre, tipo (gasto / ingreso), ícono, color, es reembolso, es fija | Se crean categorías por defecto al registrarse; editables. "Es reembolso" solo en categorías de ingreso; "es fija" solo en categorías de gasto |
+| `categories` | id, nombre, tipo (gasto / ingreso), ícono, color, es reembolso, es fija, uso (`role`) | Se crean categorías por defecto al registrarse; editables. "Es reembolso" solo en categorías de ingreso; "es fija" solo en categorías de gasto. `role` marca las de sistema: `loans` (Préstamos, gasto) y `debt_settlement` (Cobro de deuda, ingreso; Pago de deuda, gasto). Se renombran, pero no se borran ni cambian de uso, y no pueden ser reembolso ni fijas |
 | `transactions` | id, tipo (gasto / ingreso / transferencia), monto, fecha, cuenta, cuenta destino, categoría, descripción, nota, estado, origen, id del correo, mes de presupuesto, reparto del reembolso, concepto | Ver reglas abajo |
 | `budget_months` | id, mes (día 1), porcentaje de ahorro | Una fila por mes configurado |
 | `budget_income_sources` | id, mes, nombre, monto | Fuentes de ingreso planeado de ese mes |
@@ -184,6 +206,10 @@ Diez tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para
 | `push_subscriptions` | id, endpoint, claves p256dh y auth, dispositivo, última vez vista | Una por usuario y dispositivo, única por endpoint |
 | `notification_preferences` | usuario, un interruptor por tipo de aviso, ocultar montos | Una fila por usuario; sin fila, todo encendido y con montos |
 | `notification_log` | id, tipo, periodo, enviada | Avisos que no se repiten (umbrales, tarjeta, semanal, inicio de mes); único por tipo y periodo. La app solo lo lee |
+| `people` | id, nombre, archivada | Nombre único por usuario, sin importar mayúsculas |
+| `person_senders` | remitente (en minúsculas), persona | Remitentes recordados para sugerir pagos; uno por remitente |
+| `debts` | id, persona, dirección (te debe / le debes), monto, descripción, fecha, movimiento, tipo de lo que debes (`expense` / `borrowed`), categoría | Ver reglas abajo |
+| `debt_payments` | id, deuda, movimiento, monto | Lo que un movimiento confirmado paga de una deuda. Se borra con el movimiento |
 
 Además:
 
@@ -192,6 +218,17 @@ Además:
 - `notify_hourly()` llama a `notify` con `pg_net`, leyendo su URL y su token de Supabase Vault. pg_cron la corre cada hora (job `notify-hourly`).
 - La función `effective_budget_month` calcula el mes de presupuesto de un movimiento según las reglas de cálculo.
 - La vista `monthly_totals` suma los movimientos confirmados por mes de presupuesto, cuenta y categoría, separados en gastos, ingresos y reembolsos. Los reembolsos salen una fila por categoría repartida y una con categoría vacía para lo no repartido ("Sin asignar"). El presupuesto, las gráficas y el resumen de Inicio leen de ella.
+
+- La vista `debt_balances` da cada deuda con lo pagado y lo pendiente; `person_balances`, el saldo de cada persona (lo que te debe, lo que le debes y cuántas deudas abiertas). `monthly_totals` deja fuera las categorías `debt_settlement`.
+- `save_transaction(id, movimiento, partes, pagos, estado_desde)` guarda un movimiento con lo que la gente te debe de él y las deudas que paga en una sola escritura, y recuerda el remitente. Corre con los permisos del usuario (aplica RLS). La app la usa solo cuando el movimiento tiene o tuvo partes o pagos, y Por revisar al ligar un pago.
+
+Reglas de `debts` y `debt_payments` (las valida la base de datos; las sumas, con triggers diferidos para que bajar el monto y las partes en la misma escritura funcione):
+
+- **Te debe** con movimiento: la parte de un gasto confirmado (una por persona y gasto); lo que deben todos no pasa del gasto. Sin movimiento: una deuda anotada a mano.
+- **Le debes**: nunca lleva movimiento; `expense` lleva categoría de gasto (no de sistema) y `borrowed` no lleva categoría.
+- Una deuda no baja de lo ya pagado, y con pagos no cambia de persona ni de tipo.
+- **Un pago** es de un movimiento confirmado: ingreso si te deben, gasto si debes. La categoría corresponde a la clase de la deuda: reembolso (parte de un gasto), Cobro de deuda (sin movimiento), una categoría de gasto normal ("Un gasto mío") o Pago de deuda ("Me prestaron dinero"). Un movimiento paga deudas de una sola clase y no paga más que su monto.
+- Un gasto con partes no cambia de tipo, no deja de estar confirmado y no baja de lo que suman sus partes; un movimiento con pagos tampoco cambia de tipo ni de estado.
 
 Reglas de `transactions`:
 
@@ -217,7 +254,7 @@ El Apps Script solo mueve correos; toda la interpretación vive en una función 
 4. Por cada correo, el script envía a la función `import-email` de Supabase el ID del mensaje, la fecha, el asunto y el cuerpo en texto. Se autentica con un token secreto guardado en las propiedades del script, nunca en el código.
 5. La función valida el token y pasa el correo por el lector de Santander, que extrae monto, comercio, fecha, últimos 4 dígitos y si es cargo o abono.
 6. Con los últimos 4 dígitos encuentra la cuenta y guarda el movimiento como `por_revisar`, con origen `gmail`. Si el ID del correo ya existe, no hace nada.
-7. Sugiere la categoría (y, en reembolsos, el reparto): la del último movimiento confirmado con el mismo comercio y el mismo concepto de pago; si no hay, con el mismo comercio. El reparto se copia igual si el monto es el mismo (un reembolso que se repite); si el anterior iba a una sola categoría, se propone el monto completo a esa; si no, queda sin repartir. En SPEI el comercio es el remitente, así que el concepto distingue depósitos distintos que vienen de la misma cuenta. El mes de presupuesto queda automático.
+7. Sugiere la categoría (y, en reembolsos, el reparto): la del último movimiento confirmado con el mismo comercio y el mismo concepto de pago; si no hay, con el mismo comercio. El reparto se copia igual si el monto es el mismo (un reembolso que se repite); si el anterior iba a una sola categoría, se propone el monto completo a esa; si no, queda sin repartir. En SPEI el comercio es el remitente, así que el concepto distingue depósitos distintos que vienen de la misma cuenta. Los movimientos anteriores que pagaron deudas no cuentan para esto (su categoría y reparto salían de las deudas; la app sugiere ligar el pago). El mes de presupuesto queda automático.
 8. Si el lector no reconoce el correo y no es un movimiento (asunto de aviso conocido, como estado de cuenta o promoción, o texto sin ninguna terminación de cuenta o tarjeta), se registra como **ignorado**: no aparece en "Correos no reconocidos" y en Gmail queda como `procesado`. Un movimiento nuevo casi seguro trae terminación, así que sigue apareciendo como no reconocido. Detalle en `docs/importacion-gmail.md`.
 9. Si todo salió bien, el script le pone la etiqueta `procesado` al hilo. Si el lector no reconoció el formato, le pone `santander-error` (gana sobre `procesado`), para verlo en Gmail; el texto recibido se ve en la app para corregir el lector. Las etiquetas son solo referencia visual.
 10. En la app, la bandeja "Por revisar" muestra lo importado para confirmar, corregir o descartar, y al final "Ver correos ignorados" con su asunto y fecha.
@@ -260,8 +297,10 @@ La app tiene cuatro pestañas abajo (Inicio, Movimientos, Presupuesto y Más) y 
 | Detalle de cuenta | Saldo; en crédito, "Al corte" y "Periodo actual"; movimientos de la cuenta por día | Editar y borrar movimientos |
 | Movimientos | Lista por día, filtro por tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias), cuenta, categoría y mes | Editar; deslizar para borrar con deshacer; seleccionar varios para cambiar categoría o borrar |
 | Presupuesto | Segmentado Resumen / Gráficas. Resumen: Puedes gastar, gastos fijos, lo que llevas (Gastaste − Te reembolsaron = Te costó), te quedan o te pasaste, barra apilada, en qué se fue, ahorro del mes contra meta, límites y la línea del ahorro del año. Gráficas: por categoría del mes (Te costó, Gastaste o Reembolsos), tendencia de 6 meses y ahorro del año contra la meta | Editar fuentes de ingreso, % de ahorro, gastos fijos y límites; tocar un segmento de la barra; cambiar mes, cuenta y modo |
-| Por revisar | Movimientos importados de Gmail; se abre desde la tarjeta de Inicio o desde Más | Confirmar, cambiar categoría, descartar (también deslizando); Confirmar todos |
-| Más | Lista agrupada: Por revisar y Correos de Gmail con contador, Cuentas, Categorías, Presupuesto del mes, Notificaciones, un espacio para funciones futuras y la sesión | Cerrar sesión |
+| Por revisar | Movimientos importados de Gmail; se abre desde la tarjeta de Inicio o desde Más. Si uno parece el pago de una deuda, "¿Es el pago de {nombre}? · $X de $Y pendientes" | Confirmar, cambiar categoría, descartar (también deslizando); Confirmar todos; "Sí, ligar" o "No" |
+| Más | Lista agrupada: Por revisar y Correos de Gmail con contador, Cuentas, Categorías, Presupuesto del mes, Notificaciones, Personas (con "Te deben $X" y "Le debes $Y"), un espacio para funciones futuras y la sesión | Cerrar sesión |
+| Personas | "En total": te deben y le debes; las personas activas con su saldo; las archivadas aparte | Nueva persona; tocar una abre su detalle |
+| Detalle de persona | Saldo grande; "Te debe" y "Le debes" con cada deuda abierta, lo pendiente y "Pagado $X de $Y" con barra; "Saldadas" plegada | Anotar deuda, Le presté, Te pagó, Le pagaste; tocar una deuda muestra sus pagos y el gasto original; editar o borrar las anotadas a mano; Editar persona (nombre, remitentes recordados, archivar) |
 | Correos de Gmail | Correos no reconocidos (con su contador) y los últimos ignorados | Marcar como resuelto |
 | Notificaciones | Si el dispositivo no puede recibirlas, por qué (agregar a la pantalla de inicio, iOS viejo, bloqueadas); si no, un interruptor por aviso y "Ocultar montos" | Activar notificaciones, enviar notificación de prueba, desactivar en este dispositivo |
 
@@ -269,7 +308,7 @@ El registro rápido es una hoja que sube desde abajo, no una pantalla aparte; se
 
 ## Fases de desarrollo
 
-Son cinco fases en orden, más la Fase 6 (notificaciones), que se agregó después. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
+Son cinco fases en orden, más la Fase 6 (notificaciones) y la Fase 7 (cuentas con personas), que se agregaron después. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
 
 1. **Fase 0: Base.** Repo en GitHub, proyecto Vite + React + TypeScript, Supabase conectado, login con correo, despliegue en Vercel y manifest PWA.
    - Listo cuando: la app abre desde el ícono en la pantalla de inicio del iPhone, en pantalla completa, y se puede iniciar sesión.
@@ -284,6 +323,8 @@ Son cinco fases en orden, más la Fase 6 (notificaciones), que se agregó despu�
 
 6. **Fase 6: Notificaciones push.** Web Push con VAPID, service worker propio, suscripciones y preferencias, avisos de importación y automáticos con pg_cron, y la pantalla Notificaciones (plan en `docs/fase6-plan.md`).
    - Listo cuando: la notificación de prueba y la de una compra importada llegan al iPhone y abren la pantalla correcta.
+7. **Fase 7: Cuentas con personas.** Personas con su saldo, partes de un gasto que te deben, préstamos, deudas anotadas a mano en los dos sentidos, pagos parciales y la sugerencia "¿Es el pago de…?" en Por revisar (plan en `docs/fase7-plan.md`).
+   - Listo cuando: una cena dividida, el SPEI con que te pagan tu parte ligado con un toque y una deuda tuya pagada dejan el presupuesto como dicen las reglas de cálculo.
 
 Nota: el rediseño de interfaz (Fase 4, `docs/diseno.md`, con el modo oscuro) y la interacción y pulido visual (Fase 5, `docs/fase5-plan.md`) se hicieron antes del pulido técnico. Funcionar sin conexión y exportar a CSV siguen pendientes.
 
@@ -293,7 +334,7 @@ Esto no entra en el MVP, para que el proyecto se pueda terminar:
 
 - Otros bancos distintos de Santander.
 - Varias monedas.
-- Compartir la app con otras personas.
+- Compartir la app con otras personas. Las Personas de la Fase 7 son solo nombres para llevar cuentas: no tienen cuenta ni ven nada.
 - App nativa en el App Store.
 - Leer fotos de tickets o importar estados de cuenta en PDF.
 - Inversiones, metas de ahorro por objetivo (viaje, fondo de emergencia, etc.) y meses sin intereses. El porcentaje de ahorro mensual del presupuesto sí entra.

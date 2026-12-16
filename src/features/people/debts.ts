@@ -226,7 +226,7 @@ export interface PaymentSuggestion {
 }
 
 /**
- * "¿Es el pago de Ana?": a movement in review that looks like the payment of
+ * "¿Es el pago de {nombre}?": a movement in review that looks like the payment of
  * an open debt, because its sender is remembered for a person with open debts
  * (any amount), or because its amount is exactly what one debt, or everything
  * a person owes in one class, still has pending.

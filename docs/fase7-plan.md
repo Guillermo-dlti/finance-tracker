@@ -2,7 +2,7 @@
 
 ## Contexto
 
-Hoy Stack no sabe quién te debe ni a quién le debes. Si pagas una cena compartida, el gasto completo cuenta en tu presupuesto y, cuando te pagan, el depósito entra como reembolso sin ligar y no queda registro de lo pendiente. La Fase 7 agrega personas, deudas en los dos sentidos, pagos parciales y la sugerencia "¿Es el pago de Ana?" en Por revisar. Todo esto respeta las reglas de presupuesto que ya existen: los reembolsos cuentan en el mes del pago, se reparten con `refund_splits` y solo cuentan los movimientos confirmados.
+Hoy Stack no sabe quién te debe ni a quién le debes. Si pagas una cena compartida, el gasto completo cuenta en tu presupuesto y, cuando te pagan, el depósito entra como reembolso sin ligar y no queda registro de lo pendiente. La Fase 7 agrega personas, deudas en los dos sentidos, pagos parciales y la sugerencia "¿Es el pago de {nombre}?" en Por revisar. Todo esto respeta las reglas de presupuesto que ya existen: los reembolsos cuentan en el mes del pago, se reparten con `refund_splits` y solo cuentan los movimientos confirmados.
 
 Mismo método que las fases 4 a 6: el plan va en `docs/fase7-plan.md` con casillas, hay un commit por etapa que marca su casilla y no se hace push hasta que lo revises. Las migraciones van con `db push --dry-run` y tu confirmación, y las pgTAP con el método sin Docker (con confirmación). Se respeta `docs/diseno.md`: sin emojis, listas agrupadas y gestos.
 
@@ -12,7 +12,7 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 
 | Caso | Al anotarlo | Al pagarse |
 | --- | --- | --- |
-| **Gasto compartido** (Ana te debe parte de una cena) | El gasto cuenta completo en su categoría | El pago entra como reembolso (categoría "Reembolso") con `refund_splits` a la categoría del gasto por lo que cubre. Baja "Te costó" en el mes del pago (o el anterior, con "Cuenta para"). |
+| **Gasto compartido** (una persona te debe parte de una cena) | El gasto cuenta completo en su categoría | El pago entra como reembolso (categoría "Reembolso") con `refund_splits` a la categoría del gasto por lo que cubre. Baja "Te costó" en el mes del pago (o el anterior, con "Cuenta para"). |
 | **Préstamo que haces** | Un gasto en la categoría nueva **Préstamos**, con la persona debiendo el monto completo | Un reembolso con split a Préstamos. Si te pagan todo, se anula. |
 | **Lo que tú debes** | Queda pendiente y no toca el presupuesto. Al anotarla se pregunta "¿Qué fue?", con dos opciones obligatorias: **"Un gasto mío"** (pide una categoría de gasto) o **"Me prestaron dinero"**. | "Un gasto mío": el pago es un gasto en esa categoría y cuenta. "Me prestaron dinero": el pago va a "Pago de deuda" y no cuenta. |
 | **Deuda sin movimiento** (propuesta) | Se anota con persona, monto, fecha y descripción, sin gasto ligado. No toca el presupuesto. | El pago va a una categoría de sistema que **no cuenta en el presupuesto**: "Cobro de deuda" (ingreso) si te pagan, "Pago de deuda" (gasto) si pagas tú. Mueve el saldo de la cuenta pero no es ingreso, ni reembolso, ni gasto. |
@@ -24,7 +24,7 @@ Por qué así la deuda sin movimiento: su origen nunca pasó por el presupuesto 
 Otras reglas:
 - **Una clase por pago.** Un movimiento de pago liga deudas de un solo tipo: o con gasto ligado (reembolso), o sin movimiento (cobro o pago de deuda), o lo que tú debes. La base de datos lo valida. Si un SPEI cubriera dos clases (caso raro), se liga a una y la otra se salda con otro movimiento.
 - Solo se ligan movimientos confirmados.
-- No se compensan automáticamente lo que Ana te debe y lo que tú le debes: el saldo neto se muestra, pero cada deuda se salda con su propio pago.
+- No se compensan automáticamente lo que una persona te debe y lo que tú le debes: el saldo neto se muestra, pero cada deuda se salda con su propio pago.
 
 ## Decisiones (dime si alguna no te sirve)
 
@@ -50,7 +50,7 @@ Otras reglas:
   - También aplica a gastos (transferencias enviadas) contra lo que tú debes, solo por monto o por remitente recordado.
   - Un toque en "Sí, ligar" confirma el movimiento, reparte el pago entre las deudas abiertas de esa persona (de la más vieja a la más nueva, dentro de una sola clase), pone la categoría y los `refund_splits` que tocan y recuerda el remitente. "No" quita la sugerencia de esa tarjeta.
   - "Confirmar todos" se salta las tarjetas con una sugerencia sin contestar, igual que los posibles duplicados.
-- **import-email:** la categoría sugerida ignora los movimientos anteriores que fueron pagos de deudas. Si no, el siguiente SPEI de Ana llegaría con el reparto del pago anterior ya puesto. Hay que volver a publicar la función, con tu confirmación.
+- **import-email:** la categoría sugerida ignora los movimientos anteriores que fueron pagos de deudas. Si no, el siguiente SPEI de esa persona llegaría con el reparto del pago anterior ya puesto. Hay que volver a publicar la función, con tu confirmación.
 - **notify:** el resumen semanal deja fuera las categorías `debt_settlement`, igual que `monthly_totals`. Hay que volver a publicarla.
 - **Fuera de esta fase:** agregar deudas desde Por revisar a un gasto importado (se hace después de confirmarlo, editándolo en Movimientos), condonar deudas (se edita el monto o se borra), compensar automáticamente lo que se deben dos personas, y avisos push de deudas.
 
@@ -97,7 +97,7 @@ Otras reglas:
 - [x] Etapa 3: Pantallas de Personas (los botones "Le presté" y "Registrar pago" se agregan en la etapa 4, junto con el prellenado del registro rápido)
 - [x] Etapa 4: Deudas y pagos en el registro de movimientos (incluye un ajuste a la migración, que aún no se aplica: `save_transaction` quita las partes y los pagos que ya no van antes de escribir el movimiento, para que un gasto que deja de ser compartido pueda cambiar de tipo en el mismo guardado; 56/56 con rollback. En Personas, "Registrar pago" quedó como "Te pagó" y "Le pagaste", según lo que haya pendiente)
 - [x] Etapa 5: Sugerencia en Por revisar, import-email y notify (**pendiente publicar** `import-email` y `notify`: leen `debt_payments` y `categories.role`, así que se publican justo después de aplicar la migración, nunca antes)
-- [ ] Etapa 6: Documentación
+- [x] Etapa 6: Documentación (`proyecto.md` y `diseno.md`. **Pendiente:** las capturas en claro y oscuro, que necesitan la migración aplicada y datos de prueba en la app; se toman con el método de la fase 4 y se quedan fuera del repo)
 
 ## Etapas (un commit por etapa, sin push)
 
@@ -176,7 +176,7 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
 - Pruebas de formulario: dividir, partes con pago, reparto del pago, combinación con el reparto manual, el prellenado y el error al borrar.
 
 ### 5. Sugerencia en Por revisar, import-email y notify
-- **`ReviewCard`:** si `paymentSuggestion` encuentra una coincidencia, aparece arriba "¿Es el pago de Ana? · $500 de $800 pendientes", con "Sí, ligar" (acción principal) y "No".
+- **`ReviewCard`:** si `paymentSuggestion` encuentra una coincidencia, aparece arriba "¿Es el pago de {nombre}? · $500 de $800 pendientes", con "Sí, ligar" (acción principal) y "No".
   - "Sí, ligar" confirma por la RPC con el reparto y la categoría, y recuerda el remitente. Deslizar a la derecha confirma sin ligar, como hoy.
   - `confirmAll.ts` se salta las tarjetas con una sugerencia sin contestar.
 - `src/data/review.ts` carga las deudas abiertas y los remitentes junto con lo pendiente.
@@ -201,8 +201,8 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
 - En cada etapa, `npm test`, `npm run build` y `npm run lint` en verde. Las pruebas de presupuesto que ya existen no cambian.
 - pgTAP de la migración con el método sin Docker, sin dejar datos.
 - De punta a punta, en la app con datos inventados (y borrados después):
-  1. Cena de $900 dividida con Ana ($300) → el presupuesto sube $900 y Ana te debe $300.
-  2. SPEI de prueba con `npm run import:test` del fixture `spei-in` por $200 → aparece "¿Es el pago de Ana?" → "Sí, ligar" → Ana te debe $100, y "Te costó" de Comida baja $200 en el mes del pago.
+  1. Cena de $900 dividida con una persona de prueba ($300) → el presupuesto sube $900 y te debe $300.
+  2. SPEI de prueba con `npm run import:test` del fixture `spei-in` por $200 → aparece "¿Es el pago de {nombre}?" → "Sí, ligar" → te debe $100, y "Te costó" de Comida baja $200 en el mes del pago.
   3. Préstamo de $1,000 → Préstamos sube $1,000; el pago completo lo anula.
   4. "Le debes $250" sin categoría → no toca el presupuesto; pagarlo en efectivo va a "Pago de deuda" y no cambia "Te costó".
   5. El siguiente SPEI del mismo remitente se sugiere por remitente aunque el monto sea otro.

@@ -87,7 +87,7 @@ function PersonForm({ person, back }: { person?: Person; back: string }) {
             : 'Solo es un nombre para tus cuentas: la persona no recibe nada.'
         }
       >
-        <TextRow label="Nombre" placeholder="Ej. Ana" maxLength={80} value={name} onChange={setName} />
+        <TextRow label="Nombre" placeholder="Nombre o apodo" maxLength={80} value={name} onChange={setName} />
       </GroupedSection>
 
       {error && (
