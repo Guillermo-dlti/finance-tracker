@@ -12,8 +12,9 @@ const NOT_THE_PAGE = '.sheet, .sheet-backdrop, .tabbar, .fab, .selection-bar, .t
 
 const scrollMax = () => document.documentElement.scrollHeight - window.innerHeight
 const atTop = () => window.scrollY <= 0
-/** Only a page that scrolls has a bottom to stretch past. */
-const atBottom = () => scrollMax() > 0 && window.scrollY >= scrollMax() - 1
+/** A page that fits the screen has nothing to scroll: its bottom is also its top. */
+const isShort = () => scrollMax() <= 0
+const atBottom = () => isShort() || window.scrollY >= scrollMax() - 1
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /**
@@ -24,9 +25,12 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * same way and springs back without reloading; a fast scroll that hits the
  * bottom bounces a little.
  *
- * The bottom grows a spacer and scrolls into it instead of moving the
- * content: the compact title bar is `position: fixed` inside the content,
- * and a transform there would carry it off screen.
+ * On a page that scrolls, the bottom grows a spacer and scrolls into it
+ * instead of moving the content: the compact title bar is `position: fixed`
+ * inside the content, and a transform there would carry it off screen. A
+ * short page (it fits the screen) has no scroll to take there, and scrolling
+ * would show the compact bar, so its content moves up instead (the bar is
+ * hidden then, so nothing is carried off).
  */
 export function PullToRefresh({
   refreshable,
@@ -55,6 +59,8 @@ export function PullToRefresh({
     let pull = 0
     let touching = false
     let bounceFrame = 0
+    // The page being stretched at the bottom fits the screen (moves the content).
+    let shortPage = false
 
     const paintTop = (px: number, animate: boolean) => {
       pull = px
@@ -69,6 +75,11 @@ export function PullToRefresh({
 
     /** Past the bottom by `px`; letting go (`animate`) shrinks it back with the spring. */
     const paintBottom = (px: number, animate: boolean) => {
+      if (shortPage) {
+        content.classList.toggle('ptr__content--dragging', !animate)
+        content.style.transform = px > 0 ? `translateY(${-px}px)` : ''
+        return
+      }
       tail.classList.toggle('ptr__tail--dragging', !animate)
       tail.style.height = `${px}px`
       if (!animate && px > 0) window.scrollTo(0, scrollMax())
@@ -116,6 +127,7 @@ export function PullToRefresh({
         if (step > 0 && refreshable && atTop()) mode = 'top'
         else if (step < 0 && atBottom()) mode = 'bottom'
         if (!mode) return
+        if (mode === 'bottom') shortPage = isShort()
         anchor = y
         if (e.cancelable) e.preventDefault()
         return
@@ -164,6 +176,7 @@ export function PullToRefresh({
       const distance = bounceDistance(speed)
       if (!distance) return
       const begin = now.t
+      shortPage = false
       const out = (t: number) => {
         const k = Math.min(1, (t - begin) / BOUNCE_OUT_MS)
         paintBottom(distance * (1 - (1 - k) ** 3), false)

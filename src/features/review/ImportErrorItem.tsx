@@ -45,7 +45,7 @@ export function ImportErrorItem({ item, busy = false, onResolve }: ImportErrorIt
   }
 
   return (
-    <li className="import-error">
+    <div className="import-error">
       <div className="import-error__text">
         <span className="review-card__title">{item.subject || 'Sin asunto'}</span>
         <span className="review-card__subtitle">
@@ -83,6 +83,6 @@ export function ImportErrorItem({ item, busy = false, onResolve }: ImportErrorIt
           Marcar como resuelto
         </button>
       </div>
-    </li>
+    </div>
   )
 }

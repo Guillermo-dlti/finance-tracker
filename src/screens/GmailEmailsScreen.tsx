@@ -1,7 +1,9 @@
 import { BackHeader } from '../components/BackHeader'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
+import { HoldButton } from '../components/HoldButton'
 import { ListRow } from '../components/ListRow'
 import { QueryState } from '../components/QueryState'
+import { SwipeRow } from '../components/SwipeRow'
 import {
   useIgnoredEmails,
   useImportErrors,
@@ -9,6 +11,7 @@ import {
   type ImportError,
 } from '../data/review'
 import { ImportErrorItem } from '../features/review/ImportErrorItem'
+import { useUndoDelete, useVisibleTransactions } from '../features/transactions/undoContext'
 
 /**
  * Santander emails that did not become a transaction to review: the ones the
@@ -17,7 +20,8 @@ import { ImportErrorItem } from '../features/review/ImportErrorItem'
  */
 export function GmailEmailsScreen() {
   const errors = useImportErrors()
-  const errorItems = errors.data ?? []
+  const { deleteEmailsWithUndo } = useUndoDelete()
+  const errorItems = useVisibleTransactions(errors.data ?? [])
 
   return (
     <main className="screen">
@@ -32,6 +36,12 @@ export function GmailEmailsScreen() {
               <ErrorItem key={item.id} item={item} />
             ))}
           </ul>
+          <div className="bulk-delete">
+            <HoldButton
+              label={`Borrar todos (${errorItems.length})`}
+              onConfirm={() => deleteEmailsWithUndo(errorItems.map((item) => item.id))}
+            />
+          </div>
           <p className="section__footer">
             Captúralos a mano o copia el texto para corregir el lector. Antes de guardarlo como
             ejemplo de prueba, cambia los datos reales por inventados.
@@ -53,8 +63,14 @@ export function GmailEmailsScreen() {
 
 function ErrorItem({ item }: { item: ImportError }) {
   const resolve = useResolveImportError()
+  const { deleteEmailsWithUndo } = useUndoDelete()
   return (
-    <ImportErrorItem item={item} busy={resolve.isPending} onResolve={() => resolve.mutate(item.id)} />
+    <SwipeRow
+      className="swipe-row--page"
+      trailing={{ label: 'Borrar', tone: 'danger', onAction: () => deleteEmailsWithUndo([item.id]) }}
+    >
+      <ImportErrorItem item={item} busy={resolve.isPending} onResolve={() => resolve.mutate(item.id)} />
+    </SwipeRow>
   )
 }
 
@@ -67,7 +83,8 @@ const receivedFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', mon
  */
 function IgnoredEmails() {
   const ignored = useIgnoredEmails()
-  const list = ignored.data ?? []
+  const { deleteEmailsWithUndo } = useUndoDelete()
+  const list = useVisibleTransactions(ignored.data ?? [])
   if (ignored.error) return <QueryState error={ignored.error} onRetry={() => ignored.refetch()} />
   if (list.length === 0) return null
 
@@ -78,17 +95,28 @@ function IgnoredEmails() {
         {list.length >= 50 ? '+' : ''})
       </summary>
       <GroupedSection
+        as="ul"
         footer="Correos de Santander que no son movimientos (promociones, avisos). Si alguno sí era un movimiento, captúralo a mano."
       >
         {list.map((item) => (
-          <ListRow
+          <SwipeRow
             key={item.id}
-            title={item.subject || '(sin asunto)'}
-            value={receivedFormatter.format(new Date(item.received_at ?? item.created_at))}
-            valueClassName="row__value--muted"
-          />
+            trailing={{ label: 'Borrar', tone: 'danger', onAction: () => deleteEmailsWithUndo([item.id]) }}
+          >
+            <ListRow
+              title={item.subject || '(sin asunto)'}
+              value={receivedFormatter.format(new Date(item.received_at ?? item.created_at))}
+              valueClassName="row__value--muted"
+            />
+          </SwipeRow>
         ))}
       </GroupedSection>
+      <div className="bulk-delete">
+        <HoldButton
+          label={`Borrar todos (${list.length})`}
+          onConfirm={() => deleteEmailsWithUndo(list.map((item) => item.id))}
+        />
+      </div>
     </details>
   )
 }

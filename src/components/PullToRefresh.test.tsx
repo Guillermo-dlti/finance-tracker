@@ -120,6 +120,22 @@ describe('PullToRefresh at the bottom', () => {
     expect(refetch).not.toHaveBeenCalled()
   })
 
+  it('stretches a short page by moving its content up, without scrolling', () => {
+    // Fits the screen: nothing to scroll, as in Más or an empty Por revisar.
+    page(300, 0)
+    setup()
+    const content = document.querySelector<HTMLElement>('.ptr__content')!
+    drag(-400)
+    expect(content.style.transform).toMatch(/^translateY\(-[\d.]+px\)$/)
+    expect(parseFloat(content.style.transform.slice(11))).toBeCloseTo(-resist(400 - 80), 1)
+    expect(stretch()).toBe(0)
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    fireEvent.touchEnd(window, { touches: [] })
+    expect(content.style.transform).toBe('')
+    expect(content).not.toHaveClass('ptr__content--dragging')
+  })
+
   it('works on screens that do not reload', () => {
     setup(false)
     drag(-400)

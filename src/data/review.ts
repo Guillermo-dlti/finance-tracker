@@ -175,3 +175,16 @@ export function useResolveImportError() {
     onSuccess: invalidate,
   })
 }
+
+/** Removes email log rows for good (ignored and unrecognized emails). */
+export function useDeleteEmailImports() {
+  const invalidate = useInvalidateReview()
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (ids.length === 0) return
+      const { error } = await supabase.from('email_imports').delete().in('id', ids)
+      if (error) throw error
+    },
+    onSuccess: invalidate,
+  })
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useDeleteEmailImports } from '../../data/review'
 import { useDeleteTransaction } from '../../data/transactions'
 import type { Transaction } from '../../lib/types'
 import { UndoDeleteContext } from './undoContext'
@@ -6,72 +7,105 @@ import { UndoDeleteContext } from './undoContext'
 /** How long "Deshacer" stays available. */
 export const UNDO_MS = 5000
 
+/** One delete waiting out its undo delay: the rows it hides and what runs at the end. */
 interface Pending {
-  id: string
+  key: string
+  ids: string[]
+  notice: string
+  run: () => Promise<unknown>
   timer: ReturnType<typeof setTimeout>
+}
+
+function emailsNotice(count: number) {
+  return count === 1 ? 'Correo borrado' : `${count} correos borrados`
 }
 
 /**
  * Deleting from a swipe hides the row at once and shows "Movimiento
  * borrado · Deshacer". The real delete only runs when the notice goes away
  * (or right away if the app goes to the background, so it isn't lost).
+ * Emails of Correos de Gmail go the same way, several at a time.
  */
 export function UndoDeleteProvider({ children }: { children: ReactNode }) {
   const remove = useDeleteTransaction()
   const removeAsync = remove.mutateAsync
+  const removeEmails = useDeleteEmailImports()
+  const removeEmailsAsync = removeEmails.mutateAsync
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set())
   // The newest one: the notice and its "Deshacer" are about it.
-  const [latest, setLatest] = useState<string | null>(null)
+  const [latest, setLatest] = useState<{ key: string; notice: string } | null>(null)
   const [failed, setFailed] = useState(false)
   const pending = useRef(new Map<string, Pending>())
 
-  const forget = useCallback((id: string) => {
-    pending.current.delete(id)
-    setPendingIds((ids) => {
-      const next = new Set(ids)
-      next.delete(id)
-      return next
-    })
-    setLatest((current) => (current === id ? null : current))
+  const forget = useCallback((key: string) => {
+    const item = pending.current.get(key)
+    pending.current.delete(key)
+    if (item) {
+      setPendingIds((ids) => {
+        const next = new Set(ids)
+        for (const id of item.ids) next.delete(id)
+        return next
+      })
+    }
+    setLatest((current) => (current?.key === key ? null : current))
   }, [])
 
   const commit = useCallback(
-    (id: string) => {
-      const item = pending.current.get(id)
+    (key: string) => {
+      const item = pending.current.get(key)
       if (!item) return
       clearTimeout(item.timer)
-      // The row stays hidden until the delete finishes, then the refetch
-      // drops it; if it fails, it comes back with a notice.
-      removeAsync(id)
+      // The rows stay hidden until the delete finishes, then the refetch
+      // drops them; if it fails, they come back with a notice.
+      item
+        .run()
         .catch(() => setFailed(true))
-        .finally(() => forget(id))
+        .finally(() => forget(key))
     },
-    [removeAsync, forget],
+    [forget],
   )
 
-  const deleteWithUndo = useCallback(
-    (transaction: Transaction) => {
-      const id = transaction.id
-      if (pending.current.has(id)) return
-      pending.current.set(id, { id, timer: setTimeout(() => commit(id), UNDO_MS) })
-      setPendingIds((ids) => new Set(ids).add(id))
-      setLatest(id)
+  const schedule = useCallback(
+    (ids: string[], notice: string, run: () => Promise<unknown>) => {
+      if (ids.length === 0 || ids.some((id) => pending.current.has(id))) return
+      // Keyed by its first id: ids never repeat across rows.
+      const key = ids[0]
+      pending.current.set(key, {
+        key,
+        ids,
+        notice,
+        run,
+        timer: setTimeout(() => commit(key), UNDO_MS),
+      })
+      setPendingIds((current) => new Set([...current, ...ids]))
+      setLatest({ key, notice })
       setFailed(false)
     },
     [commit],
   )
 
+  const deleteWithUndo = useCallback(
+    (transaction: Transaction) =>
+      schedule([transaction.id], 'Movimiento borrado', () => removeAsync(transaction.id)),
+    [schedule, removeAsync],
+  )
+
+  const deleteEmailsWithUndo = useCallback(
+    (ids: string[]) => schedule(ids, emailsNotice(ids.length), () => removeEmailsAsync(ids)),
+    [schedule, removeEmailsAsync],
+  )
+
   function undo() {
     if (!latest) return
-    const item = pending.current.get(latest)
+    const item = pending.current.get(latest.key)
     if (item) clearTimeout(item.timer)
-    forget(latest)
+    forget(latest.key)
   }
 
   // Leaving the app (or this layout) must not lose a delete in flight.
   useEffect(() => {
     const flush = () => {
-      for (const id of [...pending.current.keys()]) commit(id)
+      for (const key of [...pending.current.keys()]) commit(key)
     }
     const onVisibility = () => document.visibilityState === 'hidden' && flush()
     document.addEventListener('visibilitychange', onVisibility)
@@ -89,15 +123,18 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer)
   }, [failed])
 
-  const api = useMemo(() => ({ pendingIds, deleteWithUndo }), [pendingIds, deleteWithUndo])
+  const api = useMemo(
+    () => ({ pendingIds, deleteWithUndo, deleteEmailsWithUndo }),
+    [pendingIds, deleteWithUndo, deleteEmailsWithUndo],
+  )
 
   return (
     <UndoDeleteContext.Provider value={api}>
       {children}
       <div className="toast-region" role="status" aria-live="polite">
-        {latest && pendingIds.has(latest) ? (
-          <div className="toast" key={latest}>
-            <span className="toast__text">Movimiento borrado</span>
+        {latest && pendingIds.has(latest.key) ? (
+          <div className="toast" key={latest.key}>
+            <span className="toast__text">{latest.notice}</span>
             <button type="button" className="toast__action" onClick={undo}>
               Deshacer
             </button>

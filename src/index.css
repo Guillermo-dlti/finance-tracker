@@ -1300,6 +1300,11 @@ input.edit-row__name::placeholder {
   font-size: 15px;
 }
 
+/* "Borrar todos" under a list of emails. */
+.bulk-delete {
+  margin-top: 12px;
+}
+
 .ignored-emails__summary {
   min-height: var(--tap);
   padding: 12px 4px;

@@ -9,6 +9,11 @@ vi.mock('../../data/transactions', () => ({
   useDeleteTransaction: () => ({ mutateAsync }),
 }))
 
+const deleteEmails = vi.fn(() => Promise.resolve())
+vi.mock('../../data/review', () => ({
+  useDeleteEmailImports: () => ({ mutateAsync: deleteEmails }),
+}))
+
 // Fake test data only.
 const list = [{ id: 'a' }, { id: 'b' }] as Transaction[]
 
@@ -63,6 +68,39 @@ describe('UndoDeleteProvider', () => {
     expect(screen.getByText('b')).toBeInTheDocument()
     await act(() => vi.advanceTimersByTimeAsync(UNDO_MS * 2))
     expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('deletes several emails together under one notice, and undoes them together', async () => {
+    function Emails() {
+      const { deleteEmailsWithUndo } = useUndoDelete()
+      const shown = useVisibleTransactions([{ id: 'e1' }, { id: 'e2' }])
+      return (
+        <>
+          <button type="button" onClick={() => deleteEmailsWithUndo(['e1', 'e2'])}>
+            borrar correos
+          </button>
+          {shown.map((t) => (
+            <p key={t.id}>{t.id}</p>
+          ))}
+        </>
+      )
+    }
+    render(
+      <UndoDeleteProvider>
+        <Emails />
+      </UndoDeleteProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'borrar correos' }))
+    expect(screen.queryByText('e1')).not.toBeInTheDocument()
+    expect(screen.queryByText('e2')).not.toBeInTheDocument()
+    expect(screen.getByText('2 correos borrados')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(screen.getByText('e2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'borrar correos' }))
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_MS))
+    expect(deleteEmails).toHaveBeenCalledTimes(1)
+    expect(deleteEmails).toHaveBeenCalledWith(['e1', 'e2'])
   })
 
   it('deletes right away when the app goes to the background', async () => {
