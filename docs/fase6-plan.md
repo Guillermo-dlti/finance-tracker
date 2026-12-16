@@ -83,7 +83,7 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 - [x] Etapa 5: Avisos de importación en import-email
 - [x] Etapa 6: Programador con pg_cron
 - [x] Etapa 7: Pantalla Notificaciones
-- [ ] Etapa 8: Documentación
+- [x] Etapa 8: Documentación
 
 ## Etapas (un commit por etapa, sin push)
 
@@ -197,3 +197,18 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
   - Para los automáticos, una llamada manual a `notify` con el token del cron y un parámetro `at` (fecha y hora simuladas, solo aceptado con el token del cron) fuerza cada job. Así se ve cada aviso una vez, y la segunda llamada no repite.
 - Revisar `cron.job_run_details` después de la primera hora.
 - Al final: lista de commits y un resumen para que lo revises en el iPhone. Sin push.
+
+## Pendiente después de las 8 etapas (en orden)
+
+El código, las pruebas y la documentación están hechos. Faltan los pasos que tocan producción y los manuales. Detalle de cada paso en `docs/notificaciones.md`.
+
+1. Claves y token: el usuario corre `node scripts/generate-vapid-keys.mjs`.
+2. `VITE_VAPID_PUBLIC_KEY` en `.env.local` y en Vercel (Production y Preview).
+3. `npx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=https://<dominio> NOTIFY_CRON_TOKEN=…`
+4. Migraciones: `npx supabase db push --remote --dry-run` (deben salir solo `20261215130000_push_notifications.sql` y `20261215140000_notify_cron.sql`) → confirmación → `npx supabase db push --remote`.
+5. pgTAP sin Docker de `push_notifications.test.sql` y `notify_cron.test.sql`, con confirmación.
+6. `npm run db:types` y commit del resultado; debe coincidir con los tipos escritos a mano.
+7. Vault: `notify_url` y `notify_cron_token` desde el SQL Editor.
+8. `npx supabase functions deploy notify --no-verify-jwt` y `npx supabase functions deploy import-email --no-verify-jwt`, con confirmación.
+9. Revisión y push a `main` (Vercel publica).
+10. En el iPhone: activar, notificación de prueba, `npm run import:test` con un fixture y una llamada con `at` para los automáticos. Revisar `cron.job_run_details` después de la primera hora.

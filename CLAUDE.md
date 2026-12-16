@@ -16,6 +16,8 @@ La definición completa del proyecto está en `docs/proyecto.md`. Léela antes d
 - `src/` app React
 - `supabase/migrations/` cambios de base de datos, siempre como migraciones SQL
 - `supabase/functions/import-email/` función que recibe correos del Apps Script
+- `supabase/functions/notify/` función que manda las notificaciones push
+- `supabase/functions/_shared/` código compartido por las funciones y la app (cálculos de presupuesto, fechas, montos, Web Push, textos de los avisos); `src/lib` lo reexporta
 - `supabase/functions/import-email/parsers/` un lector por banco (`santander.ts`) con sus pruebas
 - `apps-script/` código del Apps Script de Gmail
 - `docs/` documentación del proyecto
@@ -44,6 +46,8 @@ La definición completa del proyecto está en `docs/proyecto.md`. Léela antes d
 - `npx supabase db push --remote --dry-run` ver qué migraciones faltan por aplicar al proyecto enlazado
 - `npx supabase db push --remote` aplicar las migraciones pendientes (la CLI registra las aplicadas y no las repite)
 - `npx supabase functions deploy import-email --no-verify-jwt` publicar la función que recibe los correos (instalación completa en `docs/importacion-gmail.md`)
+- `npx supabase functions deploy notify --no-verify-jwt` publicar la función de notificaciones push (instalación en `docs/notificaciones.md`; el cron la llama cada hora)
+- `node scripts/generate-vapid-keys.mjs` generar las claves VAPID y el token del cron. Solo imprime; lo corre el usuario, nunca se versiona su salida
 - `npm run import:test -- <fixture> 1111=XXXX` mandar un fixture a la función publicada, cambiando en memoria las terminaciones inventadas por reales (lee `FUNCTION_URL` e `IMPORT_TOKEN` de `.env.local`)
 - `npx supabase test db --remote` correr las pruebas pgTAP de `supabase/tests/database/` contra el proyecto enlazado (cada archivo hace rollback; pedir confirmación antes, es producción)
 - Pruebas pgTAP sin Docker (`test db --remote` lo necesita): `npx supabase db query --remote -f <copia>.sql` (pedir confirmación antes; en modo agente lleva `--yes`). La respuesta solo trae la última fila, así que se corre una copia temporal (fuera del repo) de cada archivo de `supabase/tests/database/`: crear `create temp table _tap(line text); grant all on _tap to public;` después del `set local search_path`; cambiar cada `select plan/is/ok/throws_ok/lives_ok/results_eq/… ;` y `select * from finish();` por `insert into _tap(line) select …`; y cambiar el `rollback;` final por `reset role;` y un `do $$ … raise exception …` con un resumen (plan, cuántas `ok`, cuántas `not ok` y sus líneas). El error fuerza el rollback, así que no queda nada en producción. El mensaje de error se corta cerca de 1000 caracteres: devolver el resumen, no todas las líneas.

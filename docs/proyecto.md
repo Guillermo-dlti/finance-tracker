@@ -23,7 +23,7 @@
 
 ## Alcance del MVP
 
-El MVP cubre cuatro funciones: cuentas, movimientos, presupuesto y gráficas, más la importación desde Gmail.
+El MVP cubre cuatro funciones: cuentas, movimientos, presupuesto y gráficas, más la importación desde Gmail. La Fase 6 suma notificaciones push.
 
 **1. Cuentas y tarjetas**
 
@@ -139,6 +139,20 @@ Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito 
 - Los correos que el lector no reconoce y los ignorados se ven aparte, en Más → Correos de Gmail.
 - Detalle en la sección del flujo de importación.
 
+**6. Notificaciones push**
+
+- Web Push estándar con claves VAPID. En el iPhone necesita iOS 16.4 o posterior y la app abierta desde la pantalla de inicio.
+- Avisos, cada uno con su interruptor en Más → Notificaciones:
+  - nuevo movimiento por revisar;
+  - correo no reconocido;
+  - presupuesto al 80 % y al pasar el 100 % de "Puedes gastar" (contando los fijos por pagar), una vez por umbral y por mes;
+  - "Mañana corta tu tarjeta" y "Hoy toca pagar tu tarjeta · $X";
+  - resumen semanal el domingo;
+  - "Tu presupuesto de {mes} está listo" el día 1.
+- "Ocultar montos en notificaciones" quita las cantidades de los textos.
+- Los automáticos salen entre las 8:00 y las 22:00, hora de Ciudad de México. Al tocar un aviso se abre la pantalla que corresponde.
+- Detalle e instalación: `docs/notificaciones.md`.
+
 ## Arquitectura general
 
 ```
@@ -147,13 +161,16 @@ Vercel ──sirve──▶ PWA (iPhone, React + TS) ──login──▶ Supaba
                           └──lee/escribe──▶ Supabase Postgres ◀──guarda en "Por revisar"── import-email (Edge Function)
                                                                                                    ▲
 Santander ──correo──▶ Gmail (etiqueta santander) ──▶ Apps Script (cada 10 min, con token) ─────────┘
+
+pg_cron (cada hora) ──▶ notify (Edge Function) ──Web Push──▶ service worker de la PWA ──▶ notificación
+import-email ─────────────┘
 ```
 
-La PWA y el Apps Script nunca hablan entre sí: los dos escriben en la misma base de datos de Supabase, la app directamente y el correo a través de la función import-email.
+La PWA y el Apps Script nunca hablan entre sí: los dos escriben en la misma base de datos de Supabase, la app directamente y el correo a través de la función import-email. Las notificaciones salen de la función `notify`, que el programador de Supabase llama cada hora, y de `import-email` al importar.
 
 ## Modelo de datos
 
-Siete tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
+Diez tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
 
 | Tabla | Campos principales | Notas |
 | --- | --- | --- |
@@ -164,10 +181,15 @@ Siete tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) par
 | `budget_income_sources` | id, mes, nombre, monto | Fuentes de ingreso planeado de ese mes |
 | `budget_category_limits` | id, mes, categoría (de gasto), límite | Límites opcionales de ese mes. En una categoría fija, es su monto mensual planeado |
 | `email_imports` | id, id del correo, asunto, estado (importado / no reconocido / sin cuenta / ignorado), motivo, texto, movimiento, resuelto | Registro de cada correo que recibe `import-email`. El texto solo se guarda si falló, para corregir el lector; de los ignorados solo el asunto y la fecha |
+| `push_subscriptions` | id, endpoint, claves p256dh y auth, dispositivo, última vez vista | Una por usuario y dispositivo, única por endpoint |
+| `notification_preferences` | usuario, un interruptor por tipo de aviso, ocultar montos | Una fila por usuario; sin fila, todo encendido y con montos |
+| `notification_log` | id, tipo, periodo, enviada | Avisos que no se repiten (umbrales, tarjeta, semanal, inicio de mes); único por tipo y periodo. La app solo lo lee |
 
 Además:
 
 - La función `ensure_budget_month(mes)` copia al mes pedido la configuración del último mes anterior que tenga una. Si el mes ya tiene configuración, no hace nada. La app solo la llama para el mes en curso.
+- `ensure_budget_month_for_user(usuario, mes)` hace la misma copia para un usuario dado; solo la puede llamar `service_role` (la función `notify`, antes del aviso de inicio de mes).
+- `notify_hourly()` llama a `notify` con `pg_net`, leyendo su URL y su token de Supabase Vault. pg_cron la corre cada hora (job `notify-hourly`).
 - La función `effective_budget_month` calcula el mes de presupuesto de un movimiento según las reglas de cálculo.
 - La vista `monthly_totals` suma los movimientos confirmados por mes de presupuesto, cuenta y categoría, separados en gastos, ingresos y reembolsos. Los reembolsos salen una fila por categoría repartida y una con categoría vacía para lo no repartido ("Sin asignar"). El presupuesto, las gráficas y el resumen de Inicio leen de ella.
 
@@ -239,14 +261,15 @@ La app tiene cuatro pestañas abajo (Inicio, Movimientos, Presupuesto y Más) y 
 | Movimientos | Lista por día, filtro por tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias), cuenta, categoría y mes | Editar; deslizar para borrar con deshacer; seleccionar varios para cambiar categoría o borrar |
 | Presupuesto | Segmentado Resumen / Gráficas. Resumen: Puedes gastar, gastos fijos, lo que llevas (Gastaste − Te reembolsaron = Te costó), te quedan o te pasaste, barra apilada, en qué se fue, ahorro del mes contra meta, límites y la línea del ahorro del año. Gráficas: por categoría del mes (Te costó, Gastaste o Reembolsos), tendencia de 6 meses y ahorro del año contra la meta | Editar fuentes de ingreso, % de ahorro, gastos fijos y límites; tocar un segmento de la barra; cambiar mes, cuenta y modo |
 | Por revisar | Movimientos importados de Gmail; se abre desde la tarjeta de Inicio o desde Más | Confirmar, cambiar categoría, descartar (también deslizando); Confirmar todos |
-| Más | Lista agrupada: Por revisar y Correos de Gmail con contador, Cuentas, Categorías, Presupuesto del mes, un espacio para funciones futuras y la sesión | Cerrar sesión |
+| Más | Lista agrupada: Por revisar y Correos de Gmail con contador, Cuentas, Categorías, Presupuesto del mes, Notificaciones, un espacio para funciones futuras y la sesión | Cerrar sesión |
 | Correos de Gmail | Correos no reconocidos (con su contador) y los últimos ignorados | Marcar como resuelto |
+| Notificaciones | Si el dispositivo no puede recibirlas, por qué (agregar a la pantalla de inicio, iOS viejo, bloqueadas); si no, un interruptor por aviso y "Ocultar montos" | Activar notificaciones, enviar notificación de prueba, desactivar en este dispositivo |
 
 El registro rápido es una hoja que sube desde abajo, no una pantalla aparte; se cierra arrastrándola hacia abajo. Inicio, Movimientos, Presupuesto y Más se recargan al jalar hacia abajo desde arriba. Al final de cualquier pantalla, el contenido rebota con la misma elasticidad, sin recargar.
 
 ## Fases de desarrollo
 
-Son cinco fases en orden. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
+Son cinco fases en orden, más la Fase 6 (notificaciones), que se agregó después. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
 
 1. **Fase 0: Base.** Repo en GitHub, proyecto Vite + React + TypeScript, Supabase conectado, login con correo, despliegue en Vercel y manifest PWA.
    - Listo cuando: la app abre desde el ícono en la pantalla de inicio del iPhone, en pantalla completa, y se puede iniciar sesión.
@@ -258,6 +281,9 @@ Son cinco fases en orden. Excepción: la Fase 3 se hizo antes que la Fase 2, par
    - Listo cuando: una compra con tarjeta aparece en "Por revisar" en menos de 15 minutos, sin duplicados.
 5. **Fase 4: Pulido.** Modo oscuro, funcionamiento sin conexión para registrar y sincronizar después, exportar a CSV.
    - Listo cuando: lo que se decida al terminar la fase 3.
+
+6. **Fase 6: Notificaciones push.** Web Push con VAPID, service worker propio, suscripciones y preferencias, avisos de importación y automáticos con pg_cron, y la pantalla Notificaciones (plan en `docs/fase6-plan.md`).
+   - Listo cuando: la notificación de prueba y la de una compra importada llegan al iPhone y abren la pantalla correcta.
 
 Nota: el rediseño de interfaz (Fase 4, `docs/diseno.md`, con el modo oscuro) y la interacción y pulido visual (Fase 5, `docs/fase5-plan.md`) se hicieron antes del pulido técnico. Funcionar sin conexión y exportar a CSV siguen pendientes.
 

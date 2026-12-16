@@ -63,6 +63,7 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
 - **Mantener presionado**: botón que se llena de rojo de izquierda a derecha en 0.6 s y solo entonces actúa; un toque corto explica "Mantén presionado para confirmar". Se usa en "Borrar movimiento" y en el borrado múltiple.
 - **Modo de selección** (Movimientos): "Seleccionar"/"Listo" junto al título, que cambia a "N seleccionados". Las filas llevan un círculo que se llena de acento y su fondo pasa al acento suave. Una barra de vidrio toma el lugar de las pestañas y el +: "Cambiar categoría" y "Borrar (N)" (mantener presionado), con una línea de estado arriba para avisos.
 - **Skeletons**: mientras carga, bloques grises con la forma de lo que viene (filas, cifra, gráfica, días) y un brillo que pasa; aparecen a los 140 ms para no parpadear y el contenido entra con un fundido.
+- **Interruptor** (Notificaciones): tipo iOS, 51×31. Pista gris (`--fill`), encendido en acento, perilla blanca de 27 px con sombra que se desliza con resorte. Es un checkbox nativo con `role="switch"`, nombrado por el título de su fila. Toda la fila lo activa y el subtítulo puede ocupar dos líneas.
 - **Estado vacío de Por revisar**: "Todo al día" con un círculo que aparece y una palomita que se dibuja.
 
 ## Ícono de la app
@@ -86,6 +87,15 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
   - Gráficas: chips Te costó / Gastaste / Reembolsos; barras horizontales por categoría en dos tonos (te costó en gris oscuro, reembolsado en gris claro); tendencia de 6 meses (ingresos en acento, te costó en gris); ahorro del año (barras en acento desde una línea de cero, la meta de cada mes como marca punteada en color de texto sobre una franja del color de la superficie, el mes en curso rayado a 45°; leyenda Ahorro / Meta / En curso; el mes elegido con fondo gris y su detalle abajo).
 - **Por revisar**: ya no es pestaña; se entra desde la tarjeta de Inicio o desde Más, y el regreso vuelve a donde se abrió. Mismo estilo de lista agrupada, "Confirmar todos (N)" en el encabezado de la sección.
 - **Más** (antes Ajustes): lista agrupada con Gmail (Por revisar y Correos de Gmail, con contador), Ajustes (Cuentas, Categorías, Presupuesto del mes), Próximamente y Sesión.
+- **Notificaciones** (`/mas/notificaciones`, desde Más → Ajustes, con "‹ Más"). Antes de activar:
+  - una tarjeta que explica qué avisa y el botón principal "Activar notificaciones";
+  - si no se puede, una sola tarjeta con el motivo: agregar a la pantalla de inicio (con los tres pasos), iOS anterior a 16.4 o notificaciones bloqueadas.
+
+  Ya activadas:
+  - Avisos: un interruptor por tipo con su descripción y la nota de horario.
+  - Privacidad: "Ocultar montos en notificaciones".
+  - Prueba: "Enviar notificación de prueba" en acento, con el resultado debajo.
+  - Este dispositivo: "Desactivar en este dispositivo" en rojo, igual que "Cerrar sesión".
 - **Correos de Gmail**: los no reconocidos con su cuerpo y "Marcar como resuelto", y los últimos ignorados.
 - **Detalle de cuenta** (`/cuentas/:id`, desde Inicio): saldo; en crédito, "Al corte" y "Periodo actual" con su rango de fechas; movimientos de la cuenta agrupados por día.
 
