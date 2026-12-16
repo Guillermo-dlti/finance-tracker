@@ -550,7 +550,7 @@ export type Database = {
         Args: { p_month: string; p_user: string }
         Returns: boolean
       }
-      notify_hourly: { Args: never; Returns: undefined }
+      notify_hourly: { Args: Record<PropertyKey, never>; Returns: undefined }
       save_budget_month: {
         Args: {
           p_limits: Json
