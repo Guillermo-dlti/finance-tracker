@@ -93,7 +93,7 @@ Otras reglas:
 ## Avance
 
 - [x] Etapa 1: Migración de personas, deudas y pagos (probada en producción dentro de una transacción con rollback: 55/55 nuevas y todas las pgTAP anteriores en verde. **Pendiente:** aplicarla con `db push --remote` y regenerar los tipos con `npm run db:types`; los de ahora están escritos a mano)
-- [ ] Etapa 2: Lógica pura y datos
+- [x] Etapa 2: Lógica pura y datos
 - [ ] Etapa 3: Pantallas de Personas
 - [ ] Etapa 4: Deudas y pagos en el registro de movimientos
 - [ ] Etapa 5: Sugerencia en Por revisar, import-email y notify

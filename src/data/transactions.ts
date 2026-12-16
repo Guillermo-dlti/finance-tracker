@@ -26,7 +26,7 @@ export const transactionKeys = {
   recentCategories: (limit: number) => ['transactions', 'recent-categories', limit] as const,
 }
 
-const LAST_ACCOUNT_KEY = 'lastAccountId'
+export const LAST_ACCOUNT_KEY = 'lastAccountId'
 
 /** Confirmed transactions of a month, newest first, optionally filtered. */
 export function useTransactions(filters: TransactionFilters) {
