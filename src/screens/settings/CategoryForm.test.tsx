@@ -19,6 +19,7 @@ const comida = {
   archived: false,
   is_refund: false,
   is_fixed: false,
+  role: null,
 } as Category
 
 describe('CategoryForm', () => {

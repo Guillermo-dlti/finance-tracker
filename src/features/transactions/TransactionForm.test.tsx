@@ -33,6 +33,7 @@ const category = (id: string, name: string, kind: Category['kind']): Category =>
   archived: false,
   is_refund: false,
   is_fixed: false,
+  role: null,
 })
 
 const accounts = [

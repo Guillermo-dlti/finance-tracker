@@ -206,6 +206,7 @@ export type Database = {
           is_refund: boolean
           kind: string
           name: string
+          role: string | null
           sort_order: number
           updated_at: string
           user_id: string
@@ -221,6 +222,7 @@ export type Database = {
           is_refund?: boolean
           kind: string
           name: string
+          role?: string | null
           sort_order?: number
           updated_at?: string
           user_id?: string
@@ -235,7 +237,82 @@ export type Database = {
           is_refund?: boolean
           kind?: string
           name?: string
+          role?: string | null
           sort_order?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      debt_payments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          debt_id: string
+          id: string
+          transaction_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          debt_id: string
+          id?: string
+          transaction_id: string
+          user_id?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          debt_id?: string
+          id?: string
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      debts: {
+        Row: {
+          amount_cents: number
+          category_id: string | null
+          created_at: string
+          description: string | null
+          direction: string
+          i_owe_kind: string | null
+          id: string
+          occurred_on: string
+          person_id: string
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          direction: string
+          i_owe_kind?: string | null
+          id?: string
+          occurred_on?: string
+          person_id: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount_cents?: number
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          direction?: string
+          i_owe_kind?: string | null
+          id?: string
+          occurred_on?: string
+          person_id?: string
+          transaction_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -357,6 +434,56 @@ export type Database = {
           updated_at?: string
           user_id?: string
           weekly?: boolean
+        }
+        Relationships: []
+      }
+      people: {
+        Row: {
+          archived: boolean
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          archived?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      person_senders: {
+        Row: {
+          created_at: string
+          person_id: string
+          sender_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          person_id: string
+          sender_key: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          person_id?: string
+          sender_key?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -518,6 +645,29 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      debt_balances: {
+        Row: {
+          amount_cents: number | null
+          category_id: string | null
+          created_at: string | null
+          description: string | null
+          direction: string | null
+          i_owe_kind: string | null
+          id: string | null
+          occurred_on: string | null
+          paid_cents: number | null
+          pending_cents: number | null
+          person_id: string | null
+          transaction_amount_cents: number | null
+          transaction_category_id: string | null
+          transaction_description: string | null
+          transaction_id: string | null
+          transaction_merchant: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       monthly_totals: {
         Row: {
           account_id: string | null
@@ -525,6 +675,19 @@ export type Database = {
           month: string | null
           total_cents: number | null
           type: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      person_balances: {
+        Row: {
+          archived: boolean | null
+          i_owe_cents: number | null
+          name: string | null
+          open_debts: number | null
+          owed_to_me_cents: number | null
+          person_id: string | null
           user_id: string | null
         }
         ComputedFields: never
@@ -550,6 +713,10 @@ export type Database = {
         Args: { p_month: string; p_user: string }
         Returns: boolean
       }
+      ensure_system_categories: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       notify_hourly: { Args: Record<PropertyKey, never>; Returns: undefined }
       save_budget_month: {
         Args: {
@@ -559,6 +726,16 @@ export type Database = {
           p_sources: Json
         }
         Returns: undefined
+      }
+      save_transaction: {
+        Args: {
+          p_from_status?: string
+          p_id: string
+          p_payments?: Json
+          p_shares?: Json
+          p_tx: Json
+        }
+        Returns: string
       }
     }
     Enums: {

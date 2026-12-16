@@ -16,6 +16,7 @@ const category = (id: string, kind: Category['kind'], is_refund = false): Catego
   archived: false,
   is_refund,
   is_fixed: false,
+  role: null,
 })
 
 const food = category('food', 'expense')
