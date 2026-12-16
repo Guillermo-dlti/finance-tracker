@@ -241,7 +241,7 @@ La app tiene cuatro pestañas abajo (Inicio, Movimientos, Presupuesto y Más) y 
 | Más | Lista agrupada: Por revisar y Correos de Gmail con contador, Cuentas, Categorías, Presupuesto del mes, un espacio para funciones futuras y la sesión | Cerrar sesión |
 | Correos de Gmail | Correos no reconocidos (con su contador) y los últimos ignorados | Marcar como resuelto |
 
-El registro rápido es una hoja que sube desde abajo, no una pantalla aparte; se cierra arrastrándola hacia abajo. Inicio, Movimientos, Presupuesto y Más se recargan al jalar hacia abajo desde arriba.
+El registro rápido es una hoja que sube desde abajo, no una pantalla aparte; se cierra arrastrándola hacia abajo. Inicio, Movimientos, Presupuesto y Más se recargan al jalar hacia abajo desde arriba. Al final de cualquier pantalla, el contenido rebota con la misma elasticidad, sin recargar.
 
 ## Fases de desarrollo
 

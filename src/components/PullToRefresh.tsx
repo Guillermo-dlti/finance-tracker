@@ -1,32 +1,62 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
-import { PULL_HOLD, PULL_TRIGGER, resist } from './pullResistance'
+import { PULL_HOLD, PULL_TRIGGER, bounceDistance, resist } from './pullResistance'
 
 /** The spinner shows at least this long, so a fast reload still reads as one. */
 const MIN_SPIN_MS = 600
+/** A fast scroll reaches its overshoot in this long, then springs back. */
+const BOUNCE_OUT_MS = 120
+/** Touches here are not the page's: sheets, the floating bars, the undo toast. */
+const NOT_THE_PAGE = '.sheet, .sheet-backdrop, .tabbar, .fab, .selection-bar, .toast-region'
+
+const scrollMax = () => document.documentElement.scrollHeight - window.innerHeight
+const atTop = () => window.scrollY <= 0
+/** Only a page that scrolls has a bottom to stretch past. */
+const atBottom = () => scrollMax() > 0 && window.scrollY >= scrollMax() - 1
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /**
- * Pull down at the top of the page to reload every query on screen. The
- * content follows the finger with an elastic resistance; an arrow turns
- * with the pull and spins while reloading.
+ * Elastic edges for the tab screens, like iOS (base.css turns the native
+ * bounce off). Pulling down at the top reloads every query on screen when
+ * `refreshable`: the content follows the finger and an arrow turns with the
+ * pull, then spins while reloading. Pushing up at the bottom stretches the
+ * same way and springs back without reloading; a fast scroll that hits the
+ * bottom bounces a little.
+ *
+ * The bottom grows a spacer and scrolls into it instead of moving the
+ * content: the compact title bar is `position: fixed` inside the content,
+ * and a transform there would carry it off screen.
  */
-export function PullToRefresh({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+export function PullToRefresh({
+  refreshable,
+  children,
+}: {
+  refreshable: boolean
+  children: ReactNode
+}) {
   const queryClient = useQueryClient()
   const contentRef = useRef<HTMLDivElement>(null)
   const indicatorRef = useRef<HTMLDivElement>(null)
+  const tailRef = useRef<HTMLDivElement>(null)
   const [refreshing, setRefreshing] = useState(false)
   const refreshingRef = useRef(false)
 
   useEffect(() => {
     const content = contentRef.current
     const indicator = indicatorRef.current
-    if (!enabled || !content || !indicator) return
+    const tail = tailRef.current
+    if (!content || !indicator || !tail) return
     let start: { x: number; y: number } | null = null
-    let pulling = false
+    let locked = false
+    let lastY = 0
+    let mode: 'top' | 'bottom' | null = null
+    let anchor = 0
     let pull = 0
+    let touching = false
+    let bounceFrame = 0
 
-    const paint = (px: number, animate: boolean) => {
+    const paintTop = (px: number, animate: boolean) => {
       pull = px
       content.classList.toggle('ptr__content--dragging', !animate)
       indicator.classList.toggle('ptr__indicator--dragging', !animate)
@@ -37,59 +67,131 @@ export function PullToRefresh({ enabled, children }: { enabled: boolean; childre
       indicator.style.setProperty('--progress', String(Math.min(1, px / PULL_TRIGGER)))
     }
 
+    /** Past the bottom by `px`; letting go (`animate`) shrinks it back with the spring. */
+    const paintBottom = (px: number, animate: boolean) => {
+      tail.classList.toggle('ptr__tail--dragging', !animate)
+      tail.style.height = `${px}px`
+      if (!animate && px > 0) window.scrollTo(0, scrollMax())
+    }
+
+    const stopBounce = () => {
+      if (!bounceFrame) return
+      cancelAnimationFrame(bounceFrame)
+      bounceFrame = 0
+      paintBottom(0, true)
+    }
+
     const onStart = (e: TouchEvent) => {
-      // Only at the very top, never under an open sheet, and not mid-reload.
-      if (window.scrollY > 0 || refreshingRef.current) return
-      if (document.body.style.overflow === 'hidden' || e.touches.length !== 1) return
+      touching = true
+      stopBounce()
+      start = null
+      if (refreshingRef.current || e.touches.length !== 1) return
+      // Never under an open sheet (the number pad lives there) or on the bars.
+      if (document.body.style.overflow === 'hidden') return
+      if (e.target instanceof Element && e.target.closest(NOT_THE_PAGE)) return
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY }
-      pulling = false
+      locked = false
+      lastY = start.y
+      mode = null
     }
 
     const onMove = (e: TouchEvent) => {
       if (!start) return
-      const dx = e.touches[0].clientX - start.x
-      const dy = e.touches[0].clientY - start.y
-      if (!pulling) {
-        // A sideways swipe (chips, rows) or a scroll up is not a pull.
-        if (Math.abs(dx) > Math.abs(dy) || dy < 0) {
-          if (Math.abs(dx) > 8 || dy < -8) start = null
-          return
+      const { clientX: x, clientY: y } = e.touches[0]
+      if (!mode) {
+        if (!locked) {
+          const dx = x - start.x
+          const dy = y - start.y
+          // A sideways swipe (chips, swipe rows) is never the page's.
+          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+            start = null
+            return
+          }
+          if (Math.abs(dy) < 8) return
+          locked = true
         }
-        if (dy < 8) return
-        pulling = true
+        const step = y - lastY
+        lastY = y
+        // Pulled at the edge, from the start or after scrolling into it.
+        if (step > 0 && refreshable && atTop()) mode = 'top'
+        else if (step < 0 && atBottom()) mode = 'bottom'
+        if (!mode) return
+        anchor = y
+        if (e.cancelable) e.preventDefault()
+        return
+      }
+      const px = mode === 'top' ? resist(y - anchor) : resist(anchor - y)
+      if (px === 0) {
+        // Back past where it started: the page scrolls normally again.
+        if (mode === 'top') paintTop(0, false)
+        else paintBottom(0, false)
+        mode = null
+        lastY = y
+        return
       }
       if (e.cancelable) e.preventDefault()
-      paint(resist(dy - 8), false)
+      if (mode === 'top') paintTop(px, false)
+      else paintBottom(px, false)
     }
 
     const onEnd = async () => {
-      if (!start) return
+      touching = false
+      const ended = mode
       start = null
-      if (!pulling) return
-      pulling = false
-      if (pull < PULL_TRIGGER) return paint(0, true)
+      mode = null
+      if (ended === 'bottom') return paintBottom(0, true)
+      if (ended !== 'top') return
+      if (pull < PULL_TRIGGER) return paintTop(0, true)
       refreshingRef.current = true
       setRefreshing(true)
-      paint(PULL_HOLD, true)
+      paintTop(PULL_HOLD, true)
       const minimum = new Promise((ok) => setTimeout(ok, MIN_SPIN_MS))
       await Promise.allSettled([queryClient.refetchQueries({ type: 'active' }), minimum])
       refreshingRef.current = false
       setRefreshing(false)
-      paint(0, true)
+      paintTop(0, true)
+    }
+
+    // A fast scroll (after the finger lets go) that hits the bottom overshoots
+    // a little and springs back, instead of stopping dead.
+    let last = { y: window.scrollY, t: performance.now() }
+    const onScroll = () => {
+      const now = { y: window.scrollY, t: performance.now() }
+      const speed = now.t > last.t ? (now.y - last.y) / (now.t - last.t) : 0
+      const arrived = last.y < scrollMax() - 1 && atBottom()
+      last = now
+      if (!arrived || touching || mode || bounceFrame || reducedMotion()) return
+      const distance = bounceDistance(speed)
+      if (!distance) return
+      const begin = now.t
+      const out = (t: number) => {
+        const k = Math.min(1, (t - begin) / BOUNCE_OUT_MS)
+        paintBottom(distance * (1 - (1 - k) ** 3), false)
+        if (k < 1) bounceFrame = requestAnimationFrame(out)
+        else {
+          bounceFrame = 0
+          paintBottom(0, true)
+        }
+      }
+      bounceFrame = requestAnimationFrame(out)
     }
 
     window.addEventListener('touchstart', onStart, { passive: true })
     window.addEventListener('touchmove', onMove, { passive: false })
     window.addEventListener('touchend', onEnd)
     window.addEventListener('touchcancel', onEnd)
+    window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       window.removeEventListener('touchstart', onStart)
       window.removeEventListener('touchmove', onMove)
       window.removeEventListener('touchend', onEnd)
       window.removeEventListener('touchcancel', onEnd)
-      paint(0, true)
+      window.removeEventListener('scroll', onScroll)
+      if (bounceFrame) cancelAnimationFrame(bounceFrame)
+      paintTop(0, true)
+      paintBottom(0, true)
     }
-  }, [enabled, queryClient])
+  }, [refreshable, queryClient])
 
   return (
     <>
@@ -105,6 +207,7 @@ export function PullToRefresh({ enabled, children }: { enabled: boolean; childre
       <div ref={contentRef} className="ptr__content">
         {children}
       </div>
+      <div ref={tailRef} className="ptr__tail" aria-hidden="true" />
     </>
   )
 }

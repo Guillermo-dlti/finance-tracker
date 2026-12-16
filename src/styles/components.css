@@ -21,8 +21,17 @@
   transition: transform var(--dur-med) var(--ease-spring);
 }
 
+/* Stretches past the bottom: the page scrolls into it, then it shrinks back
+   with the same spring as the top (the scroll follows as it shrinks). */
+.ptr__tail {
+  flex: none;
+  height: 0;
+  transition: height var(--dur-med) var(--ease-spring);
+}
+
 .ptr__content--dragging,
-.ptr__indicator--dragging {
+.ptr__indicator--dragging,
+.ptr__tail--dragging {
   transition: none;
 }
 
