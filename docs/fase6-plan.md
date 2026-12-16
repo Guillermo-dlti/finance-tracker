@@ -81,7 +81,7 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 - [x] Etapa 3: Código compartido, textos y horarios
 - [x] Etapa 4: Función notify y claves VAPID
 - [x] Etapa 5: Avisos de importación en import-email
-- [ ] Etapa 6: Programador con pg_cron
+- [x] Etapa 6: Programador con pg_cron
 - [ ] Etapa 7: Pantalla Notificaciones
 - [ ] Etapa 8: Documentación
 
