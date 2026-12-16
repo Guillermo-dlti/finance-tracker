@@ -83,7 +83,7 @@ describe('TransactionForm', () => {
       note: null,
       budget_month: null,
       refund_splits: [],
-    })
+    }, {})
   })
 
   it('falls back to the first active account if the last one is archived', async () => {
@@ -93,7 +93,7 @@ describe('TransactionForm', () => {
     await pickCategory(user, 'Comida')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ account_id: 'acc-cash' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ account_id: 'acc-cash' }), {})
     expect(screen.queryByRole('option', { name: 'Vieja' })).not.toBeInTheDocument()
   })
 
@@ -146,7 +146,7 @@ describe('TransactionForm', () => {
     await pickCategory(user, 'Comida')
     expect(screen.getByRole('group', { name: 'Teclado numérico' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 4250, note: '7' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 4250, note: '7' }), {})
   })
 
   it('saves a transfer without category', async () => {
@@ -165,6 +165,7 @@ describe('TransactionForm', () => {
         to_account_id: 'acc-credit',
         category_id: null,
       }),
+      {},
     )
     // The source account is not offered as destination.
     const toOptions = screen.getByRole('combobox', { name: 'Hacia' }).textContent
@@ -228,6 +229,7 @@ describe('TransactionForm', () => {
         occurred_on: '2026-12-01',
         description: 'Tienda de prueba',
       }),
+      {},
     )
 
     // Deleting asks to hold the button: a tap is not enough.
@@ -268,7 +270,7 @@ describe('TransactionForm', () => {
 
     await typeAmount(user, '10')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ category_id: 'cat-3' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ category_id: 'cat-3' }), {})
   })
 
   it('chooses the type with the arrow keys', async () => {
@@ -296,7 +298,7 @@ describe('TransactionForm', () => {
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
       // Automatic: stored as null so it follows the date.
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ budget_month: null }))
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ budget_month: null }), {})
     })
 
     it('can be corrected to the month of the date', async () => {
@@ -307,7 +309,7 @@ describe('TransactionForm', () => {
       await user.click(screen.getByRole('button', { name: 'diciembre' }))
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ budget_month: '2026-12-01' }))
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ budget_month: '2026-12-01' }), {})
     })
 
     it('a refund counts on its date and offers the previous month', async () => {
@@ -323,6 +325,7 @@ describe('TransactionForm', () => {
 
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ budget_month: null, refund_splits: [] }),
+        {},
       )
     })
 
@@ -358,6 +361,7 @@ describe('TransactionForm', () => {
             { category_id: 'cat-food', amount_cents: 70000 },
           ],
         }),
+        {},
       )
     })
 
@@ -398,6 +402,7 @@ describe('TransactionForm', () => {
 
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ budget_month: null, refund_splits: [] }),
+        {},
       )
     })
   })

@@ -190,6 +190,31 @@ describe('PersonScreen', () => {
     expect(screen.getByText('Saldadas (1)')).toBeInTheDocument()
   })
 
+  it('opens the quick entry for a loan or a payment with the person chosen', async () => {
+    const user = setup('/mas/personas/ana')
+    await user.click(screen.getByRole('button', { name: 'Le presté' }))
+    expect(openTransactionSheet).toHaveBeenLastCalledWith(undefined, { kind: 'loan', personId: 'ana' })
+    await user.click(screen.getByRole('button', { name: 'Te pagó' }))
+    expect(openTransactionSheet).toHaveBeenLastCalledWith(undefined, {
+      kind: 'payment',
+      personId: 'ana',
+      type: 'income',
+    })
+    await user.click(screen.getByRole('button', { name: 'Le pagaste' }))
+    expect(openTransactionSheet).toHaveBeenLastCalledWith(undefined, {
+      kind: 'payment',
+      personId: 'ana',
+      type: 'expense',
+    })
+  })
+
+  it('offers payments only in the direction that has something pending', () => {
+    setup('/mas/personas/beto')
+    expect(screen.getByRole('button', { name: 'Le presté' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Te pagó' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Le pagaste' })).toBeNull()
+  })
+
   it('opens a share with its payments and its original expense', async () => {
     const user = setup('/mas/personas/ana')
     await user.click(screen.getByRole('button', { name: /Cena de prueba/ }))

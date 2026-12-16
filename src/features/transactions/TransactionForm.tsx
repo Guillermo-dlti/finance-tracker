@@ -1,10 +1,32 @@
-import { useEffect, useEffectEvent, useRef, useState, type FocusEvent, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type FocusEvent, type FormEvent } from 'react'
 import { CategoryRow } from '../../components/CategoryPicker'
 import { DateRow, SelectRow, TextRow } from '../../components/FormRows'
 import { HoldButton } from '../../components/HoldButton'
 import { SegmentedControl } from '../../components/SegmentedControl'
+import type { PaymentInput, ShareInput, TransactionDebts } from '../../data/people'
 import { formatDayHeading } from '../../lib/dates'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
+import { PaymentFields } from '../people/PaymentFields'
+import { ShareFields } from '../people/ShareFields'
+import {
+  candidateDebts,
+  paymentChoiceFromDb,
+  paymentPlan,
+  paymentsToDb,
+  shareRowsFromDb,
+  sharesToDb,
+  type FormPrefill,
+  type PaymentChoice,
+  type ShareRow,
+} from '../people/debtEntry'
+import {
+  addSplits,
+  categoryFitsClass,
+  debtSplits,
+  paymentCategoryId,
+  paymentOptions,
+  removeSplits,
+} from '../people/debts'
 import { AmountReadout } from './AmountReadout'
 import { keyFromKeyboard, pressKey, type PadKey } from './keypad'
 import { NumberPad } from './NumberPad'
@@ -15,10 +37,23 @@ import {
   TRANSACTION_TYPE_LABELS,
   type Account,
   type Category,
+  type DebtBalance,
+  type Person,
   type Transaction,
   type TransactionInput,
   type TransactionType,
 } from '../../lib/types'
+
+/**
+ * Debts that change with the movement. Undefined means "leave as they are"
+ * (the movement never had any): only then the plain save is enough.
+ */
+export interface DebtChanges {
+  /** Who owes part of the expense; replaces what was there. */
+  shares?: ShareInput[]
+  /** The debts the movement pays; replaces what was there. */
+  payments?: PaymentInput[]
+}
 
 export interface TransactionFormProps {
   accounts: Account[]
@@ -29,10 +64,18 @@ export interface TransactionFormProps {
   recentCategoryIds?: (string | null)[]
   today: string
   initial?: Transaction
+  /** People to choose for shares and payments. */
+  people?: Person[]
+  /** Debts with something pending, of every person. */
+  openDebts?: DebtBalance[]
+  /** Shares and payments of `initial`. */
+  initialDebts?: TransactionDebts
+  /** A new movement opened from a person ("Le presté", "Te pagó"). */
+  prefill?: FormPrefill
   submitting?: boolean
   deleting?: boolean
   error?: string | null
-  onSubmit: (input: TransactionInput) => void
+  onSubmit: (input: TransactionInput, debts: DebtChanges) => void
   onDelete?: () => void
 }
 
@@ -45,15 +88,21 @@ export function TransactionForm({
   recentCategoryIds = [],
   today,
   initial,
+  people = [],
+  openDebts = [],
+  initialDebts,
+  prefill,
   submitting = false,
   deleting = false,
   error,
   onSubmit,
   onDelete,
 }: TransactionFormProps) {
-  const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense')
+  const [type, setType] = useState<TransactionType>(initial?.type ?? prefill?.type ?? 'expense')
   const [amount, setAmount] = useState(initial ? centsToInput(initial.amount_cents) : '')
-  const [categoryId, setCategoryId] = useState<string | null>(initial?.category_id ?? null)
+  const [categoryId, setCategoryId] = useState<string | null>(
+    initial?.category_id ?? prefill?.categoryId ?? null,
+  )
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
     initial?.account_id ?? null,
   )
@@ -66,7 +115,32 @@ export function TransactionForm({
   const [budgetMonth, setBudgetMonth] = useState<string | null>(
     budgetMonthFromDb(initial?.budget_month),
   )
-  const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(initial?.refund_splits))
+
+  // Debts: who owes part of an expense, and which debts the movement pays.
+  const ownPayments = initialDebts?.payments ?? []
+  const ownPaidDebts = initialDebts?.paidDebts ?? []
+  const hadShares = (initialDebts?.shares.length ?? 0) > 0
+  const hadPayments = ownPayments.length > 0
+  const candidates = useMemo(
+    () => candidateDebts(openDebts, initialDebts?.paidDebts ?? [], initialDebts?.payments ?? []),
+    [openDebts, initialDebts],
+  )
+  const [shareRows, setShareRows] = useState<ShareRow[]>(() =>
+    initialDebts ? shareRowsFromDb(initialDebts.shares) : (prefill?.shares ?? []),
+  )
+  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice | null>(() =>
+    initialDebts ? paymentChoiceFromDb(ownPaidDebts, ownPayments) : (prefill?.payment ?? null),
+  )
+  // The refund split typed by hand; what payments bring is added on save.
+  const [splitRows, setSplitRows] = useState<SplitRow[]>(() => {
+    const saved = initial?.refund_splits ?? []
+    const fromPayments = debtSplits(
+      ownPayments.map((p) => ({ debtId: p.debt_id, amountCents: p.amount_cents })),
+      ownPaidDebts,
+    )
+    return splitRowsFromDb(removeSplits(saved, fromPayments))
+  })
+
   const [validationError, setValidationError] = useState<string | null>(null)
   // Bumped to shake the amount (a refused key, or saving without an amount).
   const [shake, setShake] = useState(0)
@@ -111,26 +185,55 @@ export function TransactionForm({
     activeAccounts.find((a) => a.id === defaultAccountId)?.id ?? activeAccounts[0]?.id ?? ''
   const accountId = selectedAccountId ?? resolvedDefault
 
+  const cents = parseAmountToCents(amount)
+  const payType = type === 'transfer' ? null : type
+  const plan = payType ? paymentPlan(paymentChoice, candidates, payType, cents) : null
+  const fromPayments =
+    plan?.option.cls === 'refund' ? debtSplits(plan.allocations, candidates) : []
+  const fromPaymentsCents = fromPayments.reduce((sum, s) => sum + s.amount_cents, 0)
+  const category = categories.find((c) => c.id === categoryId)
+  const isLoan = type === 'expense' && category?.role === 'loans'
+  const showShares = type === 'expense' && !plan
+
   const accountOptions = accounts.filter(keep(accountId))
   const toAccountOptions = accounts.filter(keep(toAccountId)).filter((a) => a.id !== accountId)
+  // A payment narrows the categories to its kind; "Cobro / Pago de deuda" only
+  // appear for payments (or when already chosen).
   const categoryOptions =
     type === 'transfer'
       ? []
-      : categories.filter((c) => c.kind === type).filter(keep(categoryId))
-  const isRefund =
-    type === 'income' && Boolean(categories.find((c) => c.id === categoryId)?.is_refund)
+      : categories
+          .filter((c) => c.kind === type)
+          .filter(keep(categoryId))
+          .filter((c) =>
+            plan
+              ? categoryFitsClass(plan.option.cls, c)
+              : c.role !== 'debt_settlement' || c.id === categoryId,
+          )
+  const isRefund = type === 'income' && Boolean(category?.is_refund)
 
   function changeType(next: TransactionType) {
     setType(next)
     setValidationError(null)
+    if (next !== type) setPaymentChoice(null)
     if (next === 'transfer' || categories.find((c) => c.id === categoryId)?.kind !== next) {
       setCategoryId(null)
     }
   }
 
+  function choosePayment(choice: PaymentChoice | null) {
+    setPaymentChoice(choice)
+    setValidationError(null)
+    if (!choice || !payType) return
+    if (categoryFitsClass(choice.cls, category)) return
+    const option = paymentOptions(candidates, choice.personId, payType).find(
+      (o) => o.cls === choice.cls,
+    )
+    setCategoryId(paymentCategoryId(choice.cls, option?.debts ?? [], categories))
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const cents = parseAmountToCents(amount)
     if (!cents || cents <= 0) {
       setShake((n) => n + 1)
       return setValidationError('Escribe un monto mayor a cero.')
@@ -145,22 +248,50 @@ export function TransactionForm({
       return setValidationError('Elige una categoría.')
     }
     if (!occurredOn) return setValidationError('Elige una fecha.')
-    const split = isRefund ? splitsToDb(splitRows, cents) : { splits: [] }
-    if ('error' in split) return setValidationError(split.error)
+
+    const debts: DebtChanges = {}
+    if (showShares) {
+      const result = sharesToDb(shareRows, cents)
+      if ('error' in result) return setValidationError(result.error)
+      if (result.shares.length > 0 || hadShares) debts.shares = result.shares
+    } else if (hadShares) {
+      debts.shares = []
+    }
+    if (isLoan && !debts.shares?.length) return setValidationError('Elige a quién le prestaste.')
+
+    if (plan) {
+      if (plan.allocations.length === 0) return setValidationError('Escribe el monto del pago.')
+      if (!categoryFitsClass(plan.option.cls, category)) {
+        return setValidationError('La categoría no corresponde a la deuda que pagas.')
+      }
+      debts.payments = paymentsToDb(plan)
+    } else if (hadPayments) {
+      debts.payments = []
+    }
+
+    let refundSplits = isRefund ? fromPayments : []
+    if (isRefund) {
+      const split = splitsToDb(splitRows, cents - fromPaymentsCents)
+      if ('error' in split) return setValidationError(split.error)
+      refundSplits = addSplits(split.splits, fromPayments)
+    }
 
     setValidationError(null)
-    onSubmit({
-      type,
-      amount_cents: cents,
-      occurred_on: occurredOn,
-      account_id: accountId,
-      to_account_id: type === 'transfer' ? toAccountId : null,
-      category_id: type === 'transfer' ? null : categoryId,
-      description: description.trim() || null,
-      note: note.trim() || null,
-      budget_month: type === 'income' ? resolveBudgetMonth(occurredOn, isRefund, budgetMonth) : null,
-      refund_splits: split.splits,
-    })
+    onSubmit(
+      {
+        type,
+        amount_cents: cents,
+        occurred_on: occurredOn,
+        account_id: accountId,
+        to_account_id: type === 'transfer' ? toAccountId : null,
+        category_id: type === 'transfer' ? null : categoryId,
+        description: description.trim() || null,
+        note: note.trim() || null,
+        budget_month: type === 'income' ? resolveBudgetMonth(occurredOn, isRefund, budgetMonth) : null,
+        refund_splits: refundSplits,
+      },
+      debts,
+    )
   }
 
   if (activeAccounts.length === 0 && !initial) {
@@ -173,6 +304,7 @@ export function TransactionForm({
 
   const shownError = validationError ?? error
   const accountChoices = accountOptions.map((a) => ({ value: a.id, label: a.name }))
+  const categoriesById = new Map(categories.map((c) => [c.id, c]))
 
   const isTextField = (e: FocusEvent) =>
     e.target instanceof HTMLInputElement && e.target.type === 'text'
@@ -202,6 +334,7 @@ export function TransactionForm({
         <div className="group">
           {type !== 'transfer' && (
             <CategoryRow
+              note={plan ? 'por el pago' : undefined}
               options={categoryOptions}
               recentIds={recentCategoryIds}
               value={categoryId}
@@ -242,6 +375,28 @@ export function TransactionForm({
           <TextRow label="Nota" value={note} onChange={setNote} maxLength={1000} />
         </div>
 
+        {showShares && (
+          <ShareFields
+            people={people}
+            totalCents={cents}
+            rows={shareRows}
+            onChange={setShareRows}
+            loan={isLoan}
+          />
+        )}
+
+        {payType && !(type === 'expense' && shareRows.length > 0) && (
+          <PaymentFields
+            type={payType}
+            people={people}
+            candidates={candidates}
+            categoriesById={categoriesById}
+            choice={paymentChoice}
+            plan={plan}
+            onChange={choosePayment}
+          />
+        )}
+
         {type === 'income' && categoryId && (
           <IncomeBudgetFields
             idPrefix="tx"
@@ -250,7 +405,7 @@ export function TransactionForm({
             budgetMonth={budgetMonth}
             onBudgetMonthChange={setBudgetMonth}
             categories={categories}
-            refundCents={parseAmountToCents(amount)}
+            refundCents={cents === null ? null : cents - fromPaymentsCents}
             splits={splitRows}
             onSplitsChange={setSplitRows}
           />

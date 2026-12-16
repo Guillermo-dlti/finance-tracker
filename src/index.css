@@ -1329,8 +1329,8 @@ input.edit-row__name::placeholder {
 }
 
 .person-actions {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
 }
 
@@ -1370,4 +1370,20 @@ input.edit-row__name::placeholder {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* "Pago de deuda" in the quick entry: the class switch and how the payment splits. */
+.payment-class {
+  margin-top: 8px;
+}
+
+.payment-lines {
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-lines li + li {
+  margin-top: 2px;
 }

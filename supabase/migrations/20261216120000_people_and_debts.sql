@@ -744,6 +744,43 @@ declare
   t public.transactions;
   v_person uuid;
 begin
+  if p_shares is not null and jsonb_typeof(p_shares) <> 'array' then
+    raise exception 'shares must be an array' using errcode = '22023';
+  end if;
+  if p_payments is not null and jsonb_typeof(p_payments) <> 'array' then
+    raise exception 'payments must be an array' using errcode = '22023';
+  end if;
+
+  -- First take away the shares and payments that are no longer there, so the
+  -- movement can then change (e.g. an expense that stops being shared).
+  if p_id is not null and p_shares is not null then
+    if exists (
+      select 1 from public.debts d
+      join public.debt_payments p on p.debt_id = d.id
+      where d.transaction_id = p_id
+        and d.person_id not in (
+          select (s ->> 'person_id')::uuid from jsonb_array_elements(p_shares) s
+        )
+    ) then
+      raise exception 'a share that has payments cannot be removed'
+        using errcode = '23503', constraint = 'debts_paid_share';
+    end if;
+
+    delete from public.debts d
+    where d.transaction_id = p_id
+      and d.person_id not in (
+        select (s ->> 'person_id')::uuid from jsonb_array_elements(p_shares) s
+      );
+  end if;
+
+  if p_id is not null and p_payments is not null then
+    delete from public.debt_payments p
+    where p.transaction_id = p_id
+      and p.debt_id not in (
+        select (s ->> 'debt_id')::uuid from jsonb_array_elements(p_payments) s
+      );
+  end if;
+
   if p_id is null then
     insert into public.transactions (
       type, amount_cents, occurred_on, account_id, to_account_id, category_id,
@@ -789,28 +826,6 @@ begin
   select * into t from public.transactions where id = v_id;
 
   if p_shares is not null then
-    if jsonb_typeof(p_shares) <> 'array' then
-      raise exception 'shares must be an array' using errcode = '22023';
-    end if;
-
-    if exists (
-      select 1 from public.debts d
-      join public.debt_payments p on p.debt_id = d.id
-      where d.transaction_id = v_id
-        and d.person_id not in (
-          select (s ->> 'person_id')::uuid from jsonb_array_elements(p_shares) s
-        )
-    ) then
-      raise exception 'a share that has payments cannot be removed'
-        using errcode = '23503', constraint = 'debts_paid_share';
-    end if;
-
-    delete from public.debts d
-    where d.transaction_id = v_id
-      and d.person_id not in (
-        select (s ->> 'person_id')::uuid from jsonb_array_elements(p_shares) s
-      );
-
     insert into public.debts (person_id, direction, amount_cents, occurred_on, transaction_id)
     select (s ->> 'person_id')::uuid, 'owed_to_me', (s ->> 'amount_cents')::bigint, t.occurred_on, v_id
     from jsonb_array_elements(p_shares) s
@@ -823,16 +838,6 @@ begin
   where d.transaction_id = v_id and d.occurred_on <> t.occurred_on;
 
   if p_payments is not null then
-    if jsonb_typeof(p_payments) <> 'array' then
-      raise exception 'payments must be an array' using errcode = '22023';
-    end if;
-
-    delete from public.debt_payments p
-    where p.transaction_id = v_id
-      and p.debt_id not in (
-        select (s ->> 'debt_id')::uuid from jsonb_array_elements(p_payments) s
-      );
-
     insert into public.debt_payments (debt_id, transaction_id, amount_cents)
     select (s ->> 'debt_id')::uuid, v_id, (s ->> 'amount_cents')::bigint
     from jsonb_array_elements(p_payments) s

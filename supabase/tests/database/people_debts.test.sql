@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(55);
+select plan(56);
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -524,6 +524,17 @@ select lives_ok(
          jsonb_build_array(pg_temp.share('ana', 25000)))
      $q$) $$,
   'a share without payments can be removed'
+);
+
+insert into ctx
+select 'was_shared', public.save_transaction(
+  null, pg_temp.tx('expense', 8000, 'comida'), jsonb_build_array(pg_temp.share('beto', 3000)));
+
+select lives_ok(
+  $$ select pg_temp.run($q$
+       select public.save_transaction(pg_temp.id('was_shared'), pg_temp.tx('income', 8000, 'sueldo'), '[]')
+     $q$) $$,
+  'an expense that stops being shared can change type in the same save'
 );
 
 -- Deleting the payment opens the debt again.

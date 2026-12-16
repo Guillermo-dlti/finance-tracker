@@ -64,6 +64,7 @@ function PersonDetail({ person }: { person: Person }) {
   const debts = usePersonDebts(person.id)
   const { categories, categoriesById } = useLookups()
   const recentCategoryIds = useRecentCategoryIds().data ?? []
+  const { openTransactionSheet } = useTransactionSheet()
   const [sheet, setSheet] = useState<DebtSheet>(null)
   const close = () => setSheet(null)
 
@@ -115,6 +116,37 @@ function PersonDetail({ person }: { person: Person }) {
         >
           Anotar deuda
         </button>
+        {!person.archived && (
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() => openTransactionSheet(undefined, { kind: 'loan', personId: person.id })}
+          >
+            Le presté
+          </button>
+        )}
+        {(balance?.owed_to_me_cents ?? 0) > 0 && (
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() =>
+              openTransactionSheet(undefined, { kind: 'payment', personId: person.id, type: 'income' })
+            }
+          >
+            Te pagó
+          </button>
+        )}
+        {(balance?.i_owe_cents ?? 0) > 0 && (
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() =>
+              openTransactionSheet(undefined, { kind: 'payment', personId: person.id, type: 'expense' })
+            }
+          >
+            Le pagaste
+          </button>
+        )}
       </div>
 
       {debts.isPending || debts.error ? (

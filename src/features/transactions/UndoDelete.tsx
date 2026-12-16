@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDeleteEmailImports } from '../../data/review'
 import { useDeleteTransaction } from '../../data/transactions'
+import { dbErrorMessage } from '../../lib/dbErrors'
 import type { Transaction } from '../../lib/types'
 import { UndoDeleteContext } from './undoContext'
 
@@ -34,7 +35,8 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set())
   // The newest one: the notice and its "Deshacer" are about it.
   const [latest, setLatest] = useState<{ key: string; notice: string } | null>(null)
-  const [failed, setFailed] = useState(false)
+  // Why the last delete failed, shown in place of the notice.
+  const [failed, setFailed] = useState<string | null>(null)
   const pending = useRef(new Map<string, Pending>())
 
   const forget = useCallback((key: string) => {
@@ -59,7 +61,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
       // drops them; if it fails, they come back with a notice.
       item
         .run()
-        .catch(() => setFailed(true))
+        .catch((error: unknown) => setFailed(deleteFailedMessage(error)))
         .finally(() => forget(key))
     },
     [forget],
@@ -79,7 +81,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
       })
       setPendingIds((current) => new Set([...current, ...ids]))
       setLatest({ key, notice })
-      setFailed(false)
+      setFailed(null)
     },
     [commit],
   )
@@ -119,7 +121,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!failed) return
-    const timer = setTimeout(() => setFailed(false), UNDO_MS)
+    const timer = setTimeout(() => setFailed(null), UNDO_MS)
     return () => clearTimeout(timer)
   }, [failed])
 
@@ -141,10 +143,19 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
           </div>
         ) : failed ? (
           <div className="toast">
-            <span className="toast__text">No se pudo borrar. Revisa tu conexión.</span>
+            <span className="toast__text">{failed}</span>
           </div>
         ) : null}
       </div>
     </UndoDeleteContext.Provider>
   )
+}
+
+/**
+ * A refused delete (an expense with payments from people) says why; anything
+ * else is most likely the connection.
+ */
+function deleteFailedMessage(error: unknown): string {
+  const code = (error as { code?: string } | null)?.code
+  return code === '23503' ? dbErrorMessage(error) : 'No se pudo borrar. Revisa tu conexión.'
 }

@@ -1,0 +1,307 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { TransactionDebts } from '../../data/people'
+import type { Account, Category, DebtBalance, Person, Transaction } from '../../lib/types'
+import { pickCategory } from '../../test/pickCategory'
+import { typeAmount } from '../../test/typeAmount'
+import { resolvePrefill } from '../people/debtEntry'
+import { TransactionForm, type TransactionFormProps } from './TransactionForm'
+
+// Fake test data only.
+const NOW = '2026-12-01T00:00:00Z'
+const accounts = [
+  { id: 'acc-debit', name: 'Débito', type: 'debit', archived: false, statement_day: null },
+] as Account[]
+
+const category = (id: string, name: string, kind: Category['kind'], extra: Partial<Category> = {}) =>
+  ({
+    id,
+    name,
+    kind,
+    archived: false,
+    is_refund: false,
+    is_fixed: false,
+    role: null,
+    sort_order: 0,
+    ...extra,
+  }) as Category
+const categories = [
+  category('cat-food', 'Comida', 'expense'),
+  category('cat-fun', 'Entretenimiento', 'expense'),
+  category('cat-loans', 'Préstamos', 'expense', { role: 'loans' }),
+  category('cat-pay', 'Pago de deuda', 'expense', { role: 'debt_settlement' }),
+  category('cat-salary', 'Sueldo', 'income'),
+  category('cat-refund', 'Reembolso', 'income', { is_refund: true }),
+  category('cat-collect', 'Cobro de deuda', 'income', { role: 'debt_settlement' }),
+]
+
+const person = (id: string, name: string): Person => ({
+  id,
+  user_id: 'u',
+  name,
+  archived: false,
+  created_at: NOW,
+  updated_at: NOW,
+})
+const people = [person('ana', 'Persona Uno'), person('beto', 'Persona Dos')]
+
+function debt(id: string, fields: Partial<DebtBalance> = {}): DebtBalance {
+  const amount = fields.amount_cents ?? 30000
+  const paid = fields.paid_cents ?? 0
+  return {
+    id,
+    user_id: 'u',
+    person_id: 'ana',
+    direction: 'owed_to_me',
+    i_owe_kind: null,
+    amount_cents: amount,
+    description: null,
+    occurred_on: '2026-12-01',
+    transaction_id: 'tx-dinner',
+    category_id: null,
+    created_at: NOW,
+    paid_cents: paid,
+    pending_cents: amount - paid,
+    transaction_description: 'Cena de prueba',
+    transaction_merchant: null,
+    transaction_category_id: 'cat-food',
+    transaction_amount_cents: 90000,
+    ...fields,
+  }
+}
+
+function setup(props: Partial<TransactionFormProps> = {}) {
+  const onSubmit = vi.fn()
+  render(
+    <TransactionForm
+      accounts={accounts}
+      categories={categories}
+      defaultAccountId="acc-debit"
+      today="2026-12-16"
+      people={people}
+      onSubmit={onSubmit}
+      {...props}
+    />,
+  )
+  return { onSubmit, user: userEvent.setup() }
+}
+
+const save = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+describe('¿Alguien te debe parte?', () => {
+  it('splits an expense between you and several people', async () => {
+    const { onSubmit, user } = setup()
+    await typeAmount(user, '900')
+    await pickCategory(user, 'Comida')
+    await user.click(screen.getByRole('button', { name: '¿Alguien te debe parte?' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Persona de la parte 1' }), 'ana')
+    await user.type(screen.getByRole('textbox', { name: 'Monto de la parte 1' }), '300')
+    expect(screen.getByText('Te toca $600.00')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '+ Agregar persona' }))
+    expect(screen.getByRole('textbox', { name: 'Monto de la parte 2' })).toHaveValue('600.00')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Persona de la parte 2' }), 'beto')
+    await user.click(screen.getByRole('button', { name: 'Dividir en partes iguales' }))
+    expect(screen.getByText('Te toca $300.00')).toBeInTheDocument()
+
+    await save(user)
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type: 'expense', amount_cents: 90000 }), {
+      shares: [
+        { person_id: 'ana', amount_cents: 30000 },
+        { person_id: 'beto', amount_cents: 30000 },
+      ],
+    })
+  })
+
+  it('does not save people owing more than the expense', async () => {
+    const { onSubmit, user } = setup()
+    await typeAmount(user, '100')
+    await pickCategory(user, 'Comida')
+    await user.click(screen.getByRole('button', { name: '¿Alguien te debe parte?' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Persona de la parte 1' }), 'ana')
+    await user.type(screen.getByRole('textbox', { name: 'Monto de la parte 1' }), '150')
+    expect(screen.getByText('Repartiste $50.00 de más')).toBeInTheDocument()
+    await save(user)
+    expect(screen.getByRole('alert')).toHaveTextContent('Lo que te deben pasa del gasto por $50.00.')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('keeps a share someone already paid', async () => {
+    const initial = {
+      id: 'tx-dinner',
+      type: 'expense',
+      amount_cents: 90000,
+      occurred_on: '2026-12-01',
+      account_id: 'acc-debit',
+      to_account_id: null,
+      category_id: 'cat-food',
+      description: 'Cena de prueba',
+      note: null,
+      budget_month: null,
+      refund_splits: [],
+    } as unknown as Transaction
+    const initialDebts: TransactionDebts = {
+      shares: [debt('share', { paid_cents: 10000 })],
+      payments: [],
+      paidDebts: [],
+    }
+    const { onSubmit, user } = setup({ initial, initialDebts })
+    expect(screen.getByRole('button', { name: 'Quitar la parte 1' })).toBeDisabled()
+    expect(screen.getByText('Persona Uno ya te pagó $100.00')).toBeInTheDocument()
+    const share = screen.getByRole('textbox', { name: 'Monto de la parte 1' })
+    await user.clear(share)
+    await user.type(share, '50')
+    await save(user)
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Una parte no puede ser menor que lo que ya te pagaron ($100.00).',
+    )
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('sends no debt changes for an expense nobody owes', async () => {
+    const { onSubmit, user } = setup()
+    await typeAmount(user, '50')
+    await pickCategory(user, 'Comida')
+    await save(user)
+    expect(onSubmit.mock.calls[0][1]).toEqual({})
+  })
+})
+
+describe('Préstamos', () => {
+  it('"Le presté" opens an expense in Préstamos owed in full', async () => {
+    const prefill = resolvePrefill({ kind: 'loan', personId: 'ana' }, categories, [])
+    const { onSubmit, user } = setup({ prefill })
+    expect(screen.getByRole('heading', { name: '¿A quién le prestaste?' })).toBeInTheDocument()
+    await typeAmount(user, '1000')
+    expect(screen.getByRole('textbox', { name: 'Monto de la parte 1' })).toHaveValue('1000.00')
+    await save(user)
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ category_id: 'cat-loans', amount_cents: 100000 }),
+      { shares: [{ person_id: 'ana', amount_cents: 100000 }] },
+    )
+  })
+
+  it('a loan needs to say who it went to', async () => {
+    const { onSubmit, user } = setup()
+    await typeAmount(user, '1000')
+    await pickCategory(user, 'Préstamos')
+    await save(user)
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige a quién le prestaste.')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+})
+
+describe('Pago de deuda', () => {
+  const openDebts = [
+    debt('dinner', { paid_cents: 10000, occurred_on: '2026-11-20' }),
+    debt('lunch', { amount_cents: 15000, occurred_on: '2026-12-02', transaction_id: 'tx-lunch', transaction_category_id: 'cat-fun', transaction_description: 'Comida de prueba' }),
+    debt('noted', { person_id: 'beto', transaction_id: null, amount_cents: 40000, description: 'Préstamo de antes' }),
+    debt('borrowed', { person_id: 'beto', direction: 'i_owe', transaction_id: null, i_owe_kind: 'borrowed', amount_cents: 50000, description: 'Me prestó' }),
+  ]
+
+  it('a payment from someone who owes part of expenses is a refund split to them', async () => {
+    const { onSubmit, user } = setup({ openDebts })
+    await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
+    await typeAmount(user, '250')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'ana')
+    expect(screen.getByRole('button', { name: /Categoría \(por el pago\): Reembolso/ })).toBeInTheDocument()
+    expect(screen.getByText('Cena de prueba · $200.00')).toBeInTheDocument()
+    expect(screen.getByText('Comida de prueba · $50.00')).toBeInTheDocument()
+    expect(screen.getByText('Queda pendiente $100.00')).toBeInTheDocument()
+    await save(user)
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'income',
+        category_id: 'cat-refund',
+        refund_splits: [
+          { category_id: 'cat-food', amount_cents: 20000 },
+          { category_id: 'cat-fun', amount_cents: 5000 },
+        ],
+      }),
+      {
+        payments: [
+          { debt_id: 'dinner', amount_cents: 20000 },
+          { debt_id: 'lunch', amount_cents: 5000 },
+        ],
+      },
+    )
+  })
+
+  it('a payment of a debt noted without a movement goes to "Cobro de deuda"', async () => {
+    const { onSubmit, user } = setup({ openDebts })
+    await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
+    await typeAmount(user, '400')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'beto')
+    expect(screen.getByText(/no cuenta como ingreso/)).toBeInTheDocument()
+    expect(screen.getByText('Queda saldado')).toBeInTheDocument()
+    await save(user)
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ category_id: 'cat-collect', refund_splits: [] }),
+      { payments: [{ debt_id: 'noted', amount_cents: 40000 }] },
+    )
+  })
+
+  it('paying back money you borrowed goes to "Pago de deuda"', async () => {
+    const { onSubmit, user } = setup({ openDebts })
+    await typeAmount(user, '200')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Le pagas a' }), 'beto')
+    expect(screen.getByText(/no cuenta en tu presupuesto/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '¿Alguien te debe parte?' })).toBeNull()
+    await save(user)
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'expense', category_id: 'cat-pay' }),
+      { payments: [{ debt_id: 'borrowed', amount_cents: 20000 }] },
+    )
+  })
+
+  it('only offers people with open debts in that direction', async () => {
+    const { user } = setup({ openDebts })
+    await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
+    const options = within(screen.getByRole('combobox', { name: 'Te pagó' })).getAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual(['Nadie', 'Persona Uno', 'Persona Dos'])
+  })
+
+  it('editing a payment keeps the split typed by hand apart and can unlink it', async () => {
+    const initial = {
+      id: 'tx-pay',
+      type: 'income',
+      amount_cents: 30000,
+      occurred_on: '2026-12-10',
+      account_id: 'acc-debit',
+      to_account_id: null,
+      category_id: 'cat-refund',
+      description: null,
+      note: null,
+      budget_month: null,
+      refund_splits: [
+        { category_id: 'cat-food', amount_cents: 25000 },
+        { category_id: 'cat-fun', amount_cents: 5000 },
+      ],
+    } as unknown as Transaction
+    // This payment already paid 20000 of the dinner; 5000 went to Entretenimiento by hand.
+    const paidDinner = debt('dinner', { paid_cents: 20000 })
+    const initialDebts: TransactionDebts = {
+      shares: [],
+      payments: [{ id: 'p', user_id: 'u', debt_id: 'dinner', transaction_id: 'tx-pay', amount_cents: 20000, created_at: NOW }],
+      paidDebts: [paidDinner],
+    }
+    const { onSubmit, user } = setup({ initial, initialDebts, openDebts: [paidDinner] })
+    expect(screen.getByRole('combobox', { name: 'Te pagó' })).toHaveValue('ana')
+    // The 30000 pays the dinner's 30000 pending (20000 back from this payment + 10000).
+    expect(screen.getByText('Cena de prueba · $300.00')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), '')
+    await save(user)
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        refund_splits: [
+          { category_id: 'cat-food', amount_cents: 5000 },
+          { category_id: 'cat-fun', amount_cents: 5000 },
+        ],
+      }),
+      { payments: [] },
+    )
+  })
+})

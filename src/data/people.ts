@@ -150,8 +150,10 @@ export function usePersonDebts(personId: string | undefined) {
 export interface TransactionDebts {
   /** Who owes part of this expense. */
   shares: DebtBalance[]
-  /** The debts this movement pays. */
+  /** The debts this movement pays, and how much of each. */
   payments: DebtPayment[]
+  /** Those debts, even if this payment settled them. */
+  paidDebts: DebtBalance[]
 }
 
 /** Shares and payments of one movement (editing it). */
@@ -166,7 +168,19 @@ export function useTransactionDebts(transactionId: string | undefined) {
       ])
       if (shares.error) throw shares.error
       if (payments.error) throw payments.error
-      return { shares: shares.data as DebtBalance[], payments: payments.data }
+      let paidDebts: DebtBalance[] = []
+      if (payments.data.length > 0) {
+        const paid = await supabase
+          .from('debt_balances')
+          .select('*')
+          .in(
+            'id',
+            payments.data.map((p) => p.debt_id),
+          )
+        if (paid.error) throw paid.error
+        paidDebts = paid.data as DebtBalance[]
+      }
+      return { shares: shares.data as DebtBalance[], payments: payments.data, paidDebts }
     },
   })
 }

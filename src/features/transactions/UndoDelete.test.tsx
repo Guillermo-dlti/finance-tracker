@@ -61,6 +61,27 @@ describe('UndoDeleteProvider', () => {
     expect(screen.queryByText('Movimiento borrado')).not.toBeInTheDocument()
   })
 
+  it('brings the row back with the reason when the database refuses the delete', async () => {
+    mutateAsync.mockImplementationOnce(() =>
+      Promise.reject({ code: '23503', message: 'this expense has payments from people linked to it' }),
+    )
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'borrar a' }))
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_MS))
+    expect(screen.getByText('a')).toBeInTheDocument()
+    expect(
+      screen.getByText('Este gasto tiene pagos de personas ligados. Quita primero esos pagos.'),
+    ).toBeInTheDocument()
+  })
+
+  it('blames the connection when the delete fails for another reason', async () => {
+    mutateAsync.mockImplementationOnce(() => Promise.reject(new Error('fetch failed')))
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'borrar a' }))
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_MS))
+    expect(screen.getByText('No se pudo borrar. Revisa tu conexión.')).toBeInTheDocument()
+  })
+
   it('"Deshacer" brings the row back and never deletes', async () => {
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'borrar b' }))
