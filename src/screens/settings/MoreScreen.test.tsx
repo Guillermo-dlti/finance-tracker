@@ -11,6 +11,12 @@ vi.mock('../../data/review', () => ({
   useImportErrorCount: () => ({ data: counts.errors }),
 }))
 
+const balances = [
+  { person_id: 'a', owed_to_me_cents: 30000, i_owe_cents: 0 },
+  { person_id: 'b', owed_to_me_cents: 20000, i_owe_cents: 15000 },
+]
+vi.mock('../../data/people', () => ({ usePersonBalances: () => ({ data: balances }) }))
+
 vi.mock('../../auth/authContext', () => ({
   useAuth: () => ({ session: { user: { email: 'persona@example.com' } } }),
 }))
@@ -34,6 +40,14 @@ describe('MoreScreen', () => {
     }
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
     expect(screen.getByText('Aquí aparecerán nuevas funciones')).toBeInTheDocument()
+  })
+
+  it('links to people with what they owe you and what you owe them', () => {
+    setup()
+    const people = screen.getByRole('link', { name: /Personas/ })
+    expect(people).toHaveAttribute('href', '/mas/personas')
+    expect(people).toHaveTextContent('Te deben $500.00')
+    expect(people).toHaveTextContent('Le debes $150.00')
   })
 
   it('shows the counters only when there is something', () => {

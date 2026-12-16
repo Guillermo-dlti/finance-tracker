@@ -91,13 +91,22 @@ function CategoryRows({
         <ListRow
           key={c.id}
           title={c.name}
-          subtitle={c.is_fixed ? 'Fija' : c.is_refund ? 'Reembolso' : undefined}
+          subtitle={categoryNote(c)}
           chevron
           onClick={() => onSelect(c)}
         />
       ))}
     </>
   )
+}
+
+/** What makes a category special, under its name. */
+function categoryNote(c: Category): string | undefined {
+  if (c.role === 'loans') return 'Para lo que prestas'
+  if (c.role === 'debt_settlement') return 'No cuenta en el presupuesto'
+  if (c.is_fixed) return 'Fija'
+  if (c.is_refund) return 'Reembolso'
+  return undefined
 }
 
 export function CategoryForm({
@@ -115,6 +124,7 @@ export function CategoryForm({
   const setArchived = useSetCategoryArchived()
   const [name, setName] = useState(category?.name ?? '')
   const effectiveKind = category?.kind ?? kind
+  const role = category?.role ?? null
   const [isRefund, setIsRefund] = useState(category?.is_refund ?? false)
   const [isFixed, setIsFixed] = useState(category?.is_fixed ?? false)
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -153,7 +163,17 @@ export function CategoryForm({
     <form className="form" onSubmit={handleSubmit} noValidate>
       <GroupedSection
         footer={
-          effectiveKind === 'expense' ? (
+          role === 'loans' ? (
+            <span>
+              Categoría del sistema para lo que prestas: el préstamo cuenta como gasto hasta que te
+              paguen, y su pago lo cubre como reembolso. Puedes cambiarle el nombre.
+            </span>
+          ) : role === 'debt_settlement' ? (
+            <span>
+              Categoría del sistema para pagar o cobrar deudas anotadas sin movimiento: mueve el
+              saldo de la cuenta pero no cuenta en el presupuesto. Puedes cambiarle el nombre.
+            </span>
+          ) : effectiveKind === 'expense' ? (
             <span id="category-fixed-hint">
               Gasto fijo: como la renta o las suscripciones. Su monto planeado se aparta del
               presupuesto desde el día 1; lo capturas en Presupuesto → Editar.
@@ -167,7 +187,7 @@ export function CategoryForm({
         }
       >
         <TextRow label="Nombre" placeholder="Ej. Comida" maxLength={40} value={name} onChange={setName} />
-        {effectiveKind === 'expense' && (
+        {effectiveKind === 'expense' && !role && (
           <label className="row field-row">
             <span className="row__title field-row__label">Es gasto fijo</span>
             <input
@@ -179,7 +199,7 @@ export function CategoryForm({
             />
           </label>
         )}
-        {effectiveKind === 'income' && (
+        {effectiveKind === 'income' && !role && (
           <label className="row field-row">
             <span className="row__title field-row__label">Es reembolso</span>
             <input

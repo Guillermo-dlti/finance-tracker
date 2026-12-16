@@ -55,6 +55,19 @@ describe('CategoryForm', () => {
     )
   })
 
+  it('system categories explain themselves and cannot be fixed or refunds', () => {
+    render(
+      <CategoryForm
+        category={{ ...comida, name: 'Pago de deuda', role: 'debt_settlement' }}
+        kind="expense"
+        nextSortOrder={10}
+        onDone={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/no cuenta en el presupuesto/)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Es gasto fijo' })).not.toBeInTheDocument()
+  })
+
   it('income categories offer the refund flag, not the fixed one', () => {
     render(<CategoryForm category={{ ...comida, kind: 'income' }} kind="income" nextSortOrder={10} onDone={vi.fn()} />)
     expect(screen.getByRole('checkbox', { name: 'Es reembolso' })).toBeInTheDocument()

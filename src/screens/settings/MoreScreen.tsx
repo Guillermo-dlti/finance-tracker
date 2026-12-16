@@ -3,14 +3,19 @@ import { GroupedSection } from '../../components/GroupedSection'
 import { LargeTitle } from '../../components/LargeTitle'
 import { ListRow } from '../../components/ListRow'
 import { useAuth } from '../../auth/authContext'
+import { usePersonBalances } from '../../data/people'
 import { useImportErrorCount, usePendingReviewCount } from '../../data/review'
+import { formatCents } from '../../lib/money'
 import { supabase } from '../../lib/supabase'
 
-/** The "Más" tab: the Gmail inboxes, settings, room for later features and the session. */
+/** The "Más" tab: the Gmail inboxes, people, settings, room for later features and the session. */
 export function MoreScreen() {
   const { session } = useAuth()
   const pendingCount = usePendingReviewCount().data ?? 0
   const emailErrorCount = useImportErrorCount().data ?? 0
+  const balances = usePersonBalances().data ?? []
+  const owedToMe = balances.reduce((sum, b) => sum + b.owed_to_me_cents, 0)
+  const iOwe = balances.reduce((sum, b) => sum + b.i_owe_cents, 0)
   const [signingOut, setSigningOut] = useState(false)
 
   async function handleSignOut() {
@@ -40,6 +45,15 @@ export function MoreScreen() {
               ? `Correos de Gmail, ${emailErrorCount} no reconocidos`
               : undefined
           }
+        />
+      </GroupedSection>
+
+      <GroupedSection title="Cuentas con personas">
+        <ListRow
+          title="Personas"
+          to="/mas/personas"
+          value={owedToMe > 0 ? `Te deben ${formatCents(owedToMe)}` : undefined}
+          valueSub={iOwe > 0 ? `Le debes ${formatCents(iOwe)}` : undefined}
         />
       </GroupedSection>
 

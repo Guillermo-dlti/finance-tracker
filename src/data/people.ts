@@ -91,9 +91,11 @@ export interface PersonDebts {
   debts: DebtBalance[]
   /** Payments by debt id, oldest first. */
   payments: Map<string, PaymentWithTransaction[]>
+  /** The expenses behind shares and the movements of payments, by id. */
+  transactions: Map<string, Transaction>
 }
 
-/** All debts of a person, oldest first, with their payments. */
+/** All debts of a person, oldest first, with their payments and movements. */
 export function usePersonDebts(personId: string | undefined) {
   return useQuery({
     queryKey: peopleKeys.person(personId ?? ''),
@@ -108,7 +110,8 @@ export function usePersonDebts(personId: string | undefined) {
       if (error) throw error
       const debts = data as DebtBalance[]
       const payments = new Map<string, PaymentWithTransaction[]>()
-      if (debts.length === 0) return { debts, payments }
+      const transactions = new Map<string, Transaction>()
+      if (debts.length === 0) return { debts, payments, transactions }
 
       const paid = await supabase
         .from('debt_payments')
@@ -118,16 +121,20 @@ export function usePersonDebts(personId: string | undefined) {
           debts.map((d) => d.id),
         )
       if (paid.error) throw paid.error
-      const txIds = [...new Set(paid.data.map((p) => p.transaction_id))]
-      const txById = new Map<string, Transaction>()
+      const txIds = [
+        ...new Set([
+          ...paid.data.map((p) => p.transaction_id),
+          ...debts.map((d) => d.transaction_id).filter((id): id is string => Boolean(id)),
+        ]),
+      ]
       if (txIds.length > 0) {
         const txs = await supabase.from('transactions').select('*').in('id', txIds)
         if (txs.error) throw txs.error
-        for (const t of txs.data as Transaction[]) txById.set(t.id, t)
+        for (const t of txs.data as Transaction[]) transactions.set(t.id, t)
       }
       for (const p of paid.data) {
         const list = payments.get(p.debt_id) ?? []
-        list.push({ ...p, transaction: txById.get(p.transaction_id) })
+        list.push({ ...p, transaction: transactions.get(p.transaction_id) })
         payments.set(p.debt_id, list)
       }
       for (const list of payments.values()) {
@@ -135,7 +142,7 @@ export function usePersonDebts(personId: string | undefined) {
           (a.transaction?.occurred_on ?? '').localeCompare(b.transaction?.occurred_on ?? ''),
         )
       }
-      return { debts, payments }
+      return { debts, payments, transactions }
     },
   })
 }

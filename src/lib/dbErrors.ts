@@ -11,9 +11,13 @@ export function dbErrorMessage(error: unknown): string {
   const e = (error ?? {}) as PostgrestErrorLike
   const text = `${e.message ?? ''} ${e.details ?? ''}`
 
+  const debt = debtErrorMessage(e.code, text)
+  if (debt) return debt
+
   if (e.code === '23505') {
     if (/last_four/.test(text)) return 'Esa terminación ya está en otra cuenta.'
     if (/categories_user_kind_name/.test(text)) return 'Ya tienes una categoría con ese nombre.'
+    if (/people_user_name_key/.test(text)) return 'Ya tienes una persona con ese nombre.'
     return 'Ese registro ya existe.'
   }
   if (e.code === '23503') {
@@ -57,4 +61,48 @@ export function dbErrorMessage(error: unknown): string {
     return 'Tu sesión expiró. Vuelve a iniciar sesión.'
   }
   return authErrorMessage(error)
+}
+
+/**
+ * People and debts (phase 7). The database raises these with fixed English
+ * texts (see the people_and_debts migration); PostgREST does not send the
+ * constraint name of a raised error, so the text is what is matched.
+ */
+function debtErrorMessage(code: string | undefined, text: string): string | null {
+  if (code === 'P0002') return 'Este movimiento ya no está por revisar.'
+  if (code === '23503') {
+    if (/system category/.test(text)) return 'Esta categoría es del sistema: no se puede borrar.'
+    if (/payments from people/.test(text)) {
+      return 'Este gasto tiene pagos de personas ligados. Quita primero esos pagos.'
+    }
+    if (/share that has payments/.test(text)) {
+      return 'Esa persona ya te pagó parte de este gasto: no se puede quitar.'
+    }
+    if (/debt_payments_debt_fk/.test(text)) return 'Esta deuda tiene pagos. Quita primero esos pagos.'
+    if (/debts_person_fk|person_senders_person_fk/.test(text)) return 'Esa persona ya no existe.'
+    return null
+  }
+  if (code !== '23514') return null
+  if (/role of a category/.test(text)) return 'Esta categoría es del sistema: no se puede cambiar su uso.'
+  if (/debts_shape/.test(text)) return 'Elige qué fue: un gasto tuyo o dinero que te prestaron.'
+  if (/regular expense category/.test(text)) return 'Elige una categoría de gasto.'
+  if (/share must belong|people owe part of this expense/.test(text)) {
+    return 'Solo un gasto confirmado puede tener personas que te deben.'
+  }
+  if (/people owe more/.test(text)) return 'Lo que te deben pasa del monto del gasto.'
+  if (/debt is paid more/.test(text)) {
+    return 'Una deuda no puede quedar por debajo de lo ya pagado ni pagarse de más.'
+  }
+  if (/movement pays more/.test(text)) return 'El pago de deudas pasa del monto del movimiento.'
+  if (/kind of debt it pays|keeps its type and status/.test(text)) {
+    return 'El movimiento no corresponde a la deuda que paga: revisa su tipo y su categoría.'
+  }
+  if (/only confirmed movements pay debts/.test(text)) {
+    return 'Solo un movimiento confirmado puede pagar una deuda.'
+  }
+  if (/keeps its person and kind/.test(text)) {
+    return 'Una deuda con pagos no cambia de persona ni de tipo.'
+  }
+  if (/people_name_length/.test(text)) return 'Escribe un nombre de hasta 80 caracteres.'
+  return null
 }

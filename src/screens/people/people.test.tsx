@@ -1,0 +1,255 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type {
+  Account,
+  Category,
+  DebtBalance,
+  Person,
+  PersonBalance,
+  PersonSender,
+  Transaction,
+} from '../../lib/types'
+import { PeopleScreen } from './PeopleScreen'
+import { PersonFormScreen } from './PersonFormScreen'
+import { PersonScreen } from './PersonScreen'
+
+// Fake test data only.
+const NOW = '2026-12-01T00:00:00Z'
+const person = (id: string, name: string, archived = false): Person => ({
+  id,
+  user_id: 'u',
+  name,
+  archived,
+  created_at: NOW,
+  updated_at: NOW,
+})
+let people: Person[] = []
+let balances: PersonBalance[] = []
+let debts: DebtBalance[] = []
+let senders: PersonSender[] = []
+const payments = new Map<string, unknown[]>()
+const transactions = new Map<string, Transaction>()
+
+const categories = [
+  { id: 'cat-food', name: 'Comida', kind: 'expense', role: null, archived: false },
+  { id: 'cat-loans', name: 'Préstamos', kind: 'expense', role: 'loans', archived: false },
+] as Category[]
+const accounts = [{ id: 'acc-1', name: 'Débito', type: 'debit', archived: false }] as Account[]
+
+const savePerson = vi.fn()
+const setArchived = vi.fn()
+const forgetSender = vi.fn()
+const deleteDebt = vi.fn()
+const openTransactionSheet = vi.fn()
+const mutation = (fn: ReturnType<typeof vi.fn>) => ({
+  mutate: fn,
+  mutateAsync: fn,
+  isPending: false,
+  error: null,
+})
+
+vi.mock('../../data/people', () => ({
+  usePeople: () => ({ isPending: false, error: null, data: people }),
+  usePersonBalances: () => ({ isPending: false, error: null, data: balances }),
+  usePersonDebts: () => ({
+    isPending: false,
+    error: null,
+    data: { debts, payments, transactions },
+  }),
+  usePersonSenders: () => ({ isPending: false, error: null, data: senders }),
+  useSavePerson: () => mutation(savePerson),
+  useSetPersonArchived: () => mutation(setArchived),
+  useForgetSender: () => mutation(forgetSender),
+  useDeleteDebt: () => mutation(deleteDebt),
+  useSaveDebt: () => mutation(vi.fn()),
+}))
+
+vi.mock('../../data/lookups', () => ({
+  useLookups: () => ({
+    categories: { data: categories },
+    accountsById: new Map(accounts.map((a) => [a.id, a])),
+    categoriesById: new Map(categories.map((c) => [c.id, c])),
+  }),
+}))
+
+vi.mock('../../data/transactions', () => ({ useRecentCategoryIds: () => ({ data: [] }) }))
+
+vi.mock('../../features/transactions/sheetContext', () => ({
+  useTransactionSheet: () => ({ openTransactionSheet }),
+}))
+
+function debt(id: string, fields: Partial<DebtBalance> = {}): DebtBalance {
+  const amount = fields.amount_cents ?? 30000
+  const paid = fields.paid_cents ?? 0
+  return {
+    id,
+    user_id: 'u',
+    person_id: 'ana',
+    direction: 'owed_to_me',
+    i_owe_kind: null,
+    amount_cents: amount,
+    description: null,
+    occurred_on: '2026-12-10',
+    transaction_id: 'tx-dinner',
+    category_id: null,
+    created_at: NOW,
+    paid_cents: paid,
+    pending_cents: amount - paid,
+    transaction_description: 'Cena de prueba',
+    transaction_merchant: null,
+    transaction_category_id: 'cat-food',
+    transaction_amount_cents: 90000,
+    ...fields,
+  }
+}
+
+function Where() {
+  const { pathname } = useLocation()
+  return <p data-testid="where">{pathname}</p>
+}
+
+function setup(path: string) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="mas/personas" element={<PeopleScreen />} />
+        <Route path="mas/personas/nueva" element={<PersonFormScreen />} />
+        <Route path="mas/personas/:personId" element={<PersonScreen />} />
+        <Route path="mas/personas/:personId/editar" element={<PersonFormScreen />} />
+      </Routes>
+      <Where />
+    </MemoryRouter>,
+  )
+  return userEvent.setup()
+}
+
+beforeEach(() => {
+  people = [person('ana', 'Persona Uno'), person('beto', 'Persona Dos'), person('caro', 'Persona Tres', true)]
+  balances = [
+    { person_id: 'ana', user_id: 'u', name: 'Persona Uno', archived: false, owed_to_me_cents: 50000, i_owe_cents: 20000, open_debts: 2 },
+    { person_id: 'beto', user_id: 'u', name: 'Persona Dos', archived: false, owed_to_me_cents: 0, i_owe_cents: 0, open_debts: 0 },
+    { person_id: 'caro', user_id: 'u', name: 'Persona Tres', archived: true, owed_to_me_cents: 0, i_owe_cents: 15000, open_debts: 1 },
+  ]
+  debts = []
+  senders = []
+  payments.clear()
+  transactions.clear()
+  for (const fn of [savePerson, setArchived, forgetSender, deleteDebt, openTransactionSheet]) fn.mockReset()
+})
+
+describe('PeopleScreen', () => {
+  it('lists people with their balance, the totals and the archived ones apart', () => {
+    setup('/mas/personas')
+    const total = screen.getByRole('heading', { name: 'En total' }).closest('section')!
+    expect(within(total).getByText('$500.00')).toBeInTheDocument()
+    expect(within(total).getByText('$350.00')).toBeInTheDocument()
+
+    const ana = screen.getByRole('link', { name: /Persona Uno/ })
+    expect(ana).toHaveAttribute('href', '/mas/personas/ana')
+    expect(ana).toHaveTextContent('Te debe $500.00 · le debes $200.00')
+    expect(screen.getByRole('link', { name: /Persona Dos/ })).toHaveTextContent('Están a mano')
+    const archived = screen.getByRole('heading', { name: 'Archivadas' }).closest('section')!
+    expect(within(archived).getByRole('link', { name: /Persona Tres/ })).toHaveTextContent('Le debes $150.00')
+  })
+})
+
+describe('PersonScreen', () => {
+  beforeEach(() => {
+    debts = [
+      debt('dinner', { paid_cents: 10000 }),
+      debt('old', { transaction_id: null, description: 'Préstamo de antes', amount_cents: 30000, occurred_on: '2026-11-02', transaction_description: null }),
+      debt('mine', { direction: 'i_owe', transaction_id: null, i_owe_kind: 'expense', category_id: 'cat-food', amount_cents: 20000, description: 'Boletos', transaction_description: null }),
+      debt('paid', { amount_cents: 5000, paid_cents: 5000, description: 'Taxi', transaction_description: null }),
+    ]
+    transactions.set('tx-dinner', { id: 'tx-dinner', occurred_on: '2026-12-10', account_id: 'acc-1' } as Transaction)
+    transactions.set('tx-pay', { id: 'tx-pay', occurred_on: '2026-12-12', account_id: 'acc-1' } as Transaction)
+    payments.set('dinner', [
+      { id: 'p1', debt_id: 'dinner', transaction_id: 'tx-pay', amount_cents: 10000, transaction: transactions.get('tx-pay') },
+    ])
+  })
+
+  it('shows the balance and the open debts with what was paid and what is pending', () => {
+    setup('/mas/personas/ana')
+    expect(screen.getByRole('heading', { level: 1, name: 'Persona Uno' })).toBeInTheDocument()
+    expect(screen.getByText('Te debe', { selector: '.hero-label' })).toBeInTheDocument()
+    expect(screen.getByText('$300.00', { selector: '.hero-number' })).toBeInTheDocument()
+
+    const owed = screen.getByRole('heading', { name: 'Te debe' }).closest('section')!
+    const dinner = within(owed).getByRole('button', { name: /Cena de prueba/ })
+    expect(dinner).toHaveTextContent('10 dic · Gasto compartido')
+    expect(dinner).toHaveTextContent('$200.00')
+    expect(dinner).toHaveTextContent('Pagado $100.00 de $300.00')
+    expect(within(dinner).getByRole('progressbar', { name: 'Pagado' })).toHaveAttribute('aria-valuenow', '33')
+    expect(within(owed).getByRole('button', { name: /Préstamo de antes/ })).toHaveTextContent('Sin movimiento')
+
+    const iOwe = screen.getByRole('heading', { name: 'Le debes' }).closest('section')!
+    expect(within(iOwe).getByRole('button', { name: /Boletos/ })).toHaveTextContent('Gasto tuyo · Comida')
+
+    expect(screen.getByText('Saldadas (1)')).toBeInTheDocument()
+  })
+
+  it('opens a share with its payments and its original expense', async () => {
+    const user = setup('/mas/personas/ana')
+    await user.click(screen.getByRole('button', { name: /Cena de prueba/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Cena de prueba' })
+    expect(within(sheet).getByRole('button', { name: /12 dic/ })).toHaveTextContent('$100.00')
+    expect(within(sheet).queryByRole('button', { name: 'Borrar deuda' })).toBeNull()
+    await user.click(within(sheet).getByRole('button', { name: 'Ver gasto original' }))
+    expect(openTransactionSheet).toHaveBeenCalledWith(transactions.get('tx-dinner'))
+  })
+
+  it('deletes a debt noted by hand only when it has no payments', async () => {
+    const user = setup('/mas/personas/ana')
+    await user.click(screen.getByRole('button', { name: /Préstamo de antes/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Préstamo de antes' })
+    expect(within(sheet).getByText('Sin pagos todavía')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Borrar deuda' })).toBeEnabled()
+    expect(within(sheet).getByRole('button', { name: 'Editar deuda' })).toBeInTheDocument()
+  })
+
+  it('notes a new debt in a sheet', async () => {
+    const user = setup('/mas/personas/ana')
+    await user.click(screen.getByRole('button', { name: 'Anotar deuda' }))
+    expect(screen.getByRole('dialog', { name: 'Anotar deuda' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Te debe' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('says when they are even', () => {
+    debts = []
+    setup('/mas/personas/beto')
+    expect(screen.getByText('Están a mano')).toBeInTheDocument()
+    expect(screen.getByText('Sin deudas con Persona Dos.')).toBeInTheDocument()
+  })
+})
+
+describe('PersonFormScreen', () => {
+  it('creates a person and opens it', async () => {
+    savePerson.mockImplementation((_input, { onSuccess }) => onSuccess('nueva-id'))
+    const user = setup('/mas/personas/nueva')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un nombre.')
+    await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Persona Cuatro')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(savePerson.mock.calls[0][0]).toEqual({ id: undefined, name: 'Persona Cuatro' })
+    expect(screen.getByTestId('where')).toHaveTextContent('/mas/personas/nueva-id')
+  })
+
+  it('archives a person', async () => {
+    const user = setup('/mas/personas/ana/editar')
+    await user.click(screen.getByRole('button', { name: 'Archivar' }))
+    expect(setArchived.mock.calls[0][0]).toEqual({ id: 'ana', archived: true })
+  })
+
+  it('lists and forgets remembered senders', async () => {
+    senders = [
+      { user_id: 'u', sender_key: 'remitente de prueba', person_id: 'ana', created_at: NOW },
+      { user_id: 'u', sender_key: 'otro remitente', person_id: 'beto', created_at: NOW },
+    ]
+    const user = setup('/mas/personas/ana/editar')
+    expect(screen.queryByText('otro remitente')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Olvidar remitente de prueba' }))
+    expect(forgetSender).toHaveBeenCalledWith('remitente de prueba')
+  })
+})
