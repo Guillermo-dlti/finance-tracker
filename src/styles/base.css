@@ -161,6 +161,28 @@ legend {
   justify-content: center;
 }
 
+/* App icon and name above the login form. */
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand__icon {
+  width: 64px;
+  height: 64px;
+  /* icon.svg is full-bleed; round it like a home-screen icon. */
+  border-radius: 14px;
+}
+
+.brand__name {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
 .screen__header {
   display: flex;
   flex-direction: column;

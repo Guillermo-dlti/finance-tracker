@@ -72,6 +72,11 @@ export function LoginScreen() {
 
   return (
     <main className="screen screen--center">
+      <div className="brand">
+        <img className="brand__icon" src="/icon.svg" alt="" width={64} height={64} />
+        <p className="brand__name">Stack</p>
+      </div>
+
       <header className="screen__header">
         <h1 className="screen__title">
           {isSignUp ? 'Crear cuenta' : 'Iniciar sesión'}

@@ -65,6 +65,16 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
 - **Skeletons**: mientras carga, bloques grises con la forma de lo que viene (filas, cifra, gráfica, días) y un brillo que pasa; aparecen a los 140 ms para no parpadear y el contenido entra con un fundido.
 - **Estado vacío de Por revisar**: "Todo al día" con un círculo que aparece y una palomita que se dibuja.
 
+## Ícono de la app
+
+- Nombre: **Stack** (manifest `name` y `short_name`, `apple-mobile-web-app-title`, `<title>` y la pantalla de inicio de sesión).
+- Símbolo: tres tarjetas apiladas de esquinas redondeadas; las de atrás en grises y la de enfrente en el acento.
+- Fuente única: `public/icon.svg`, versión oscura, cuadrada y a sangre: fondo `#0E0E10` sin esquinas redondeadas, porque iOS y Android aplican su propia máscara. Tarjetas `#48484A`, `#8E8E93` y `#A4B46A`.
+- `docs/brand/` guarda la versión clara (`icon-light.svg`: fondo `#F2F2F7`, tarjetas `#C7C7CC`, `#8E8E93` y `#5A6B2E`) y un PNG de 1024 px. No se usan en la app.
+- Los PNG y el favicon se generan con `npm run generate-pwa-assets` (`pwa-assets.config.ts`): apple-touch-icon 180, 64, 192, 512, maskable 512 y `favicon.ico`. Sin padding extra, porque el SVG ya trae su fondo y su margen.
+- Zona segura del maskable: el símbolo cabe en el círculo central de radio 40 % (llega a ~36 %), así que ninguna máscara lo corta. Si cambia el símbolo, revisarlo de nuevo.
+- En la pantalla de inicio de sesión, el ícono a 64 px con radio 14 px y "Stack" debajo, centrados sobre el formulario.
+
 ## Estructura de pantallas
 
 - **Inicio**: "Diciembre · te quedan", cifra grande, "$X por día · N días", barra de progreso con "Te costó $X / de $Y". Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Cuentas (saldo; en crédito "por pagar" y "Pagas el …"). Recientes (3) con "Ver todos".

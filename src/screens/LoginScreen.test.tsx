@@ -22,6 +22,11 @@ describe('LoginScreen', () => {
     signUp.mockReset()
   })
 
+  it('shows the app name', () => {
+    render(<LoginScreen />)
+    expect(screen.getByText('Stack')).toBeInTheDocument()
+  })
+
   it('signs in with email and password', async () => {
     signInWithPassword.mockResolvedValue({ data: {}, error: null })
     const user = userEvent.setup()

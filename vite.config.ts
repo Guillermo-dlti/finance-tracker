@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
-        name: 'Finanzas',
-        short_name: 'Finanzas',
+        name: 'Stack',
+        short_name: 'Stack',
         description: 'Gastos, ingresos y presupuesto personal',
         lang: 'es-MX',
         start_url: '/',

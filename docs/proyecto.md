@@ -1,12 +1,13 @@
-# App de finanzas personales — Definición del proyecto
+# Stack — Definición del proyecto
 
 ## Resumen
 
-Una web app personal, instalable en el iPhone como PWA, para registrar gastos e ingresos, controlar un presupuesto mensual y ver a dónde se va el dinero. Las compras con Santander se importan solas desde los correos de notificación en Gmail.
+**Stack** es una web app personal, instalable en el iPhone como PWA, para registrar gastos e ingresos, controlar un presupuesto mensual y ver a dónde se va el dinero. Las compras con Santander se importan solas desde los correos de notificación en Gmail.
 
 - **Usuario:** por ahora una sola persona (el autor); no se publica en tiendas. Todo se diseña por usuario (user_id + RLS) para poder sumar después a otra persona con su propia cuenta y datos separados.
 - **Objetivo:** saber cuánto gasto, en qué y con qué cuenta, sin capturar a mano cada compra con tarjeta.
 - **Moneda:** pesos mexicanos (MXN) únicamente.
+- **Nombre e ícono:** la app se llama "Stack" (antes "Finanzas"). El ícono son tres tarjetas apiladas, la de enfrente en el acento; reglas en `docs/diseno.md` ("Ícono de la app").
 
 ## Decisiones tomadas
 
