@@ -836,10 +836,15 @@ export type Database = {
           p_from_status?: string
           p_id: string
           p_payments?: Json
+          p_remember_sender?: boolean
           p_shares?: Json
           p_tx: Json
         }
         Returns: string
+      }
+      sender_other_movements: {
+        Args: { p_exclude?: string; p_sender_key: string }
+        Returns: number
       }
     }
     Enums: {

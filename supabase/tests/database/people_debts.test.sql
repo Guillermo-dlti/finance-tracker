@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(56);
+select plan(62);
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -563,7 +563,7 @@ select lives_ok(
          jsonb_build_object('status', 'confirmed', 'amount_cents', 5000,
            'category_id', pg_temp.id('reembolso'), 'budget_month', null,
            'refund_splits', pg_temp.split('comida', 5000)),
-         null, pg_temp.pay('ana_share', 5000), 'pending_review')
+         null, pg_temp.pay('ana_share', 5000), 'pending_review', true)
      $q$) $$,
   'a reviewed SPEI is confirmed and linked to a debt in one write'
 );
@@ -600,7 +600,42 @@ $q$);
 select is(
   (select person_id from public.person_senders where sender_key = 'remitente de prueba'),
   pg_temp.id('ana'),
-  'a remembered sender keeps its first person'
+  'without asking, a link does not remember the sender'
+);
+
+select pg_temp.run($q$
+  select public.save_transaction(pg_temp.id('spei2'), '{}', null, pg_temp.pay('beto_note', 4000), null, true)
+$q$);
+
+select is(
+  (select array_agg(person_id) from public.person_senders where sender_key = 'remitente de prueba'),
+  array[pg_temp.id('beto')],
+  'remembering a sender for another person replaces the first one'
+);
+
+-- sender_other_movements: the movements of a sender that pay no debt.
+select is(
+  public.sender_other_movements('remitente de prueba'),
+  0,
+  'a sender whose movements all pay debts has no other movements'
+);
+
+insert into public.transactions (type, amount_cents, occurred_on, account_id, category_id, merchant)
+values ('income', 90000, '2027-01-10', pg_temp.id('debit'), pg_temp.id('sueldo'), 'Remitente de prueba  ');
+insert into public.transactions (type, amount_cents, occurred_on, account_id, status, source, merchant)
+values ('income', 90000, '2027-01-11', pg_temp.id('debit'), 'pending_review', 'gmail', 'remitente de prueba');
+
+select is(
+  public.sender_other_movements('remitente de prueba'),
+  1,
+  'a confirmed movement of the sender that pays no debt counts; one in review does not'
+);
+
+select is(
+  public.sender_other_movements('remitente de prueba',
+    (select id from public.transactions where merchant = 'Remitente de prueba  ')),
+  0,
+  'the movement being linked does not count'
 );
 
 -- ---------------------------------------------------------------------------
@@ -636,6 +671,12 @@ select is(
   (select count(*) from public.debts where person_id = pg_temp.id('ana')),
   0::bigint,
   'and cannot see their debts through a person id'
+);
+
+select is(
+  public.sender_other_movements('remitente de prueba'),
+  0,
+  'another user does not count someone else''s movements of a sender'
 );
 
 select * from finish();
