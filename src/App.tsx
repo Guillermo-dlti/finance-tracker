@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider } from './auth/AuthProvider'
 import { useAuth } from './auth/authContext'
 import { queryClient } from './lib/queryClient'
+import { useServiceWorkerNavigation } from './pwa/useServiceWorkerNavigation'
 import { AccountDetailScreen } from './screens/AccountDetailScreen'
 import { BudgetEditScreen } from './screens/BudgetEditScreen'
 import { BudgetScreen } from './screens/BudgetScreen'
@@ -19,6 +20,7 @@ import { MoreScreen } from './screens/settings/MoreScreen'
 
 function AppContent() {
   const { session, loading } = useAuth()
+  useServiceWorkerNavigation()
 
   if (loading) {
     return <div className="loading">Cargando…</div>
