@@ -29,7 +29,7 @@ describe('MoreScreen', () => {
   it('lists the Gmail inboxes, the settings and the session', () => {
     setup()
     expect(screen.getByRole('heading', { level: 1, name: 'Más' })).toBeInTheDocument()
-    for (const name of ['Cuentas', 'Categorías', 'Presupuesto del mes', 'Correos de Gmail']) {
+    for (const name of ['Cuentas', 'Categorías', 'Presupuesto del mes', 'Notificaciones', 'Correos de Gmail']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()

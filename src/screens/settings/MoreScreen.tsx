@@ -47,6 +47,7 @@ export function MoreScreen() {
         <ListRow title="Cuentas" to="/mas/cuentas" />
         <ListRow title="Categorías" to="/mas/categorias" />
         <ListRow title="Presupuesto del mes" to="/presupuesto/editar" />
+        <ListRow title="Notificaciones" to="/mas/notificaciones" />
       </GroupedSection>
 
       <GroupedSection title="Próximamente">

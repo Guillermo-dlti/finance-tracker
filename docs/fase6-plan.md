@@ -82,7 +82,7 @@ Para seguir en una conversación nueva: "Continúa con la siguiente etapa de doc
 - [x] Etapa 4: Función notify y claves VAPID
 - [x] Etapa 5: Avisos de importación en import-email
 - [x] Etapa 6: Programador con pg_cron
-- [ ] Etapa 7: Pantalla Notificaciones
+- [x] Etapa 7: Pantalla Notificaciones
 - [ ] Etapa 8: Documentación
 
 ## Etapas (un commit por etapa, sin push)

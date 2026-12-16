@@ -17,6 +17,7 @@ import { AccountFormScreen } from './screens/settings/AccountFormScreen'
 import { AccountsScreen } from './screens/settings/AccountsScreen'
 import { CategoriesScreen } from './screens/settings/CategoriesScreen'
 import { MoreScreen } from './screens/settings/MoreScreen'
+import { NotificationsScreen } from './screens/settings/NotificationsScreen'
 
 function AppContent() {
   const { session, loading } = useAuth()
@@ -43,6 +44,7 @@ function AppContent() {
         <Route path="mas/cuentas" element={<AccountsScreen />} />
         <Route path="mas/cuentas/:accountId" element={<AccountFormScreen />} />
         <Route path="mas/categorias" element={<CategoriesScreen />} />
+        <Route path="mas/notificaciones" element={<NotificationsScreen />} />
       </Route>
       {/* Charts are now a segment of the Budget screen. */}
       <Route path="graficas" element={<Navigate to="/presupuesto?vista=graficas" replace />} />
