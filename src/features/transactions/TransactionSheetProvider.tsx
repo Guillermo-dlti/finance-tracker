@@ -6,7 +6,9 @@ import { useCategories } from '../../data/categories'
 import {
   useOpenDebts,
   usePeople,
+  usePersonSenders,
   useSaveTransactionWithDebts,
+  useSenderOtherMovements,
   useTransactionDebts,
 } from '../../data/people'
 import {
@@ -19,6 +21,7 @@ import { todayLocal } from '../../lib/dates'
 import { dbErrorMessage } from '../../lib/dbErrors'
 import type { Transaction, TransactionInput } from '../../lib/types'
 import { resolvePrefill, type EntryPrefill } from '../people/debtEntry'
+import { senderKey } from '../people/debts'
 import { TransactionSheetContext } from './sheetContext'
 import { TransactionForm, type DebtChanges } from './TransactionForm'
 
@@ -39,6 +42,12 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
   const people = usePeople()
   const openDebts = useOpenDebts()
   const editingDebts = useTransactionDebts(state.open ? state.editing?.id : undefined)
+  // "Recordar esta cuenta" when an imported movement is linked to a person.
+  const senders = usePersonSenders()
+  const senderMovements = useSenderOtherMovements(
+    state.open ? senderKey(state.editing?.merchant) : null,
+    state.editing?.id,
+  )
   const save = useSaveTransaction()
   const saveWithDebts = useSaveTransactionWithDebts()
   const remove = useDeleteTransaction()
@@ -65,7 +74,13 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
     // Only movements with (or that had) debts go through save_transaction.
     if (debts.shares !== undefined || debts.payments !== undefined) {
       saveWithDebts.mutate(
-        { id, fields: input, shares: debts.shares, payments: debts.payments },
+        {
+          id,
+          fields: input,
+          shares: debts.shares,
+          payments: debts.payments,
+          rememberSender: debts.rememberSender,
+        },
         { onSuccess: close },
       )
     } else {
@@ -122,6 +137,9 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
             people={people.data ?? []}
             openDebts={openDebts.data ?? []}
             initialDebts={state.editing ? editingDebts.data : undefined}
+            senders={senders.data ?? []}
+            // Unknown until the senders load too: no switch before then.
+            senderOtherMovements={senders.data ? senderMovements.data : undefined}
             prefill={prefill}
             submitting={save.isPending || saveWithDebts.isPending}
             deleting={remove.isPending}

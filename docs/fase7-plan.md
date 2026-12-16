@@ -37,18 +37,18 @@ Otras reglas:
 - **Guardar movimiento y deudas en una sola escritura:** RPC `save_transaction(p_id, p_tx jsonb, p_shares jsonb, p_payments jsonb)`, `security invoker` (aplica RLS).
   - Inserta o actualiza el movimiento (solo las columnas que hoy escribe la app).
   - Sincroniza lo que la gente te debe de ese gasto y los pagos que hace ese movimiento.
-  - Recuerda el remitente.
+  - Recuerda el remitente si la app lo pide (`p_remember_sender`, el interruptor "Recordar esta cuenta"), en lugar de la persona que tuviera.
   - Las sumas se validan con constraint triggers diferidos, así que bajar el monto y las partes en la misma escritura funciona.
   - El formulario y Por revisar la usan solo cuando el movimiento tiene o tuvo deudas o pagos. Lo demás sigue por el camino actual, que ya está probado.
 - **Borrado:**
   - Si borras un pago, el vínculo se borra (cascada) y la deuda vuelve a abrirse.
   - Un gasto cuyas deudas ya tienen pagos no se puede borrar: "Este gasto tiene pagos ligados; quítalos primero". Si no tienen pagos, sus deudas se borran con él.
   - Una persona no se borra: se archiva, igual que las cuentas.
-- **Remitente recordado:** cuando ligas un movimiento con `merchant` a una persona, se guarda `lower(trim(merchant)) → persona` si ese remitente aún no tenía persona. En Editar persona, "Remitentes recordados" permite olvidar uno, para corregir un error.
+- **Remitente recordado:** cuando ligas un movimiento con `merchant` a una persona, el interruptor "Recordar esta cuenta para {persona}" decide si se guarda `lower(trim(merchant)) → persona`, en lugar de la persona que tuviera. Viene encendido, salvo que el remitente ya esté recordado para otra persona o tenga movimientos confirmados que no son pagos de deudas (como una mesada): entonces viene apagado, con una nota que lo explica. No aparece si el remitente ya es de esa persona, ni al editar un movimiento que ya pagaba deudas. En Editar persona, "Remitentes recordados" permite olvidar uno, para corregir un error.
 - **Sugerencia en Por revisar** (función pura, con pruebas):
   - Un ingreso por revisar coincide si su remitente está recordado para una persona con deudas abiertas que te deben, o si su monto es igual a lo pendiente de una deuda abierta o al total que te debe una persona.
   - También aplica a gastos (transferencias enviadas) contra lo que tú debes, solo por monto o por remitente recordado.
-  - Un toque en "Sí, ligar" confirma el movimiento, reparte el pago entre las deudas abiertas de esa persona (de la más vieja a la más nueva, dentro de una sola clase), pone la categoría y los `refund_splits` que tocan y recuerda el remitente. "No" quita la sugerencia de esa tarjeta.
+  - Un toque en "Sí, ligar" confirma el movimiento, reparte el pago entre las deudas abiertas de esa persona (de la más vieja a la más nueva, dentro de una sola clase), pone la categoría y los `refund_splits` que tocan y recuerda el remitente si el interruptor "Recordar esta cuenta" está encendido. "No" quita la sugerencia de esa tarjeta.
   - "Confirmar todos" se salta las tarjetas con una sugerencia sin contestar, igual que los posibles duplicados.
 - **import-email:** la categoría sugerida ignora los movimientos anteriores que fueron pagos de deudas. Si no, el siguiente SPEI de esa persona llegaría con el reparto del pago anterior ya puesto. Hay que volver a publicar la función, con tu confirmación.
 - **notify:** el resumen semanal deja fuera las categorías `debt_settlement`, igual que `monthly_totals`. Hay que volver a publicarla.
@@ -177,7 +177,7 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
 
 ### 5. Sugerencia en Por revisar, import-email y notify
 - **`ReviewCard`:** si `paymentSuggestion` encuentra una coincidencia, aparece arriba "¿Es el pago de {nombre}? · $500 de $800 pendientes", con "Sí, ligar" (acción principal) y "No".
-  - "Sí, ligar" confirma por la RPC con el reparto y la categoría, y recuerda el remitente. Deslizar a la derecha confirma sin ligar, como hoy.
+  - "Sí, ligar" confirma por la RPC con el reparto y la categoría, y recuerda el remitente según el interruptor "Recordar esta cuenta" de la sugerencia. Deslizar a la derecha confirma sin ligar, como hoy.
   - `confirmAll.ts` se salta las tarjetas con una sugerencia sin contestar.
 - `src/data/review.ts` carga las deudas abiertas y los remitentes junto con lo pendiente.
 - **import-email:** `suggest()` ignora los movimientos anteriores que tienen `debt_payments` (con un embed en el select). Lleva prueba con el lector falso, si ya hay un arnés; si no, en la función pura de selección.

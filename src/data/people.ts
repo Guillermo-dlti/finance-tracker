@@ -21,6 +21,8 @@ export const peopleKeys = {
   balances: ['people', 'balances'] as const,
   openDebts: ['people', 'open-debts'] as const,
   senders: ['people', 'senders'] as const,
+  senderHistory: (key: string, exclude: string) =>
+    ['people', 'sender-history', key, exclude] as const,
   person: (personId: string) => ['people', 'person', personId] as const,
   transaction: (transactionId: string) => ['people', 'transaction', transactionId] as const,
 }
@@ -222,6 +224,26 @@ export function useSetPersonArchived() {
   })
 }
 
+/**
+ * How many confirmed movements of a sender (lower(trim(merchant))) pay no
+ * debt, leaving out `excludeId` (the movement being linked).
+ */
+export function useSenderOtherMovements(key: string | null, excludeId: string | undefined) {
+  return useQuery({
+    queryKey: peopleKeys.senderHistory(key ?? '', excludeId ?? ''),
+    enabled: Boolean(key),
+    queryFn: async (): Promise<number> => {
+      const { data, error } = await supabase.rpc('sender_other_movements', {
+        p_sender_key: key ?? '',
+        // NULL excludes nothing; the generated type does not know it may be NULL.
+        p_exclude: (excludeId ?? null) as string,
+      })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 export function useForgetSender() {
   const invalidate = useInvalidatePeople()
   return useMutation({
@@ -284,6 +306,8 @@ export interface SaveWithDebtsInput {
   payments?: PaymentInput[]
   /** Only update while the movement has this status (confirming from review). */
   fromStatus?: 'pending_review'
+  /** Remember the movement's sender for the person it pays ("Recordar esta cuenta"). */
+  rememberSender?: boolean
 }
 
 /**
@@ -293,7 +317,14 @@ export interface SaveWithDebtsInput {
 export function useSaveTransactionWithDebts() {
   const invalidate = useInvalidatePeople()
   return useMutation({
-    mutationFn: async ({ id, fields, shares, payments, fromStatus }: SaveWithDebtsInput) => {
+    mutationFn: async ({
+      id,
+      fields,
+      shares,
+      payments,
+      fromStatus,
+      rememberSender = false,
+    }: SaveWithDebtsInput) => {
       const { data, error } = await supabase.rpc('save_transaction', {
         // NULL inserts; the generated type does not know the argument may be NULL.
         p_id: (id ?? null) as string,
@@ -301,6 +332,7 @@ export function useSaveTransactionWithDebts() {
         p_shares: shares,
         p_payments: payments,
         p_from_status: fromStatus,
+        p_remember_sender: rememberSender,
       })
       if (error) throw error
       if (!id && fields.account_id) localStorage.setItem(LAST_ACCOUNT_KEY, fields.account_id)

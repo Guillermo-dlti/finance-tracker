@@ -76,8 +76,15 @@ describe('linkInput', () => {
           refund_splits: [{ category_id: 'food', amount_cents: 20000 }],
         },
         payments: [{ debt_id: 'd1', amount_cents: 20000 }],
+        rememberSender: false,
       },
     })
+  })
+
+  it('passes on the "Recordar esta cuenta" switch', () => {
+    const debts = [debt('d1', { transaction_id: 'tx-dinner', transaction_category_id: 'food' })]
+    const result = linkInput(tx({}), suggestion('refund', 'd1'), categories, debts, null, true)
+    expect(result).toMatchObject({ input: { rememberSender: true } })
   })
 
   it('keeps the card budget month for a refund', () => {

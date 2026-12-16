@@ -10,6 +10,7 @@ import {
   usePeople,
   usePersonSenders,
   useSaveTransactionWithDebts,
+  useSenderOtherMovements,
 } from '../data/people'
 import { useConfirmReview, useDiscardReview, useImportErrorCount, usePendingReview } from '../data/review'
 import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/transactions'
@@ -18,7 +19,8 @@ import { AllCaughtUp } from '../features/review/AllCaughtUp'
 import { confirmableReviews, type ReviewFields } from '../features/review/confirmAll'
 import { ReviewCard, type ReviewCardHandle } from '../features/review/ReviewCard'
 import { linkInput } from '../features/review/debtLink'
-import { paymentSuggestion, type PaymentSuggestion } from '../features/people/debts'
+import { paymentSuggestion, senderKey, type PaymentSuggestion } from '../features/people/debts'
+import { senderMemory } from '../features/people/senderMemory'
 import {
   isCardPaymentWithoutAmount,
   paidPeriod,
@@ -26,7 +28,15 @@ import {
 } from '../features/review/cardPayment'
 import { formatShortDate } from '../lib/dates'
 import { dbErrorMessage } from '../lib/dbErrors'
-import type { Account, Category, DebtBalance, ReviewTransaction, Transaction } from '../lib/types'
+import type {
+  Account,
+  Category,
+  DebtBalance,
+  Person,
+  PersonSender,
+  ReviewTransaction,
+  Transaction,
+} from '../lib/types'
 
 /** Screens that open the inbox; the back button returns there. */
 const ORIGINS: Record<string, string> = { '/': 'Inicio', '/mas': 'Más' }
@@ -127,6 +137,8 @@ export function ReviewScreen() {
                 onReadyChange={reportReady}
                 suggestion={suggestions.get(t.id)}
                 openDebts={openDebts ?? []}
+                people={people ?? []}
+                senders={senders ?? []}
                 onDismissSuggestion={dismiss}
                 duplicate={
                   t.possible_duplicate_of
@@ -158,6 +170,8 @@ function ReviewItem({
   onReadyChange,
   suggestion,
   openDebts,
+  people,
+  senders,
   onDismissSuggestion,
   duplicate,
 }: {
@@ -168,6 +182,8 @@ function ReviewItem({
   onReadyChange: (id: string, fields: ReviewFields | null) => void
   suggestion?: PaymentSuggestion
   openDebts: DebtBalance[]
+  people: Person[]
+  senders: PersonSender[]
   onDismissSuggestion: (id: string) => void
   duplicate?: Transaction
 }) {
@@ -176,6 +192,16 @@ function ReviewItem({
   const link = useSaveTransactionWithDebts()
   const [linkError, setLinkError] = useState<string | null>(null)
   const cardRef = useRef<ReviewCardHandle>(null)
+
+  // "Recordar esta cuenta": starts off if the sender pays for someone else or
+  // has movements that are not debt payments.
+  const otherMovements = useSenderOtherMovements(
+    suggestion ? senderKey(transaction.merchant) : null,
+    transaction.id,
+  ).data
+  const memory = suggestion
+    ? senderMemory(transaction.merchant, suggestion.person, senders, people, otherMovements)
+    : null
 
   const account = accountsById.get(transaction.account_id)
   const toAccount = transaction.to_account_id
@@ -200,9 +226,16 @@ function ReviewItem({
 
   const busy = confirm.isPending || discard.isPending || link.isPending
 
-  function handleLink(budgetMonth: string | null) {
+  function handleLink(budgetMonth: string | null, rememberSender: boolean) {
     if (!suggestion) return
-    const built = linkInput(transaction, suggestion, categories, openDebts, budgetMonth)
+    const built = linkInput(
+      transaction,
+      suggestion,
+      categories,
+      openDebts,
+      budgetMonth,
+      rememberSender,
+    )
     if ('error' in built) {
       setLinkError(built.error)
       return
@@ -243,6 +276,7 @@ function ReviewItem({
         onDiscard={() => discard.mutate(transaction.id)}
         onReadyChange={onReadyChange}
         debtSuggestion={suggestion}
+        senderMemory={memory}
         onLink={handleLink}
         onDismissSuggestion={() => onDismissSuggestion(transaction.id)}
       />

@@ -5,6 +5,8 @@ import type { Category, DebtBalance, Person } from '../../lib/types'
 import type { PaymentChoice, PaymentPlan } from './debtEntry'
 import { debtTitle } from './debtText'
 import { directionFor, paymentOptions, type DebtClass } from './debts'
+import { RememberSenderRow } from './RememberSenderRow'
+import type { SenderMemory } from './senderMemory'
 
 const CLASS_LABELS: Record<DebtClass, string> = {
   refund: 'Gastos compartidos',
@@ -32,6 +34,9 @@ export function PaymentFields({
   choice,
   plan,
   onChange,
+  senderMemory,
+  rememberSender = false,
+  onRememberSenderChange,
 }: {
   type: 'income' | 'expense'
   people: Person[]
@@ -41,6 +46,10 @@ export function PaymentFields({
   choice: PaymentChoice | null
   plan: PaymentPlan | null
   onChange: (choice: PaymentChoice | null) => void
+  /** "Recordar esta cuenta para {persona}", when the movement has a sender to remember. */
+  senderMemory?: SenderMemory | null
+  rememberSender?: boolean
+  onRememberSenderChange?: (remember: boolean) => void
 }) {
   const direction = directionFor(type)
   const withDebts = new Set(
@@ -77,6 +86,13 @@ export function PaymentFields({
           onChange={choosePerson}
           options={choices.map((p) => ({ value: p.id, label: p.name }))}
         />
+        {choice && senderMemory && (
+          <RememberSenderRow
+            memory={senderMemory}
+            checked={rememberSender}
+            onChange={(on) => onRememberSenderChange?.(on)}
+          />
+        )}
       </div>
       {choice && options.length > 1 && (
         <SegmentedControl

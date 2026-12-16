@@ -5,6 +5,8 @@ import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import { reviewFields, type ReviewFields } from './confirmAll'
 import { suggestionText } from './debtLink'
 import type { PaymentSuggestion } from '../people/debts'
+import { RememberSenderRow } from '../people/RememberSenderRow'
+import type { SenderMemory } from '../people/senderMemory'
 import { IncomeBudgetFields } from '../transactions/IncomeBudgetFields'
 import { budgetMonthFromDb } from '../transactions/budgetMonth'
 import { splitRowsFromDb, type SplitRow } from '../transactions/refundSplits'
@@ -37,8 +39,10 @@ export interface ReviewCardProps {
   suggestionNote?: string
   /** "¿Es el pago de…?": an open debt this movement seems to pay. */
   debtSuggestion?: PaymentSuggestion | null
-  /** "Sí, ligar": confirms as that payment; gets the card's budget month. */
-  onLink?: (budgetMonth: string | null) => void
+  /** "Recordar esta cuenta para {persona}", when there is something to remember. */
+  senderMemory?: SenderMemory | null
+  /** "Sí, ligar": confirms as that payment; gets the card's budget month and the switch. */
+  onLink?: (budgetMonth: string | null, rememberSender: boolean) => void
   /** "No": hides the suggestion. */
   onDismissSuggestion?: () => void
   busy?: boolean
@@ -63,6 +67,7 @@ export function ReviewCard({
   suggestedCents,
   suggestionNote,
   debtSuggestion,
+  senderMemory,
   onLink,
   onDismissSuggestion,
   busy = false,
@@ -77,6 +82,9 @@ export function ReviewCard({
   const [budgetMonth, setBudgetMonth] = useState<string | null>(budgetMonthFromDb(t.budget_month))
   const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(t.refund_splits))
   const [validationError, setValidationError] = useState<string | null>(null)
+  // null = untouched: the switch follows its default.
+  const [rememberChoice, setRememberChoice] = useState<boolean | null>(null)
+  const remember = senderMemory ? (rememberChoice ?? senderMemory.defaultOn) : false
 
   const isTransfer = t.type === 'transfer'
   const category = categories.find((c) => c.id === categoryId)
@@ -143,8 +151,11 @@ export function ReviewCard({
         {debtSuggestion && (
           <DebtSuggestion
             suggestion={debtSuggestion}
+            memory={senderMemory ?? null}
+            remember={remember}
+            onRememberChange={setRememberChoice}
             busy={busy}
-            onLink={() => onLink?.(budgetMonth)}
+            onLink={() => onLink?.(budgetMonth, remember)}
             onDismiss={() => onDismissSuggestion?.()}
           />
         )}
@@ -230,11 +241,17 @@ export function ReviewCard({
 
 function DebtSuggestion({
   suggestion,
+  memory,
+  remember,
+  onRememberChange,
   busy,
   onLink,
   onDismiss,
 }: {
   suggestion: PaymentSuggestion
+  memory: SenderMemory | null
+  remember: boolean
+  onRememberChange: (remember: boolean) => void
   busy: boolean
   onLink: () => void
   onDismiss: () => void
@@ -246,6 +263,16 @@ function DebtSuggestion({
         <span className="review-card__suggestion-title">{title}</span>
         <span className="review-card__suggestion-detail">{detail}</span>
       </div>
+      {memory && (
+        <div className="group">
+          <RememberSenderRow
+            memory={memory}
+            checked={remember}
+            disabled={busy}
+            onChange={onRememberChange}
+          />
+        </div>
+      )}
       <div className="review-card__suggestion-actions">
         <button type="button" className="button button--primary" disabled={busy} onClick={onLink}>
           Sí, ligar

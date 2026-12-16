@@ -8,6 +8,7 @@ import { formatDayHeading } from '../../lib/dates'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
 import { PaymentFields } from '../people/PaymentFields'
 import { ShareFields } from '../people/ShareFields'
+import { senderMemory } from '../people/senderMemory'
 import {
   candidateDebts,
   paymentChoiceFromDb,
@@ -39,6 +40,7 @@ import {
   type Category,
   type DebtBalance,
   type Person,
+  type PersonSender,
   type Transaction,
   type TransactionInput,
   type TransactionType,
@@ -53,6 +55,8 @@ export interface DebtChanges {
   shares?: ShareInput[]
   /** The debts the movement pays; replaces what was there. */
   payments?: PaymentInput[]
+  /** Remember the movement's sender for the person it pays. */
+  rememberSender?: boolean
 }
 
 export interface TransactionFormProps {
@@ -70,6 +74,10 @@ export interface TransactionFormProps {
   openDebts?: DebtBalance[]
   /** Shares and payments of `initial`. */
   initialDebts?: TransactionDebts
+  /** Remembered senders, for "Recordar esta cuenta". */
+  senders?: PersonSender[]
+  /** Confirmed movements of the sender of `initial` that pay no debt (others than it). */
+  senderOtherMovements?: number
   /** A new movement opened from a person ("Le presté", "Te pagó"). */
   prefill?: FormPrefill
   submitting?: boolean
@@ -91,6 +99,8 @@ export function TransactionForm({
   people = [],
   openDebts = [],
   initialDebts,
+  senders = [],
+  senderOtherMovements,
   prefill,
   submitting = false,
   deleting = false,
@@ -130,6 +140,10 @@ export function TransactionForm({
   )
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice | null>(() =>
     initialDebts ? paymentChoiceFromDb(ownPaidDebts, ownPayments) : (prefill?.payment ?? null),
+  )
+  // The "Recordar esta cuenta" switch, once touched, for that person.
+  const [rememberChoice, setRememberChoice] = useState<{ personId: string; on: boolean } | null>(
+    null,
   )
   // The refund split typed by hand; what payments bring is added on save.
   const [splitRows, setSplitRows] = useState<SplitRow[]>(() => {
@@ -188,6 +202,18 @@ export function TransactionForm({
   const cents = parseAmountToCents(amount)
   const payType = type === 'transfer' ? null : type
   const plan = payType ? paymentPlan(paymentChoice, candidates, payType, cents) : null
+  // "Recordar esta cuenta": only when an imported movement starts paying a
+  // person; changing the payments of one that already paid keeps the choice.
+  const payingPerson =
+    plan && !hadPayments ? people.find((p) => p.id === paymentChoice?.personId) : undefined
+  const memory = payingPerson
+    ? senderMemory(initial?.merchant, payingPerson, senders, people, senderOtherMovements)
+    : null
+  const remember = memory
+    ? rememberChoice && rememberChoice.personId === payingPerson?.id
+      ? rememberChoice.on
+      : memory.defaultOn
+    : false
   const fromPayments =
     plan?.option.cls === 'refund' ? debtSplits(plan.allocations, candidates) : []
   const fromPaymentsCents = fromPayments.reduce((sum, s) => sum + s.amount_cents, 0)
@@ -265,6 +291,7 @@ export function TransactionForm({
         return setValidationError('La categoría no corresponde a la deuda que pagas.')
       }
       debts.payments = paymentsToDb(plan)
+      if (remember) debts.rememberSender = true
     } else if (hadPayments) {
       debts.payments = []
     }
@@ -394,6 +421,11 @@ export function TransactionForm({
             choice={paymentChoice}
             plan={plan}
             onChange={choosePayment}
+            senderMemory={memory}
+            rememberSender={remember}
+            onRememberSenderChange={(on) =>
+              payingPerson && setRememberChoice({ personId: payingPerson.id, on })
+            }
           />
         )}
 

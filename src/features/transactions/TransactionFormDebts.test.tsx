@@ -273,6 +273,7 @@ describe('Pago de deuda', () => {
       to_account_id: null,
       category_id: 'cat-refund',
       description: null,
+      merchant: 'REMITENTE DE PRUEBA',
       note: null,
       budget_month: null,
       refund_splits: [
@@ -287,8 +288,15 @@ describe('Pago de deuda', () => {
       payments: [{ id: 'p', user_id: 'u', debt_id: 'dinner', transaction_id: 'tx-pay', amount_cents: 20000, created_at: NOW }],
       paidDebts: [paidDinner],
     }
-    const { onSubmit, user } = setup({ initial, initialDebts, openDebts: [paidDinner] })
+    const { onSubmit, user } = setup({
+      initial,
+      initialDebts,
+      openDebts: [paidDinner],
+      senderOtherMovements: 0,
+    })
     expect(screen.getByRole('combobox', { name: 'Te pagó' })).toHaveValue('ana')
+    // It already paid her: the sender was settled when it was linked.
+    expect(screen.queryByRole('switch')).toBeNull()
     // The 30000 pays the dinner's 30000 pending (20000 back from this payment + 10000).
     expect(screen.getByText('Cena de prueba · $300.00')).toBeInTheDocument()
 
@@ -303,5 +311,100 @@ describe('Pago de deuda', () => {
       }),
       { payments: [] },
     )
+  })
+
+  describe('Recordar esta cuenta', () => {
+    // An imported SPEI being edited: it has a sender and pays nothing yet.
+    const imported = {
+      id: 'tx-spei',
+      type: 'income',
+      amount_cents: 40000,
+      occurred_on: '2026-12-10',
+      account_id: 'acc-debit',
+      to_account_id: null,
+      category_id: 'cat-salary',
+      description: 'SPEI RECIBIDO',
+      merchant: 'REMITENTE DE PRUEBA',
+      note: null,
+      budget_month: null,
+      refund_splits: [],
+    } as unknown as Transaction
+    const noDebts: TransactionDebts = { shares: [], payments: [], paidDebts: [] }
+    const toggleName = 'Recordar esta cuenta para Persona Dos'
+
+    it('is on for a new sender and remembers it on save', async () => {
+      const { onSubmit, user } = setup({
+        initial: imported,
+        initialDebts: noDebts,
+        openDebts,
+        senderOtherMovements: 0,
+      })
+      expect(screen.queryByRole('switch')).toBeNull()
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'beto')
+      expect(screen.getByRole('switch', { name: toggleName })).toBeChecked()
+      await save(user)
+      expect(onSubmit).toHaveBeenCalledWith(expect.anything(), {
+        payments: [{ debt_id: 'noted', amount_cents: 40000 }],
+        rememberSender: true,
+      })
+    })
+
+    it('starts off for a sender with other movements, like an allowance', async () => {
+      const { onSubmit, user } = setup({
+        initial: imported,
+        initialDebts: noDebts,
+        openDebts,
+        senderOtherMovements: 1,
+      })
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'beto')
+      const toggle = screen.getByRole('switch', { name: toggleName })
+      expect(toggle).not.toBeChecked()
+      expect(toggle).toHaveAccessibleDescription(
+        'Esta cuenta ya tiene 1 movimiento que no es pago de deudas.',
+      )
+      await save(user)
+      expect(onSubmit).toHaveBeenCalledWith(expect.anything(), {
+        payments: [{ debt_id: 'noted', amount_cents: 40000 }],
+      })
+    })
+
+    it('starts off for a sender remembered for someone else, and can take it over', async () => {
+      const { onSubmit, user } = setup({
+        initial: imported,
+        initialDebts: noDebts,
+        openDebts,
+        senders: [{ user_id: 'u', sender_key: 'remitente de prueba', person_id: 'ana', created_at: NOW }],
+        senderOtherMovements: 0,
+      })
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'beto')
+      const toggle = screen.getByRole('switch', { name: toggleName })
+      expect(toggle).not.toBeChecked()
+      expect(toggle).toHaveAccessibleDescription(/Ya está recordada para Persona Uno/)
+      await user.click(toggle)
+      await save(user)
+      expect(onSubmit).toHaveBeenCalledWith(expect.anything(), {
+        payments: [{ debt_id: 'noted', amount_cents: 40000 }],
+        rememberSender: true,
+      })
+    })
+
+    it('is not offered for a sender already remembered for that person', async () => {
+      const { user } = setup({
+        initial: imported,
+        initialDebts: noDebts,
+        openDebts,
+        senders: [{ user_id: 'u', sender_key: 'remitente de prueba', person_id: 'beto', created_at: NOW }],
+        senderOtherMovements: 0,
+      })
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'beto')
+      expect(screen.queryByRole('switch')).toBeNull()
+    })
+
+    it('is not offered for a new manual movement', async () => {
+      const { user } = setup({ openDebts, senderOtherMovements: 0 })
+      await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'beto')
+      expect(screen.queryByRole('switch')).toBeNull()
+    })
   })
 })

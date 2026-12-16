@@ -172,7 +172,7 @@ Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito 
 - **"Anotar deuda"** sin movimiento: "Te debe" o "Le debes", monto, descripción y fecha. En "Le debes" se elige a fuerza "¿Qué fue?": "Un gasto mío" (con categoría de gasto) o "Me prestaron dinero". La hoja dice qué pasará en el presupuesto al pagarla.
 - **Pagos parciales:** un ingreso (o un gasto, si tú debes) puede pagar deudas de una persona. Se reparte de la más vieja a la más nueva, solo entre deudas de una misma clase (gasto compartido o préstamo, sin movimiento, gasto tuyo o dinero que te prestaron). La categoría y el reparto del reembolso se ponen solos; lo que sobra queda sin asignar.
 - **En Por revisar**, un ingreso que coincide con una deuda abierta (por remitente recordado, por lo pendiente de una deuda o por el total que te debe esa persona) pregunta "¿Es el pago de {nombre}? · $X de $Y pendientes". "Sí, ligar" lo confirma como ese pago; "No" quita la pregunta. Lo mismo para una transferencia enviada contra lo que tú debes.
-- **Remitente recordado:** la primera vez que un movimiento con remitente paga a una persona, se recuerda ese remitente para ella. En Editar persona se puede olvidar.
+- **Remitente recordado:** al ligar a una persona un movimiento con remitente (con "Sí, ligar" o desde "Pago de deuda"), el interruptor "Recordar esta cuenta para {persona}" decide si se recuerda ese remitente para ella. Viene encendido, salvo que el remitente ya esté recordado para otra persona (encenderlo lo pasa a esta) o ya tenga movimientos confirmados que no son pagos de deudas, como una mesada; entonces viene apagado con una nota que lo explica. En Editar persona se puede olvidar.
 - **Borrar:** un gasto cuyas partes ya tienen pagos no se borra hasta quitar esos pagos; si no tienen, sus deudas se van con él. Borrar un pago reabre la deuda.
 
 ## Arquitectura general
@@ -220,7 +220,8 @@ Además:
 - La vista `monthly_totals` suma los movimientos confirmados por mes de presupuesto, cuenta y categoría, separados en gastos, ingresos y reembolsos. Los reembolsos salen una fila por categoría repartida y una con categoría vacía para lo no repartido ("Sin asignar"). El presupuesto, las gráficas y el resumen de Inicio leen de ella.
 
 - La vista `debt_balances` da cada deuda con lo pagado y lo pendiente; `person_balances`, el saldo de cada persona (lo que te debe, lo que le debes y cuántas deudas abiertas). `monthly_totals` deja fuera las categorías `debt_settlement`.
-- `save_transaction(id, movimiento, partes, pagos, estado_desde)` guarda un movimiento con lo que la gente te debe de él y las deudas que paga en una sola escritura, y recuerda el remitente. Corre con los permisos del usuario (aplica RLS). La app la usa solo cuando el movimiento tiene o tuvo partes o pagos, y Por revisar al ligar un pago.
+- `save_transaction(id, movimiento, partes, pagos, estado_desde, recordar_remitente)` guarda un movimiento con lo que la gente te debe de él y las deudas que paga en una sola escritura, y, si se le pide, recuerda el remitente para la persona que paga (en lugar de la que tuviera). Corre con los permisos del usuario (aplica RLS). La app la usa solo cuando el movimiento tiene o tuvo partes o pagos, y Por revisar al ligar un pago.
+- `sender_other_movements(remitente, excluir)` cuenta los movimientos confirmados de un remitente que no pagan deudas; decide si "Recordar esta cuenta" viene apagado.
 
 Reglas de `debts` y `debt_payments` (las valida la base de datos; las sumas, con triggers diferidos para que bajar el monto y las partes en la misma escritura funcione):
 

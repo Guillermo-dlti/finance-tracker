@@ -16,7 +16,8 @@ export function suggestionText(s: PaymentSuggestion): { title: string; detail: s
 /**
  * What "Sí, ligar" saves: the movement confirmed in the category of the debts
  * it pays (with refund splits to the expenses they paid back), and the
- * payments. `budgetMonth` is the card's choice ("YYYY-MM" or null).
+ * payments. `budgetMonth` is the card's choice ("YYYY-MM" or null);
+ * `rememberSender`, its "Recordar esta cuenta" switch.
  */
 export function linkInput(
   t: ReviewTransaction,
@@ -24,6 +25,7 @@ export function linkInput(
   categories: Category[],
   openDebts: DebtBalance[],
   budgetMonth: string | null,
+  rememberSender = false,
 ): { input: SaveWithDebtsInput } | { error: string } {
   if (t.type === 'transfer' || !t.amount_cents) return { error: 'Este movimiento no paga deudas.' }
   const debts = openDebts.filter((d) => s.allocations.some((a) => a.debtId === d.id))
@@ -43,6 +45,7 @@ export function linkInput(
         refund_splits: isRefund ? debtSplits(s.allocations, debts) : [],
       },
       payments: s.allocations.map((a) => ({ debt_id: a.debtId, amount_cents: a.amountCents })),
+      rememberSender,
     },
   }
 }

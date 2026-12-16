@@ -41,15 +41,25 @@ vi.mock('../data/review', () => ({
   useDiscardReview: () => ({ mutateAsync: vi.fn(), mutate: vi.fn(), isPending: false, error: null }),
 }))
 
-const people = [{ id: 'ana', name: 'Persona Uno', archived: false }] as Person[]
+const people = [
+  { id: 'ana', name: 'Persona Uno', archived: false },
+  { id: 'beto', name: 'Persona Dos', archived: false },
+] as Person[]
 let openDebts: DebtBalance[] = []
 let senders: PersonSender[] = []
+/** Confirmed movements of the sender that pay no debt. */
+let otherMovements: number | undefined = 0
+const historyCalls = vi.fn()
 const saveWithDebts = vi.fn()
 
 vi.mock('../data/people', () => ({
   usePeople: () => ({ data: people }),
   useOpenDebts: () => ({ data: openDebts }),
   usePersonSenders: () => ({ data: senders }),
+  useSenderOtherMovements: (key: string | null, exclude: string) => {
+    historyCalls(key, exclude)
+    return { data: key ? otherMovements : undefined }
+  },
   useSaveTransactionWithDebts: () => ({ mutate: saveWithDebts, isPending: false, error: null }),
 }))
 
@@ -99,6 +109,8 @@ function setup() {
 beforeEach(() => {
   openDebts = []
   senders = []
+  otherMovements = 0
+  historyCalls.mockReset()
   saveWithDebts.mockReset()
   confirmReview.mockReset().mockResolvedValue(undefined)
 })
@@ -191,7 +203,10 @@ describe('ReviewScreen payment suggestion', () => {
         refund_splits: [{ category_id: 'cat-food', amount_cents: 20000 }],
       },
       payments: [{ debt_id: 'debt-1', amount_cents: 20000 }],
+      rememberSender: false,
     })
+    // Already remembered for her: nothing to ask.
+    expect(screen.queryByRole('switch')).toBeNull()
   })
 
   it('asks by the exact pending amount of a debt', () => {
@@ -199,6 +214,64 @@ describe('ReviewScreen payment suggestion', () => {
     items = [spei('a', { amount_cents: 30000, merchant: 'OTRO REMITENTE' })]
     setup()
     expect(screen.getByText('$300.00 de $300.00 pendientes')).toBeInTheDocument()
+  })
+
+  const linkedWith = () => saveWithDebts.mock.calls[0][0] as { rememberSender: boolean }
+
+  it('offers to remember a new sender, on by default', async () => {
+    openDebts = [share]
+    items = [spei('a', { amount_cents: 30000 })]
+    const user = setup()
+    expect(historyCalls).toHaveBeenCalledWith('remitente de prueba', 'a')
+    const toggle = screen.getByRole('switch', { name: 'Recordar esta cuenta para Persona Uno' })
+    expect(toggle).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Sí, ligar' }))
+    expect(linkedWith().rememberSender).toBe(true)
+  })
+
+  it('can be turned off before linking', async () => {
+    openDebts = [share]
+    items = [spei('a', { amount_cents: 30000 })]
+    const user = setup()
+    await user.click(screen.getByRole('switch', { name: 'Recordar esta cuenta para Persona Uno' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, ligar' }))
+    expect(linkedWith().rememberSender).toBe(false)
+  })
+
+  it('starts off for a sender with movements that are not debt payments', async () => {
+    openDebts = [share]
+    otherMovements = 3
+    items = [spei('a', { amount_cents: 30000 })]
+    const user = setup()
+    const toggle = screen.getByRole('switch', { name: 'Recordar esta cuenta para Persona Uno' })
+    expect(toggle).not.toBeChecked()
+    expect(toggle).toHaveAccessibleDescription(
+      'Esta cuenta ya tiene 3 movimientos que no son pagos de deudas.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Sí, ligar' }))
+    expect(linkedWith().rememberSender).toBe(false)
+  })
+
+  it('starts off for a sender remembered for someone else, and can take it over', async () => {
+    openDebts = [share]
+    senders = [{ user_id: 'u', sender_key: 'remitente de prueba', person_id: 'beto', created_at: '' }]
+    items = [spei('a', { amount_cents: 30000 })]
+    const user = setup()
+    const toggle = screen.getByRole('switch', { name: 'Recordar esta cuenta para Persona Uno' })
+    expect(toggle).not.toBeChecked()
+    expect(toggle).toHaveAccessibleDescription(/Ya está recordada para Persona Dos/)
+    await user.click(toggle)
+    await user.click(screen.getByRole('button', { name: 'Sí, ligar' }))
+    expect(linkedWith().rememberSender).toBe(true)
+  })
+
+  it('does not offer it without a sender or before its history loads', () => {
+    openDebts = [share]
+    items = [spei('a', { amount_cents: 30000, merchant: null }), spei('b', { amount_cents: 30000 })]
+    otherMovements = undefined
+    setup()
+    expect(screen.getAllByText('¿Es el pago de Persona Uno?')).toHaveLength(2)
+    expect(screen.queryByRole('switch')).toBeNull()
   })
 
   it('does not ask without open debts or a match', () => {
