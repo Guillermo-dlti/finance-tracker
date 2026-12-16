@@ -4,6 +4,8 @@ import { Icon } from './Icon'
 
 /** How far (px) the page scrolls while the large title turns into the bar. */
 const COLLAPSE_DISTANCE = 44
+/** The back chevron and its gap, beside the label (see .nav-bar__back). */
+const BACK_CHEVRON_WIDTH = 24
 
 /**
  * iOS large title. On scroll it shrinks and fades while a glass bar slides in
@@ -26,6 +28,8 @@ export function LargeTitle({
   const rootRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  const backSideRef = useRef<HTMLSpanElement>(null)
+  const backLabelRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     const root = rootRef.current
@@ -64,15 +68,39 @@ export function LargeTitle({
     }
   }, [])
 
+  // Compact bar: when the back label doesn't fit beside the title, only the
+  // chevron shows (like iOS), instead of the label running under the title.
+  useEffect(() => {
+    const bar = barRef.current
+    const side = backSideRef.current
+    const label = backLabelRef.current
+    if (!bar || !side || !label || typeof ResizeObserver === 'undefined') return
+    const check = () => {
+      // Full width of the label, measured with it showing (scrollWidth ignores
+      // the clipping). Measured each time: on mount the screen may not be laid out yet.
+      bar.removeAttribute('data-back-short')
+      const labelWidth = label.scrollWidth
+      if (labelWidth === 0) return
+      bar.toggleAttribute('data-back-short', labelWidth + BACK_CHEVRON_WIDTH > side.clientWidth)
+    }
+    check()
+    const observer = new ResizeObserver(check)
+    // The side, not the label: hiding the label must not set off another check.
+    observer.observe(side)
+    return () => observer.disconnect()
+  }, [back?.label, title])
+
   return (
     <div ref={rootRef} className="large-title-block">
       {/* Compact bar, hidden (inert) until the large title scrolls away. */}
       <div ref={barRef} className="nav-bar">
-        <span className="nav-bar__side">
+        <span ref={backSideRef} className="nav-bar__side">
           {back && (
             <Link to={back.to} className="nav-bar__back" aria-label={`Volver a ${back.label}`}>
               <Icon name="chevronLeft" size={22} strokeWidth={2.2} />
-              {back.label}
+              <span ref={backLabelRef} className="nav-bar__back-label">
+                {back.label}
+              </span>
             </Link>
           )}
         </span>
