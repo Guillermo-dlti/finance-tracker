@@ -96,7 +96,7 @@ Otras reglas:
 - [x] Etapa 2: Lógica pura y datos
 - [x] Etapa 3: Pantallas de Personas (los botones "Le presté" y "Registrar pago" se agregan en la etapa 4, junto con el prellenado del registro rápido)
 - [x] Etapa 4: Deudas y pagos en el registro de movimientos (incluye un ajuste a la migración, que aún no se aplica: `save_transaction` quita las partes y los pagos que ya no van antes de escribir el movimiento, para que un gasto que deja de ser compartido pueda cambiar de tipo en el mismo guardado; 56/56 con rollback. En Personas, "Registrar pago" quedó como "Te pagó" y "Le pagaste", según lo que haya pendiente)
-- [x] Etapa 5: Sugerencia en Por revisar, import-email y notify (**pendiente publicar** `import-email` y `notify`: leen `debt_payments` y `categories.role`, así que se publican justo después de aplicar la migración, nunca antes)
+- [x] Etapa 5: Sugerencia en Por revisar, import-email y notify (`import-email` y `notify` publicadas después de aplicar la migración, porque leen `debt_payments` y `categories.role`)
 - [x] Etapa 6: Documentación (`proyecto.md` y `diseno.md`. **Pendiente:** las capturas en claro y oscuro, que necesitan la migración aplicada y datos de prueba en la app; se toman con el método de la fase 4 y se quedan fuera del repo)
 
 ## Etapas (un commit por etapa, sin push)
