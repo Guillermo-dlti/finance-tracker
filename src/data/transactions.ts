@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { monthRange } from '../lib/dates'
 import { supabase } from '../lib/supabase'
 import type { Transaction, TransactionInput } from '../lib/types'
@@ -19,7 +25,8 @@ export interface TransactionFilters {
 export const transactionKeys = {
   all: ['transactions'] as const,
   list: (filters: TransactionFilters) => ['transactions', 'list', filters] as const,
-  recent: (limit: number) => ['transactions', 'recent', limit] as const,
+  recent: (limit: number, accountId: string | null = null) =>
+    ['transactions', 'recent', limit, accountId] as const,
   range: (accountIds: string[], from: string) =>
     ['transactions', 'range', accountIds, from] as const,
   lastAccount: ['transactions', 'last-account'] as const,
@@ -70,17 +77,29 @@ export function useTransactions(filters: TransactionFilters) {
   })
 }
 
-export function useRecentTransactions(limit = 5) {
+export function useRecentTransactions(limit = 5, accountId: string | null = null, enabled = true) {
   return useQuery({
-    queryKey: transactionKeys.recent(limit),
+    ...recentTransactionsQuery(limit, accountId),
+    enabled,
+    // Switching account keeps the previous list until the new one arrives (Home cards).
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Newest confirmed transactions, all or of one account (either side of a transfer). */
+export function recentTransactionsQuery(limit: number, accountId: string | null = null) {
+  return queryOptions({
+    queryKey: transactionKeys.recent(limit, accountId),
     queryFn: async (): Promise<Transaction[]> => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('transactions')
         .select('*')
         .eq('status', 'confirmed')
         .order('occurred_on', { ascending: false })
         .order('created_at', { ascending: false })
         .limit(limit)
+      if (accountId) query = query.or(`account_id.eq.${accountId},to_account_id.eq.${accountId}`)
+      const { data, error } = await query
       if (error) throw error
       return data as Transaction[]
     },

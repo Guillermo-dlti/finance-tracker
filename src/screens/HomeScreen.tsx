@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Icon } from '../components/Icon'
 import { ProgressBar } from '../components/ProgressBar'
@@ -7,12 +8,12 @@ import { useAccountBalances } from '../data/accounts'
 import { useBudgetMonth } from '../data/budget'
 import { useLookups } from '../data/lookups'
 import { useImportErrorCount, usePendingReviewCount } from '../data/review'
-import { useRecentTransactions } from '../data/transactions'
+import { recentTransactionsQuery, useRecentTransactions } from '../data/transactions'
 import { useMonthlyTotals } from '../data/totals'
 import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
 import { AccountCard, AddAccountCard } from '../features/home/AccountCard'
 import { CardCarousel, type CarouselCard } from '../features/home/CardCarousel'
-import { cardText, homeHero } from '../features/home/homeText'
+import { cardText, homeHero, recentLabel } from '../features/home/homeText'
 import { useActiveCard } from '../features/home/useActiveCard'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
@@ -31,8 +32,6 @@ export function HomeScreen() {
   const { openTransactionSheet } = useTransactionSheet()
   const { accounts, accountsById, categoriesById } = useLookups()
   const balances = useAccountBalances()
-  const recent = useRecentTransactions(3)
-  const recentShown = useVisibleTransactions(recent.data ?? [])
   const pendingCount = usePendingReviewCount().data ?? 0
   const emailErrorCount = useImportErrorCount().data ?? 0
 
@@ -45,6 +44,19 @@ export function HomeScreen() {
     [activeAccounts],
   )
   const [activeIndex, setActiveIndex] = useActiveCard(cardKeys)
+
+  // Recientes follows the card in front ("Agregar cuenta" shows them all).
+  const activeAccount = activeAccounts[activeIndex] as Account | undefined
+  const recent = useRecentTransactions(3, activeAccount?.id ?? null, !accounts.isPending)
+  const recentShown = useVisibleTransactions(recent.data ?? [])
+
+  // The neighbors' lists load ahead, so a swipe rarely waits.
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    for (const neighbor of [activeAccounts[activeIndex - 1], activeAccounts[activeIndex + 1]]) {
+      if (neighbor) queryClient.prefetchQuery(recentTransactionsQuery(3, neighbor.id))
+    }
+  }, [activeAccounts, activeIndex, queryClient])
 
   return (
     <main className="screen screen--home">
@@ -83,17 +95,37 @@ export function HomeScreen() {
 
       <section className="section">
         <div className="section__header">
-          <h2 className="title-2">Recientes</h2>
-          <Link to="/movimientos" className="section__action">
+          <h2 className="title-2 recent-heading">
+            Recientes
+            {activeAccount && (
+              <span className="recent-heading__account">
+                {' · '}
+                {recentLabel(activeAccount, activeAccounts)}
+              </span>
+            )}
+          </h2>
+          <Link
+            to={activeAccount ? `/movimientos?cuenta=${activeAccount.id}` : '/movimientos'}
+            className="section__action"
+          >
             Ver todos
           </Link>
         </div>
         {recent.isPending || recent.error ? (
           <QueryState error={recent.error} onRetry={() => recent.refetch()} />
         ) : recentShown.length === 0 ? (
-          <p className="muted">Todavía no hay movimientos. Toca + para registrar uno.</p>
+          <p className="muted reveal" key={activeAccount?.id ?? 'all'}>
+            {activeAccount
+              ? 'Esta cuenta no tiene movimientos todavía.'
+              : 'Todavía no hay movimientos. Toca + para registrar uno.'}
+          </p>
         ) : (
-          <ul className="group reveal">
+          <ul
+            // A new key fades the new account's list in; the old one dims while it loads.
+            key={recent.isPlaceholderData ? 'loading' : (activeAccount?.id ?? 'all')}
+            className="group reveal recent-list"
+            data-stale={recent.isPlaceholderData || undefined}
+          >
             {recentShown.map((t) => (
               <TransactionRow
                 key={t.id}

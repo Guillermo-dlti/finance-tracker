@@ -82,3 +82,15 @@ export function cardText(
     ariaLabel: `${account.name}, ${kind.toLowerCase()}${lastFour ? ` terminación ${lastFour}` : ''}. ${label} ${amount}`,
   }
 }
+
+/**
+ * Account named after "Recientes · ": its type ("Crédito") when no other
+ * active account shares it, else its name.
+ */
+export function recentLabel(
+  account: Pick<Account, 'id' | 'type' | 'name'>,
+  accounts: Pick<Account, 'id' | 'type'>[],
+): string {
+  const shared = accounts.some((a) => a.id !== account.id && a.type === account.type)
+  return shared ? account.name : ACCOUNT_TYPE_LABELS[account.type]
+}

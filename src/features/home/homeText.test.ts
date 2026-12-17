@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BudgetTicket } from '../../lib/budget'
-import { accountSummary, cardText, homeHero, paymentDate } from './homeText'
+import { accountSummary, cardText, homeHero, paymentDate, recentLabel } from './homeText'
 
 const clean = (s: string | null | undefined) => s?.replace(/\s/g, ' ') ?? null
 
@@ -104,5 +104,20 @@ describe('cardText', () => {
 
   it('waits for the balance', () => {
     expect(cardText(cash, undefined).amount).toBe('…')
+  })
+})
+
+describe('recentLabel', () => {
+  // Fake accounts only.
+  const credit = { id: 'a', type: 'credit' as const, name: 'Tarjeta Prueba' }
+  const debit = { id: 'b', type: 'debit' as const, name: 'Débito Demo' }
+  const otherCredit = { id: 'c', type: 'credit' as const, name: 'Tarjeta Dos' }
+
+  it('names the type when it is the only one', () => {
+    expect(recentLabel(credit, [credit, debit])).toBe('Crédito')
+  })
+
+  it('names the account when another has the same type', () => {
+    expect(recentLabel(credit, [credit, debit, otherCredit])).toBe('Tarjeta Prueba')
   })
 })
