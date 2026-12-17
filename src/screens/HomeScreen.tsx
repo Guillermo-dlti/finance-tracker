@@ -1,6 +1,6 @@
-import { Link } from 'react-router'
+import { useMemo } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { Icon } from '../components/Icon'
-import { ListRow } from '../components/ListRow'
 import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
 import { useAccountBalances } from '../data/accounts'
@@ -10,14 +10,20 @@ import { useImportErrorCount, usePendingReviewCount } from '../data/review'
 import { useRecentTransactions } from '../data/transactions'
 import { useMonthlyTotals } from '../data/totals'
 import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
-import { accountSummary, homeHero } from '../features/home/homeText'
+import { AccountCard, AddAccountCard } from '../features/home/AccountCard'
+import { CardCarousel, type CarouselCard } from '../features/home/CardCarousel'
+import { cardText, homeHero } from '../features/home/homeText'
+import { useActiveCard } from '../features/home/useActiveCard'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { useVisibleTransactions } from '../features/transactions/undoContext'
 import { budgetTicket } from '../lib/budget'
 import { monthOf, todayLocal } from '../lib/dates'
 import { formatCents } from '../lib/money'
-import type { Category } from '../lib/types'
+import type { Account, Category } from '../lib/types'
+
+/** Key of the dashed "Agregar cuenta" card, last in the carousel. */
+const ADD_CARD = 'add'
 
 export function HomeScreen() {
   const today = todayLocal()
@@ -30,7 +36,15 @@ export function HomeScreen() {
   const pendingCount = usePendingReviewCount().data ?? 0
   const emailErrorCount = useImportErrorCount().data ?? 0
 
-  const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived)
+  const activeAccounts = useMemo(
+    () => (accounts.data ?? []).filter((a) => !a.archived),
+    [accounts.data],
+  )
+  const cardKeys = useMemo(
+    () => [...activeAccounts.map((a) => a.id), ADD_CARD],
+    [activeAccounts],
+  )
+  const [activeIndex, setActiveIndex] = useActiveCard(cardKeys)
 
   return (
     <main className="screen screen--home">
@@ -59,37 +73,13 @@ export function HomeScreen() {
         </Link>
       )}
 
-      <section className="section">
-        <h2 className="title-2 section__heading">Cuentas</h2>
-        {accounts.isPending || accounts.error ? (
-          <QueryState error={accounts.error} onRetry={() => accounts.refetch()} />
-        ) : activeAccounts.length === 0 ? (
-          <div className="group group--padded empty">
-            <p className="muted">Aún no tienes cuentas.</p>
-            <Link to="/mas/cuentas/nueva" className="button button--primary">
-              Agregar cuenta
-            </Link>
-          </div>
-        ) : (
-          <div className="group reveal">
-            {activeAccounts.map((account) => {
-              const s = accountSummary(account, balances.data?.get(account.id), today)
-              return (
-                <ListRow
-                  key={account.id}
-                  to={`/cuentas/${account.id}`}
-                  chevron={false}
-                  title={<span className="row__title--medium">{account.name}</span>}
-                  subtitle={s.subtitle}
-                  value={s.value}
-                  valueSub={s.valueSub}
-                  strongValue
-                />
-              )
-            })}
-          </div>
-        )}
-      </section>
+      <AccountCards
+        accounts={accounts}
+        activeAccounts={activeAccounts}
+        balances={balances.data}
+        activeIndex={activeIndex}
+        onActiveChange={setActiveIndex}
+      />
 
       <section className="section">
         <div className="section__header">
@@ -186,5 +176,65 @@ function BudgetHero({
         <span>de {formatCents(ticket.budgetCents)}</span>
       </div>
     </div>
+  )
+}
+
+/** The accounts as a carousel of cards, then "Agregar cuenta". */
+function AccountCards({
+  accounts,
+  activeAccounts,
+  balances,
+  activeIndex,
+  onActiveChange,
+}: {
+  accounts: ReturnType<typeof useLookups>['accounts']
+  activeAccounts: Account[]
+  balances: Map<string, number> | undefined
+  activeIndex: number
+  onActiveChange: (index: number) => void
+}) {
+  const navigate = useNavigate()
+
+  const cards = useMemo<CarouselCard[]>(
+    () => [
+      ...activeAccounts.map((account) => {
+        const balance = balances?.get(account.id)
+        return {
+          key: account.id,
+          name: account.name,
+          ariaLabel: `${cardText(account, balance).ariaLabel}. Ver detalle`,
+          face: <AccountCard account={account} balance={balance} />,
+        }
+      }),
+      {
+        key: ADD_CARD,
+        name: 'Agregar cuenta',
+        ariaLabel: 'Agregar cuenta',
+        face: <AddAccountCard />,
+      },
+    ],
+    [activeAccounts, balances],
+  )
+
+  if (accounts.isPending || accounts.error) {
+    return (
+      <section className="section">
+        <QueryState skeleton="card" error={accounts.error} onRetry={() => accounts.refetch()} />
+      </section>
+    )
+  }
+
+  return (
+    <section className="section reveal" aria-label="Cuentas">
+      <CardCarousel
+        cards={cards}
+        activeIndex={activeIndex}
+        onActiveChange={onActiveChange}
+        onOpen={(index) => {
+          const card = cards[index]
+          navigate(card.key === ADD_CARD ? '/mas/cuentas/nueva' : `/cuentas/${card.key}`)
+        }}
+      />
+    </section>
   )
 }

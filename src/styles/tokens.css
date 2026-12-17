@@ -53,11 +53,37 @@
   --bone-shine: rgba(255, 255, 255, 0.7);
   --nav-glass: rgba(242, 242, 247, 0.78);
 
+  /* Account cards in the Home carousel: monochrome, by account type. */
+  --card-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+  --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --card-credit-bg: linear-gradient(145deg, #26262a, #0e0e10);
+  --card-credit-text: #f5f5f7;
+  --card-credit-logo-1: #48484a;
+  --card-credit-logo-2: #8e8e93;
+  --card-credit-logo-3: #a4b46a;
+  --card-credit-shine: rgba(255, 255, 255, 0.1);
+  --card-debit-bg: linear-gradient(145deg, #8a8a90, #4e4e53);
+  --card-debit-text: #ffffff;
+  --card-debit-logo-1: rgba(255, 255, 255, 0.35);
+  --card-debit-logo-2: rgba(255, 255, 255, 0.6);
+  --card-debit-logo-3: rgba(255, 255, 255, 0.9);
+  --card-debit-shine: rgba(255, 255, 255, 0.18);
+  --card-cash-bg: linear-gradient(145deg, #f7f7f9, #dcdce1);
+  --card-cash-text: #111111;
+  --card-cash-logo-1: #c7c7cc;
+  --card-cash-logo-2: #8e8e93;
+  --card-cash-logo-3: #48484a;
+  --card-cash-shine: rgba(255, 255, 255, 0.75);
+  --card-add-border: #aeaeb2;
+
   /* Motion: answers to a touch. Off with prefers-reduced-motion (base.css). */
   --ease-spring: cubic-bezier(0.32, 1.28, 0.5, 1); /* small overshoot */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 160ms;
   --dur-med: 320ms;
+  /* A card settling in the carousel after a swipe or a tap. */
+  --ease-card: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --dur-card: 560ms;
 
   /* Type */
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
@@ -120,6 +146,21 @@
     --tab-pill: rgba(255, 255, 255, 0.1);
     --bone-shine: rgba(255, 255, 255, 0.08);
     --nav-glass: rgba(0, 0, 0, 0.72);
+
+    /* Lighter than light mode's so they stand out from the black background. */
+    --card-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
+    --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --card-credit-bg: linear-gradient(145deg, #3a3a3e, #1c1c1f);
+    --card-credit-logo-1: #5a5a5e;
+    --card-credit-shine: rgba(255, 255, 255, 0.12);
+    --card-debit-bg: linear-gradient(145deg, #7c7c82, #45454a);
+    --card-debit-shine: rgba(255, 255, 255, 0.14);
+    --card-cash-bg: linear-gradient(145deg, #c7c7cc, #a1a1a6);
+    --card-cash-logo-1: #e5e5ea;
+    --card-cash-logo-2: #8e8e93;
+    --card-cash-logo-3: #3a3a3c;
+    --card-cash-shine: rgba(255, 255, 255, 0.45);
+    --card-add-border: #48484a;
   }
 }
 

@@ -1,7 +1,7 @@
 import type { BudgetTicket } from '../../lib/budget'
 import { addDays, creditPeriod, formatShortDate } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
-import type { Account } from '../../lib/types'
+import { ACCOUNT_TYPE_LABELS, type Account } from '../../lib/types'
 import { budgetHero, type BudgetHero } from '../budget/budgetText'
 import { monthLabel } from '../transactions/budgetMonth'
 
@@ -48,5 +48,37 @@ export function accountSummary(
     subtitle,
     value: formatCents(Math.abs(balance)),
     valueSub: balance < 0 ? 'a favor' : 'por pagar',
+  }
+}
+
+export interface CardText {
+  /** "Crédito", "Débito" or "Efectivo" (shown in capitals). */
+  kind: string
+  /** "Por pagar" / "A favor" on a card, "Disponible" on the rest. */
+  label: string
+  amount: string
+  /** First card number ending, if any. */
+  lastFour: string | null
+  /** Whole card for screen readers. */
+  ariaLabel: string
+}
+
+/** Texts of an account card in the Home carousel and the account detail. */
+export function cardText(
+  account: Pick<Account, 'type' | 'name' | 'last_four'>,
+  balance: number | undefined,
+): CardText {
+  const isCredit = account.type === 'credit'
+  let label = 'Disponible'
+  if (isCredit) label = balance !== undefined && balance < 0 ? 'A favor' : 'Por pagar'
+  const amount = balance === undefined ? '…' : formatCents(isCredit ? Math.abs(balance) : balance)
+  const kind = ACCOUNT_TYPE_LABELS[account.type]
+  const lastFour = account.last_four[0] ?? null
+  return {
+    kind,
+    label,
+    amount,
+    lastFour,
+    ariaLabel: `${account.name}, ${kind.toLowerCase()}${lastFour ? ` terminación ${lastFour}` : ''}. ${label} ${amount}`,
   }
 }

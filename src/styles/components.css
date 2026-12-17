@@ -1057,6 +1057,13 @@ button.section__action {
   border-radius: 4px;
 }
 
+.bone--card {
+  align-self: center;
+  width: 300px;
+  height: 190px;
+  border-radius: 18px;
+}
+
 @keyframes shine {
   from {
     background-position: 100% 0, 0 0;
@@ -1450,4 +1457,218 @@ body[data-selecting] .fab {
 
 .row--accent .row__title {
   color: var(--accent);
+}
+
+/* ---------- Account cards (Home carousel and account detail) ---------- */
+
+.card-carousel {
+  /* Full width, so side cards slide in from the screen's edges. */
+  margin-inline: calc(-1 * var(--gutter));
+  overflow-x: hidden;
+  overflow-x: clip;
+  /* Vertical scrolling stays the browser's; sideways drags are the carousel's. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.card-carousel__stage {
+  position: relative;
+  height: 190px;
+  perspective: 1100px;
+}
+
+.card-carousel__slot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 300px;
+  height: 190px;
+  margin-left: -150px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform, opacity;
+  transition:
+    transform var(--dur-card) var(--ease-card),
+    opacity var(--dur-card) var(--ease-card);
+}
+
+.card-carousel[data-dragging] .card-carousel__slot,
+.card-carousel[data-dragging] .account-card__shine {
+  transition: none;
+}
+
+.card-carousel__slot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.card-carousel__dots {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.card-carousel__dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card-carousel__dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--text-3);
+  transition:
+    width var(--dur-med) var(--ease-card),
+    background-color var(--dur-med) var(--ease-out);
+}
+
+.card-carousel__dot[aria-selected='true']::before {
+  width: 18px;
+  background: var(--accent);
+}
+
+.card-carousel__dot:focus-visible {
+  outline: none;
+}
+
+.card-carousel__dot:focus-visible::before {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.account-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 300px;
+  height: 190px;
+  padding: 18px 20px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--card-bg);
+  color: var(--card-text);
+  box-shadow: var(--card-shadow), var(--card-edge);
+}
+
+.account-card--credit {
+  --card-bg: var(--card-credit-bg);
+  --card-text: var(--card-credit-text);
+  --card-logo-1: var(--card-credit-logo-1);
+  --card-logo-2: var(--card-credit-logo-2);
+  --card-logo-3: var(--card-credit-logo-3);
+  --card-shine: var(--card-credit-shine);
+}
+
+.account-card--debit {
+  --card-bg: var(--card-debit-bg);
+  --card-text: var(--card-debit-text);
+  --card-logo-1: var(--card-debit-logo-1);
+  --card-logo-2: var(--card-debit-logo-2);
+  --card-logo-3: var(--card-debit-logo-3);
+  --card-shine: var(--card-debit-shine);
+}
+
+.account-card--cash {
+  --card-bg: var(--card-cash-bg);
+  --card-text: var(--card-cash-text);
+  --card-logo-1: var(--card-cash-logo-1);
+  --card-logo-2: var(--card-cash-logo-2);
+  --card-logo-3: var(--card-cash-logo-3);
+  --card-shine: var(--card-cash-shine);
+}
+
+/* Light on the plastic: wider than the card, slid sideways with its offset. */
+.account-card__shine {
+  position: absolute;
+  inset: -30% -40%;
+  z-index: -1;
+  background: radial-gradient(ellipse 45% 55% at 50% 15%, var(--card-shine), transparent 70%);
+  pointer-events: none;
+  transition: transform var(--dur-card) var(--ease-card);
+}
+
+.account-card__top,
+.account-card__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-card__logo {
+  display: block;
+}
+
+.account-card__kind {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.account-card__balance {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-card__label {
+  font-size: 13px;
+  opacity: 0.72;
+}
+
+.account-card__amount {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-card__bottom {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.account-card__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-card__ending {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.account-card--add {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed var(--card-add-border);
+  background: none;
+  color: var(--text-2);
+  font-size: 16px;
+  font-weight: 500;
+  box-shadow: none;
 }

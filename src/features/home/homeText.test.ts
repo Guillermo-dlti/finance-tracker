@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BudgetTicket } from '../../lib/budget'
-import { accountSummary, homeHero, paymentDate } from './homeText'
+import { accountSummary, cardText, homeHero, paymentDate } from './homeText'
 
 const clean = (s: string | null | undefined) => s?.replace(/\s/g, ' ') ?? null
 
@@ -72,5 +72,37 @@ describe('accountSummary', () => {
       subtitle: 'Crédito',
       value: '…',
     })
+  })
+})
+
+describe('cardText', () => {
+  // Fake accounts only.
+  const credit = { type: 'credit' as const, name: 'Tarjeta Prueba', last_four: ['1111', '2222'] }
+  const cash = { type: 'cash' as const, name: 'Cartera', last_four: [] }
+
+  it('says what a card owes, with its first ending', () => {
+    const text = cardText(credit, 123_456)
+    expect(text.kind).toBe('Crédito')
+    expect(text.label).toBe('Por pagar')
+    expect(clean(text.amount)).toBe('$1,234.56')
+    expect(text.lastFour).toBe('1111')
+    expect(clean(text.ariaLabel)).toBe('Tarjeta Prueba, crédito terminación 1111. Por pagar $1,234.56')
+  })
+
+  it('says "A favor" when the card owes you', () => {
+    const text = cardText(credit, -5_000)
+    expect(text.label).toBe('A favor')
+    expect(clean(text.amount)).toBe('$50.00')
+  })
+
+  it('shows what is available on other accounts', () => {
+    const text = cardText(cash, 80_000)
+    expect(text.kind).toBe('Efectivo')
+    expect(text.label).toBe('Disponible')
+    expect(text.lastFour).toBeNull()
+  })
+
+  it('waits for the balance', () => {
+    expect(cardText(cash, undefined).amount).toBe('…')
   })
 })

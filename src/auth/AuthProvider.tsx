@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { queryClient } from '../lib/queryClient'
 import { supabase } from '../lib/supabase'
 import { AuthContext } from './authContext'
+import { ACTIVE_CARD_KEY } from '../features/home/useActiveCard'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -22,6 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_OUT') {
         queryClient.clear()
         localStorage.removeItem('lastAccountId')
+        localStorage.removeItem(ACTIVE_CARD_KEY)
       }
       setSession(newSession)
       setLoading(false)
