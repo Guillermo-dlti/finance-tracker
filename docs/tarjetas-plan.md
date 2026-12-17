@@ -68,7 +68,7 @@ Componente `src/features/home/CardCarousel.tsx`:
 - [x] **2. Arrastre.** Pointer events, seguimiento al dedo sin transición, umbral de 60 px y velocidad, resistencia en los extremos, transición de 560 ms, teclado y `prefers-reduced-motion`. Pruebas de `releaseIndex`/`dragOffset` y una de componente (arrastre simulado con `fireEvent.pointer*`).
 - [x] **3. Recientes por tarjeta.** El hook con `accountId`, el título "Recientes · {tipo o nombre}", "Ver todos" con la cuenta y el fundido. Prueba del hook (filtro y clave).
 - [x] **4. Abrir el detalle.** Navegación con View Transitions, `view-transition-name` en la tarjeta activa y en la del detalle, animaciones de salida y entrada, `AccountCard` estática arriba en `AccountDetailScreen`, "‹ Inicio" con `navigate(-1)` y respaldo sin View Transitions o con movimiento reducido.
-- [ ] **5. Documentación y limpieza.** `docs/diseno.md`: componente "Carrusel de tarjetas", Inicio y Detalle de cuenta en "Estructura de pantallas" y la transición en "Movimiento". Borrar `accountSummary` si quedó sin uso.
+- [x] **5. Documentación y limpieza.** `docs/diseno.md`: componente "Carrusel de tarjetas", Inicio y Detalle de cuenta en "Estructura de pantallas" y la transición en "Movimiento". Borrar `accountSummary` si quedó sin uso (se borró). Al regresar del detalle, esa cuenta queda al frente en Inicio, aunque el detalle no se haya abierto desde ahí.
 
 ## Archivos
 

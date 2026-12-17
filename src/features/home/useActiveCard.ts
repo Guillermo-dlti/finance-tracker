@@ -3,6 +3,15 @@ import { useCallback, useState } from 'react'
 /** Key of the last card in front of the Home carousel; cleared on sign out. */
 export const ACTIVE_CARD_KEY = 'homeCardAccountId'
 
+/** Puts a card in front for the next time Home shows (e.g. back from its detail). */
+export function rememberActiveCard(key: string) {
+  try {
+    localStorage.setItem(ACTIVE_CARD_KEY, key)
+  } catch {
+    // Private mode: it just isn't remembered.
+  }
+}
+
 function read(): string | null {
   try {
     return localStorage.getItem(ACTIVE_CARD_KEY)
@@ -25,11 +34,7 @@ export function useActiveCard(keys: string[]): [number, (index: number) => void]
       const nextKey = keys[next]
       if (nextKey === undefined) return
       setKey(nextKey)
-      try {
-        localStorage.setItem(ACTIVE_CARD_KEY, nextKey)
-      } catch {
-        // Private mode: it just isn't remembered.
-      }
+      rememberActiveCard(nextKey)
     },
     [keys],
   )

@@ -9,6 +9,7 @@ import { useLookups } from '../data/lookups'
 import { useAccountTransactionsSince, useTransactions } from '../data/transactions'
 import { AccountCard } from '../features/home/AccountCard'
 import { paymentDate } from '../features/home/homeText'
+import { rememberActiveCard } from '../features/home/useActiveCard'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { monthLabel } from '../features/transactions/budgetMonth'
 import { groupByDay } from '../features/transactions/groupByDay'
@@ -68,6 +69,8 @@ function AccountDetail({ account }: { account: Account }) {
   // back and this link land on the same Home, and the card flies back to it.
   const onBack = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault()
+    // Home shows this card in front, so the card flies back to itself.
+    rememberActiveCard(account.id)
     navigateWithTransition(() => (fromHome ? navigate(-1) : navigate('/')), 'close')
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BudgetTicket } from '../../lib/budget'
-import { accountSummary, cardText, homeHero, paymentDate, recentLabel } from './homeText'
+import { cardText, homeHero, paymentDate, recentLabel } from './homeText'
 
 const clean = (s: string | null | undefined) => s?.replace(/\s/g, ' ') ?? null
 
@@ -43,35 +43,6 @@ describe('paymentDate', () => {
   it('is the day after the current period closes', () => {
     expect(paymentDate('2026-12-14', 4)).toBe('2027-01-05')
     expect(paymentDate('2026-12-03', 4)).toBe('2026-12-05')
-  })
-})
-
-describe('accountSummary', () => {
-  it('shows a debit balance as available', () => {
-    const s = accountSummary({ type: 'debit', statement_day: null }, 123_456, '2026-12-14')
-    expect(s.subtitle).toBe('Disponible')
-    expect(clean(s.value)).toBe('$1,234.56')
-    expect(s.valueSub).toBeUndefined()
-  })
-
-  it('shows what a card owes and when it is paid', () => {
-    const s = accountSummary({ type: 'credit', statement_day: 4 }, 50_000, '2026-12-14')
-    expect(s.subtitle).toBe('Pagas el 5 ene')
-    expect(clean(s.value)).toBe('$500.00')
-    expect(s.valueSub).toBe('por pagar')
-  })
-
-  it('shows a credit in favor', () => {
-    const s = accountSummary({ type: 'credit', statement_day: 4 }, -1_000, '2026-12-14')
-    expect(clean(s.value)).toBe('$10.00')
-    expect(s.valueSub).toBe('a favor')
-  })
-
-  it('waits for the balance', () => {
-    expect(accountSummary({ type: 'credit', statement_day: null }, undefined, '2026-12-14')).toEqual({
-      subtitle: 'Crédito',
-      value: '…',
-    })
   })
 })
 

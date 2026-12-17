@@ -30,6 +30,16 @@ Grises para categorías (de mayor a menor gasto): `#1C1C1E`, `#48484A`, `#8E8E93
 
 Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
 
+Tarjetas de cuenta (`--card-*`), monocromas por tipo; el acento solo aparece en la capa de enfrente del logo de crédito:
+
+| Tipo | Fondo claro | Fondo oscuro | Texto | Logo (atrás → enfrente) |
+| --- | --- | --- | --- | --- |
+| Crédito | `#26262A → #0E0E10` | `#3A3A3E → #1C1C1F` | `#F5F5F7` | `#48484A`, `#8E8E93`, `#A4B46A` (oscuro: `#5A5A5E` atrás) |
+| Débito | `#8A8A90 → #4E4E53` | `#7C7C82 → #45454A` | `#FFFFFF` | blancos al 35 / 60 / 90 % |
+| Efectivo | `#F7F7F9 → #DCDCE1` | `#C7C7CC → #A1A1A6` | `#111111` | `#C7C7CC`, `#8E8E93`, `#48484A` (oscuro: `#E5E5EA`, `#8E8E93`, `#3A3A3C`) |
+
+Degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % en oscuro) y un borde de luz `inset 0 1px 0` blanco al 12 %; en oscuro, además, un contorno de 1 px blanco al 8 % para que no se pierdan sobre el negro.
+
 ## Tipografía
 
 - `-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif` (en iPhone es SF Pro).
@@ -67,6 +77,13 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
 - **Estado vacío de Por revisar**: "Todo al día" con un círculo que aparece y una palomita que se dibuja.
 - **Sugerencia de pago** (tarjeta de Por revisar): bloque en acento suave arriba de la tarjeta, como el de posible duplicado: "¿Es el pago de {nombre}?" en seminegrita y debajo "$X de $Y pendientes" en gris, con "Sí, ligar" (botón principal) y "No" (enlace). Si hay remitente que recordar, entre el texto y los botones va un grupo blanco con el interruptor "Recordar esta cuenta para {persona}" (y su nota en gris cuando viene apagado). En "Pago de deuda" del formulario, el mismo interruptor va como segunda fila del grupo de la persona. Deslizar a la derecha sigue confirmando sin ligar.
 - **Fila de deuda** (Personas): descripción y "tipo · fecha" a la izquierda, lo pendiente a la derecha, y debajo "Pagado $X de $Y" con la barra de progreso de 6 px. Las saldadas van en "Saldadas (N)", plegada.
+- **Tarjeta de cuenta**: 300×190, radio 18, padding 18×20, color según el tipo (tabla de tokens). Arriba a la izquierda el logo de Stack (las tres capas, 27 px) y a la derecha el tipo en mayúsculas de 11 px con espaciado de 1.2 px; al centro "Por pagar" / "A favor" (crédito) o "Disponible" en 13 px y el saldo en 30 px bold con `tabular-nums`; abajo el nombre a la izquierda y "· 1234" (la primera terminación, si hay) a la derecha. Sin marca del banco. Un brillo radial blanco muy suave se desliza de lado según la posición de la tarjeta, como luz sobre plástico. Se usa en el carrusel de Inicio y arriba del detalle de cuenta.
+- **Carrusel de tarjetas** (Inicio): las cuentas activas como tarjetas, más una tarjeta punteada "Agregar cuenta" al final (fondo del color de la pantalla, abre el alta de cuenta). Ocupa todo el ancho, con `perspective: 1100px` y `touch-action: pan-y` (el desplazamiento vertical sigue siendo de la página).
+  - Cada tarjeta está a `o = i − activa + arrastre/250` cartas del frente: `translate3d(o·250px, 0, −|o|·140px) rotateY(−o·24°)`, opaca hasta |o| = 1 y transparente desde 1.7, `z-index` por cercanía. Solo `transform` y `opacity`, escritos directo en el DOM (sin re-render mientras se arrastra).
+  - Arrastre de lado (se decide a los 8 px): la tarjeta sigue al dedo sin transición y con resistencia de 0.35 más allá de la primera o la última. Al soltar cambia de tarjeta si pasó de 60 px o fue un jalón rápido (0.5 px/ms), y se acomoda en 560 ms con `cubic-bezier(.2, .85, .25, 1)`.
+  - Tocar una tarjeta de atrás la trae al frente; tocar la del frente (sin moverse más de 6 px) abre su detalle. Debajo, puntos de paginación (`role="tab"` con el nombre de la cuenta): 6 px en gris, el activo una píldora de 18 px en acento. Las flechas del teclado también cambian de tarjeta.
+  - Recuerda la última tarjeta al frente (`localStorage`, por id; se borra al cerrar sesión).
+  - Con movimiento reducido no hay giro ni profundidad: solo se desliza.
 
 ## Ícono de la app
 
@@ -80,7 +97,7 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
 
 ## Estructura de pantallas
 
-- **Inicio**: "Diciembre · te quedan", cifra grande, "$X por día · N días", barra de progreso con "Te costó $X / de $Y". Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Cuentas (saldo; en crédito "por pagar" y "Pagas el …"). Recientes (3) con "Ver todos".
+- **Inicio**: "Diciembre · te quedan", cifra grande, "$X por día · N días", barra de progreso con "Te costó $X / de $Y". Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Carrusel de tarjetas de cuentas. Recientes (3) de la tarjeta al frente, con su tipo en el título ("Recientes · Crédito"; el nombre si dos cuentas comparten tipo) y "Ver todos" filtrado por ella; con "Agregar cuenta" al frente, los de todas. Al cambiar de tarjeta la lista anterior se atenúa y la nueva entra con un fundido.
 - **Movimientos**: título grande, pills de mes y cuenta, chips de tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias) desplazables, lista agrupada por día con encabezado en mayúsculas. Fila: descripción; debajo "Categoría · Cuenta"; monto a la derecha (ingresos en acento con +, transferencias en gris sin signo).
 - **Registro rápido**: segmentado Gasto/Ingreso/Transferencia y monto grande centrado arriba; en medio las filas Categoría (selector), Cuenta, Fecha, Descripción y Nota; abajo el teclado numérico y Guardar.
   - En gastos, un botón "¿Alguien te debe parte?" abre su sección: filas Persona (selector) · Monto · quitar, "Dividir en partes iguales" en el encabezado, "+ Agregar persona" y, al pie, "Te toca $X. El gasto cuenta completo hasta que te paguen." Una parte ya pagada dice "X ya te pagó $Y" y no se quita. Con "Le presté" la sección se llama "¿A quién le prestaste?".
@@ -105,7 +122,7 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
   - Prueba: "Enviar notificación de prueba" en acento, con el resultado debajo.
   - Este dispositivo: "Desactivar en este dispositivo" en rojo, igual que "Cerrar sesión".
 - **Correos de Gmail**: los no reconocidos con su cuerpo y "Marcar como resuelto", y los últimos ignorados.
-- **Detalle de cuenta** (`/cuentas/:id`, desde Inicio): saldo; en crédito, "Al corte" y "Periodo actual" con su rango de fechas; movimientos de la cuenta agrupados por día.
+- **Detalle de cuenta** (`/cuentas/:id`, desde Inicio, "‹ Inicio"): la tarjeta de la cuenta centrada (con su saldo); en crédito, "Pagas el …" debajo y "Al corte" y "Periodo actual" con su rango de fechas; movimientos de la cuenta agrupados por día. Si se abrió desde Inicio, "‹ Inicio" regresa en el historial (igual que el regreso del sistema).
 
 ## Movimiento
 
@@ -114,4 +131,5 @@ Modo oscuro: `prefers-color-scheme`, todos los colores como variables CSS.
 - Lo que sigue al dedo (hoja, filas, deslizar para recargar, rebote al final) se mueve sin transición mientras se arrastra y suelta con resorte.
 - Las barras de progreso y de gráficas crecen desde cero al aparecer, sin cambiar ningún ancho calculado.
 - `prefers-reduced-motion: reduce` apaga todas las animaciones y transiciones (regla global en `base.css`). El llenado de "mantener presionado" sí se ve, porque es información, no adorno. Los arrastres siguen al dedo pero regresan sin resorte, y el rebote de un desplazamiento rápido no aparece.
-- Cada gesto tiene un botón equivalente (Borrar en la hoja de edición, Confirmar y Descartar en la tarjeta, Seleccionar en Movimientos).
+- **De la tarjeta al detalle** (View Transitions, Safari 18+): la tarjeta del frente vuela al encabezado del detalle (`view-transition-name: account-card`, 560 ms con la curva del carrusel) mientras Inicio se va hacia atrás (escala 0.94) y se desvanece en 220 ms, y el detalle entra desde 120 px abajo 60 ms después. Al regresar, al revés. La barra de pestañas y el + no se mueven. El detalle se abre arriba y al volver Inicio regresa a donde estaba. Sin soporte o con movimiento reducido, solo cambia de pantalla.
+- Cada gesto tiene un botón equivalente (Borrar en la hoja de edición, Confirmar y Descartar en la tarjeta, Seleccionar en Movimientos, los puntos del carrusel).

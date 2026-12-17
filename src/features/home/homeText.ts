@@ -1,5 +1,5 @@
 import type { BudgetTicket } from '../../lib/budget'
-import { addDays, creditPeriod, formatShortDate } from '../../lib/dates'
+import { addDays, creditPeriod } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import { ACCOUNT_TYPE_LABELS, type Account } from '../../lib/types'
 import { budgetHero, type BudgetHero } from '../budget/budgetText'
@@ -21,34 +21,6 @@ export function homeHero(ticket: BudgetTicket, month: string): HomeHero {
 /** Payment day of a credit card: the day after the current period closes. */
 export function paymentDate(today: string, statementDay: number): string {
   return addDays(creditPeriod(today, statementDay).end, 1)
-}
-
-export interface AccountSummary {
-  subtitle: string
-  value: string
-  /** "por pagar" / "a favor" under a credit balance. */
-  valueSub?: string
-}
-
-/** Texts of an account row in Home: available money, or what a card owes. */
-export function accountSummary(
-  account: Pick<Account, 'type' | 'statement_day'>,
-  balance: number | undefined,
-  today: string,
-): AccountSummary {
-  if (account.type !== 'credit') {
-    return { subtitle: 'Disponible', value: balance === undefined ? '…' : formatCents(balance) }
-  }
-  const subtitle =
-    account.statement_day !== null
-      ? `Pagas el ${formatShortDate(paymentDate(today, account.statement_day))}`
-      : 'Crédito'
-  if (balance === undefined) return { subtitle, value: '…' }
-  return {
-    subtitle,
-    value: formatCents(Math.abs(balance)),
-    valueSub: balance < 0 ? 'a favor' : 'por pagar',
-  }
 }
 
 export interface CardText {
