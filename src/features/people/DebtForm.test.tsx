@@ -113,6 +113,16 @@ describe('DebtForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Escribe un monto mayor a cero.')
   })
 
+  it('folds the pad away while another row is used', async () => {
+    const { user } = setup()
+    const pad = () => screen.queryByRole('group', { name: 'Teclado numérico' })
+    expect(pad()).toBeInTheDocument()
+    await user.click(screen.getByRole('textbox', { name: 'Descripción' }))
+    expect(pad()).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Editar monto' }))
+    expect(pad()).toBeInTheDocument()
+  })
+
   it('keeps a debt with payments from going below what was paid, and locks its kind', async () => {
     const debt = {
       id: 'd1',
@@ -129,6 +139,9 @@ describe('DebtForm', () => {
     expect(screen.queryByRole('radio', { name: 'Te debe' })).toBeNull()
     expect(screen.queryByRole('radio', { name: 'Un gasto mío' })).toBeNull()
     expect(screen.getByText('Me prestaron dinero')).toBeInTheDocument()
+    // Editing starts with the pad folded: the amount brings it out.
+    expect(screen.queryByRole('group', { name: 'Teclado numérico' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Editar monto' }))
     for (let i = 0; i < 6; i++) await user.click(screen.getByRole('button', { name: 'Borrar' }))
     await typeAmount(user, '50')
     await save(user)

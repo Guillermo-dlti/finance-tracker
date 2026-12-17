@@ -1,4 +1,4 @@
-import { useState, type FocusEvent, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { CategoryRow } from '../../components/CategoryPicker'
 import { DateRow, TextRow } from '../../components/FormRows'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -10,6 +10,7 @@ import type { Category, DebtBalance, DebtDirection, IOweKind } from '../../lib/t
 import { AmountReadout } from '../transactions/AmountReadout'
 import { NumberPad } from '../transactions/NumberPad'
 import { pressKey, type PadKey } from '../transactions/keypad'
+import { useAmountPad } from '../transactions/useAmountPad'
 import { debtBudgetNote } from './debtText'
 
 const DIRECTIONS: { value: DebtDirection; label: string }[] = [
@@ -54,7 +55,8 @@ export function DebtForm({
   const [categoryId, setCategoryId] = useState<string | null>(initial?.category_id ?? null)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [shake, setShake] = useState(0)
-  const [typingText, setTypingText] = useState(false)
+  // The pad is out for a new debt; an edit starts with every row in view.
+  const pad = useAmountPad(!initial)
 
   // A debt with payments keeps its direction and kind (the database checks it).
   const locked = (initial?.paid_cents ?? 0) > 0
@@ -76,6 +78,7 @@ export function DebtForm({
     const cents = parseAmountToCents(amount)
     if (!cents || cents <= 0) {
       setShake((n) => n + 1)
+      pad.show()
       return setValidationError('Escribe un monto mayor a cero.')
     }
     if (initial && cents < initial.paid_cents) {
@@ -109,16 +112,12 @@ export function DebtForm({
     )
   }
 
-  const isTextField = (e: FocusEvent) =>
-    e.target instanceof HTMLInputElement && e.target.type === 'text'
   const error = validationError ?? (save.error ? dbErrorMessage(save.error) : null)
 
   return (
     <form
-      className={`quick-entry${typingText ? ' quick-entry--typing' : ''}`}
+      className="quick-entry"
       onSubmit={handleSubmit}
-      onFocus={(e) => isTextField(e) && setTypingText(true)}
-      onBlur={(e) => isTextField(e) && setTypingText(false)}
       noValidate
     >
       <div className="quick-entry__top">
@@ -138,10 +137,14 @@ export function DebtForm({
             }}
           />
         )}
-        <AmountReadout value={amount} shake={shake} />
+        <AmountReadout
+          value={amount}
+          shake={shake}
+          pad={{ open: pad.open, id: pad.padId, onShow: pad.show }}
+        />
       </div>
 
-      <div className="quick-entry__scroll">
+      <div className="quick-entry__scroll" {...pad.rowsProps}>
         <div className="group">
           <TextRow
             label="Descripción"
@@ -211,7 +214,7 @@ export function DebtForm({
             {error}
           </p>
         )}
-        {!typingText && <NumberPad onKey={press} />}
+        <NumberPad id={pad.padId} open={pad.open} onKey={press} />
         <button className="button button--primary" type="submit" disabled={save.isPending}>
           {save.isPending ? 'Guardando…' : 'Guardar'}
         </button>

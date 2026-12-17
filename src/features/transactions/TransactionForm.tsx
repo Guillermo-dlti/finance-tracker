@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type FocusEvent, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from 'react'
 import { CategoryRow } from '../../components/CategoryPicker'
 import { DateRow, SelectRow, TextRow } from '../../components/FormRows'
 import { HoldButton } from '../../components/HoldButton'
@@ -31,6 +31,7 @@ import {
 import { AmountReadout } from './AmountReadout'
 import { keyFromKeyboard, pressKey, type PadKey } from './keypad'
 import { NumberPad } from './NumberPad'
+import { useAmountPad } from './useAmountPad'
 import { IncomeBudgetFields } from './IncomeBudgetFields'
 import { budgetMonthFromDb, resolveBudgetMonth } from './budgetMonth'
 import { splitRowsFromDb, splitsToDb, type SplitRow } from './refundSplits'
@@ -158,8 +159,8 @@ export function TransactionForm({
   const [validationError, setValidationError] = useState<string | null>(null)
   // Bumped to shake the amount (a refused key, or saving without an amount).
   const [shake, setShake] = useState(0)
-  // While Descripción or Nota is focused the system keyboard takes over.
-  const [typingText, setTypingText] = useState(false)
+  // The pad is out for a new movement; an edit starts with every row in view.
+  const pad = useAmountPad(!initial)
   const formRef = useRef<HTMLFormElement>(null)
 
   function press(key: PadKey) {
@@ -171,7 +172,10 @@ export function TransactionForm({
 
   // A physical keyboard types the amount too (desktop), unless a text field
   // has the focus or another sheet (the category picker) is on top.
-  const onPhysicalKey = useEffectEvent((key: PadKey) => press(key))
+  const onPhysicalKey = useEffectEvent((key: PadKey) => {
+    if (!pad.open) pad.show()
+    press(key)
+  })
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -262,6 +266,7 @@ export function TransactionForm({
     event.preventDefault()
     if (!cents || cents <= 0) {
       setShake((n) => n + 1)
+      pad.show()
       return setValidationError('Escribe un monto mayor a cero.')
     }
     if (!accountId) return setValidationError('Elige una cuenta.')
@@ -333,16 +338,11 @@ export function TransactionForm({
   const accountChoices = accountOptions.map((a) => ({ value: a.id, label: a.name }))
   const categoriesById = new Map(categories.map((c) => [c.id, c]))
 
-  const isTextField = (e: FocusEvent) =>
-    e.target instanceof HTMLInputElement && e.target.type === 'text'
-
   return (
     <form
       ref={formRef}
-      className={`quick-entry${typingText ? ' quick-entry--typing' : ''}`}
+      className="quick-entry"
       onSubmit={handleSubmit}
-      onFocus={(e) => isTextField(e) && setTypingText(true)}
-      onBlur={(e) => isTextField(e) && setTypingText(false)}
       noValidate
     >
       {/* Always in view: the type and the amount. */}
@@ -354,10 +354,14 @@ export function TransactionForm({
           value={type}
           onChange={changeType}
         />
-        <AmountReadout value={amount} shake={shake} />
+        <AmountReadout
+          value={amount}
+          shake={shake}
+          pad={{ open: pad.open, id: pad.padId, onShow: pad.show }}
+        />
       </div>
 
-      <div className="quick-entry__scroll">
+      <div className="quick-entry__scroll" {...pad.rowsProps}>
         <div className="group">
           {type !== 'transfer' && (
             <CategoryRow
@@ -460,7 +464,7 @@ export function TransactionForm({
             {shownError}
           </p>
         )}
-        {!typingText && <NumberPad onKey={press} />}
+        <NumberPad id={pad.padId} open={pad.open} onKey={press} />
         <button className="button button--primary" type="submit" disabled={submitting || deleting}>
           {submitting ? 'Guardando…' : 'Guardar'}
         </button>

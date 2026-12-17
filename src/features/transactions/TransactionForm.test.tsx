@@ -144,9 +144,98 @@ describe('TransactionForm', () => {
     expect(screen.getByRole('status', { name: 'Monto' })).toHaveTextContent('$42.50')
 
     await pickCategory(user, 'Comida')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    // The pad stays folded; a key typed on the keyboard brings it back.
+    expect(screen.queryByRole('group', { name: 'Teclado numérico' })).not.toBeInTheDocument()
+    await user.keyboard('{Backspace}')
     expect(screen.getByRole('group', { name: 'Teclado numérico' })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Monto' })).toHaveTextContent('$42.00')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 4250, note: '7' }), {})
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 4200, note: '7' }), {})
+  })
+
+  describe('number pad', () => {
+    const pad = () => screen.queryByRole('group', { name: 'Teclado numérico' })
+    const editAmount = () => screen.getByRole('button', { name: 'Editar monto' })
+
+    it('is out for a new movement and folds away when another row is touched', async () => {
+      const { user } = setup()
+      expect(pad()).toBeInTheDocument()
+      expect(editAmount()).toHaveAttribute('aria-expanded', 'true')
+
+      await pickCategory(user, 'Comida')
+      expect(pad()).not.toBeInTheDocument()
+      expect(editAmount()).toHaveAttribute('aria-expanded', 'false')
+
+      // Touching the big amount brings it back.
+      await user.click(editAmount())
+      expect(pad()).toBeInTheDocument()
+
+      // Any row: the account, the date, a text field, "¿Alguien te debe parte?".
+      await user.click(screen.getByRole('combobox', { name: 'Cuenta' }))
+      expect(pad()).not.toBeInTheDocument()
+      await user.click(editAmount())
+      await user.click(screen.getByRole('textbox', { name: 'Descripción' }))
+      expect(pad()).not.toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Descripción' })).toHaveFocus()
+
+      // Back to the amount: the text field lets go of the system keyboard.
+      await user.click(editAmount())
+      expect(pad()).toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Descripción' })).not.toHaveFocus()
+    })
+
+    it('keeps "Guardar" in reach while folded, and the type choice leaves it as it is', async () => {
+      const { user } = setup()
+      await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
+      expect(pad()).toBeInTheDocument()
+      await user.click(screen.getByLabelText('Fecha'))
+      expect(pad()).not.toBeInTheDocument()
+      await user.click(screen.getByRole('radio', { name: 'Transferencia' }))
+      expect(pad()).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
+    })
+
+    it('comes back when saving without an amount', async () => {
+      const { onSubmit, user } = setup()
+      await pickCategory(user, 'Comida')
+      expect(pad()).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+      expect(screen.getByRole('alert')).toHaveTextContent('Escribe un monto mayor a cero.')
+      expect(pad()).toBeInTheDocument()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('starts folded when editing a movement', async () => {
+      const { user } = setup({
+        initial: {
+          ...base,
+          id: 'tx-1',
+          type: 'expense',
+          amount_cents: 2550,
+          occurred_on: '2026-12-01',
+          account_id: 'acc-credit',
+          to_account_id: null,
+          category_id: 'cat-food',
+          description: null,
+          note: null,
+          status: 'confirmed',
+          source: 'manual',
+          email_message_id: null,
+          merchant: null,
+          possible_duplicate_of: null,
+          budget_month: null,
+          refund_splits: [],
+          concept: null,
+        },
+      })
+      expect(pad()).not.toBeInTheDocument()
+      expect(editAmount()).toHaveAttribute('aria-expanded', 'false')
+      await user.click(editAmount())
+      await user.click(screen.getByRole('button', { name: 'Borrar' }))
+      await typeAmount(user, '9')
+      expect(screen.getByRole('status', { name: 'Monto' })).toHaveTextContent('$25.59')
+    })
   })
 
   it('saves a transfer without category', async () => {

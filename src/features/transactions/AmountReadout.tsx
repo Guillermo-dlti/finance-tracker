@@ -11,7 +11,16 @@ const prefersReducedMotion = () =>
  * is typed in the text color, the missing cents in gray. The newest digit
  * pops in; `shake` (a counter) shakes the amount when a key is refused.
  */
-export function AmountReadout({ value, shake }: { value: string; shake: number }) {
+export function AmountReadout({
+  value,
+  shake,
+  pad,
+}: {
+  value: string
+  shake: number
+  /** The number pad it opens when touched: whether it is out, and its id. */
+  pad?: { open: boolean; id: string; onShow: () => void }
+}) {
   const figureRef = useRef<HTMLOutputElement>(null)
 
   useEffect(() => {
@@ -33,6 +42,17 @@ export function AmountReadout({ value, shake }: { value: string; shake: number }
   const empty = value === ''
   return (
     <div className="amount-readout">
+      {pad && (
+        // Lies over the whole amount, so the live readout stays its own element.
+        <button
+          type="button"
+          className="amount-readout__edit"
+          aria-label="Editar monto"
+          aria-expanded={pad.open}
+          aria-controls={pad.id}
+          onClick={pad.onShow}
+        />
+      )}
       <span className="amount-readout__label" aria-hidden="true">
         Monto
       </span>
