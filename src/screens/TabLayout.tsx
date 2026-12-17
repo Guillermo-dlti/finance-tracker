@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { Icon } from '../components/Icon'
 import { PullToRefresh } from '../components/PullToRefresh'
 import { TabBar } from '../components/TabBar'
+import { routeCommitted } from '../lib/viewTransition'
 import { syncPushSubscription } from '../data/notifications'
 import { TransactionSheetProvider } from '../features/transactions/TransactionSheetProvider'
 import { UndoDeleteProvider } from '../features/transactions/UndoDelete'
@@ -12,7 +13,12 @@ import { useTransactionSheet } from '../features/transactions/sheetContext'
 const REFRESHABLE = ['/', '/movimientos', '/presupuesto', '/mas']
 
 export function TabLayout() {
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
+
+  // A view transition waits for the new screen (lib/viewTransition.ts).
+  useLayoutEffect(() => {
+    routeCommitted()
+  }, [key])
 
   // Keeps this device's push subscription saved (docs/notificaciones.md).
   useEffect(() => {

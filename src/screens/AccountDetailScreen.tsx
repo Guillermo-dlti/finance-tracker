@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router'
+import type { MouseEvent } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { BackHeader } from '../components/BackHeader'
 import { GroupedSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
@@ -6,6 +7,7 @@ import { QueryState } from '../components/QueryState'
 import { useAccountBalances } from '../data/accounts'
 import { useLookups } from '../data/lookups'
 import { useAccountTransactionsSince, useTransactions } from '../data/transactions'
+import { AccountCard } from '../features/home/AccountCard'
 import { paymentDate } from '../features/home/homeText'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { monthLabel } from '../features/transactions/budgetMonth'
@@ -23,6 +25,7 @@ import {
   type Period,
 } from '../lib/dates'
 import { formatCents } from '../lib/money'
+import { navigateWithTransition } from '../lib/viewTransition'
 import type { Account } from '../lib/types'
 
 const range = (p: Period) => `${formatShortDate(p.start)} – ${formatShortDate(p.end)}`
@@ -58,19 +61,22 @@ function AccountDetail({ account }: { account: Account }) {
   const balances = useAccountBalances()
   const balance = balances.data?.get(account.id)
   const isCredit = account.type === 'credit'
+  const navigate = useNavigate()
+  const fromHome = (useLocation().state as { from?: string } | null)?.from === '/'
 
-  let label = 'Disponible'
-  if (isCredit) label = balance !== undefined && balance < 0 ? 'A favor' : 'Por pagar'
+  // Opened from a Home card: back is a step back in history, so the system's
+  // back and this link land on the same Home, and the card flies back to it.
+  const onBack = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault()
+    navigateWithTransition(() => (fromHome ? navigate(-1) : navigate('/')), 'close')
+  }
 
   return (
     <main className="screen">
-      <BackHeader title={account.name} backTo="/" backLabel="Inicio" />
+      <BackHeader title={account.name} backTo="/" backLabel="Inicio" onBack={onBack} />
 
-      <div className="account-hero">
-        <p className="hero-label">{label}</p>
-        <p className="hero-number">
-          {balance === undefined ? '…' : formatCents(isCredit ? Math.abs(balance) : balance)}
-        </p>
+      <div className="account-detail__card">
+        <AccountCard account={account} balance={balance} />
         {isCredit && account.statement_day !== null && (
           <p className="hero-sub">
             Pagas el {formatShortDate(paymentDate(today, account.statement_day))}

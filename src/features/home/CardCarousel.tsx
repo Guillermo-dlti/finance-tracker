@@ -73,6 +73,8 @@ export function CardCarousel({
       slot.style.opacity = String(pose.opacity)
       slot.style.zIndex = String(pose.zIndex)
       slot.style.pointerEvents = pose.opacity === 0 ? 'none' : ''
+      // The front card flies to the account detail (lib/viewTransition.ts).
+      slot.style.viewTransitionName = index === front && dragPx === 0 ? 'account-card' : ''
       const shine = slot.querySelector<HTMLElement>('.account-card__shine')
       if (shine) shine.style.transform = `translate3d(${pose.shineX}px, 0px, 0px)`
     })

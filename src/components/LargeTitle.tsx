@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Icon } from './Icon'
 
@@ -19,8 +19,11 @@ export function LargeTitle({
   action,
 }: {
   title: string
-  /** Link to the parent screen, e.g. { to: '/mas', label: 'Más' }. */
-  back?: { to: string; label: string }
+  /**
+   * Link to the parent screen, e.g. { to: '/mas', label: 'Más' }. `onClick`
+   * may take over (e.g. go back in history with a transition).
+   */
+  back?: { to: string; label: string; onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }
   subtitle?: ReactNode
   /** Control at the right, e.g. "Editar"; also shown in the compact bar. */
   action?: ReactNode
@@ -96,7 +99,12 @@ export function LargeTitle({
       <div ref={barRef} className="nav-bar">
         <span ref={backSideRef} className="nav-bar__side">
           {back && (
-            <Link to={back.to} className="nav-bar__back" aria-label={`Volver a ${back.label}`}>
+            <Link
+              to={back.to}
+              className="nav-bar__back"
+              aria-label={`Volver a ${back.label}`}
+              onClick={back.onClick}
+            >
               <Icon name="chevronLeft" size={22} strokeWidth={2.2} />
               <span ref={backLabelRef} className="nav-bar__back-label">
                 {back.label}
@@ -111,7 +119,12 @@ export function LargeTitle({
       </div>
 
       {back && (
-        <Link to={back.to} className="back-header__back" aria-label={`Volver a ${back.label}`}>
+        <Link
+          to={back.to}
+          className="back-header__back"
+          aria-label={`Volver a ${back.label}`}
+          onClick={back.onClick}
+        >
           <Icon name="chevronLeft" size={22} strokeWidth={2.2} />
           {back.label}
         </Link>

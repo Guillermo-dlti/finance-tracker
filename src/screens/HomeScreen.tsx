@@ -19,6 +19,7 @@ import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { useVisibleTransactions } from '../features/transactions/undoContext'
 import { budgetTicket } from '../lib/budget'
+import { navigateWithTransition } from '../lib/viewTransition'
 import { monthOf, todayLocal } from '../lib/dates'
 import { formatCents } from '../lib/money'
 import type { Account, Category } from '../lib/types'
@@ -264,7 +265,11 @@ function AccountCards({
         onActiveChange={onActiveChange}
         onOpen={(index) => {
           const card = cards[index]
-          navigate(card.key === ADD_CARD ? '/mas/cuentas/nueva' : `/cuentas/${card.key}`)
+          if (card.key === ADD_CARD) return navigate('/mas/cuentas/nueva')
+          navigateWithTransition(
+            () => navigate(`/cuentas/${card.key}`, { state: { from: '/' } }),
+            'open',
+          )
         }}
       />
     </section>
