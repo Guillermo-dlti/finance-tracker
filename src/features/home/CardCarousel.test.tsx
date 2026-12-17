@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CardCarousel, type CarouselCard } from './CardCarousel'
 
 // Fake accounts only.
@@ -80,5 +80,87 @@ describe('CardCarousel', () => {
     expect(onChange).not.toHaveBeenCalled()
     fireEvent.keyDown(front, { key: 'ArrowRight' })
     expect(onChange).toHaveBeenCalledWith(1)
+  })
+})
+
+describe('CardCarousel drag', () => {
+  let now = 0
+  beforeEach(() => {
+    now = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** Presses the stage and moves `dx` in steps of `ms` each, then lets go. */
+  function swipe(root: HTMLElement, dx: number, { steps = 5, ms = 40, dy = 0, release = true } = {}) {
+    fireEvent.pointerDown(root, { pointerId: 1, clientX: 200, clientY: 300, button: 0 })
+    for (let i = 1; i <= steps; i++) {
+      now += ms
+      fireEvent.pointerMove(root, {
+        pointerId: 1,
+        clientX: 200 + (dx * i) / steps,
+        clientY: 300 + (dy * i) / steps,
+      })
+    }
+    if (release) fireEvent.pointerUp(root, { pointerId: 1 })
+  }
+
+  const rootOf = (slots: HTMLElement[]) => slots[0].closest('.card-carousel') as HTMLElement
+
+  it('changes card when dragged past 60 px', () => {
+    const { onChange, slots } = setup()
+    swipe(rootOf(slots), -100)
+    expect(onChange).toHaveBeenCalledWith(1)
+    expect(slots[1].style.transform).toBe('translate3d(0px, 0px, 0px) rotateY(0deg)')
+  })
+
+  it('goes back to the same card after a short, slow drag', () => {
+    const { onChange, slots } = setup(1)
+    swipe(rootOf(slots), 40, { steps: 4, ms: 200 })
+    expect(onChange).not.toHaveBeenCalled()
+    expect(slots[1].style.transform).toBe('translate3d(0px, 0px, 0px) rotateY(0deg)')
+  })
+
+  it('changes card on a short, fast flick', () => {
+    const { onChange, slots } = setup(1)
+    swipe(rootOf(slots), 40, { steps: 4, ms: 10 })
+    expect(onChange).toHaveBeenCalledWith(0)
+  })
+
+  it('stays on the first card when pulled past it', () => {
+    const { onChange, slots } = setup()
+    swipe(rootOf(slots), 200)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('marks itself as dragging only while a sideways drag lasts', () => {
+    const { slots } = setup()
+    const root = rootOf(slots)
+    swipe(root, -50, { release: false })
+    expect(root).toHaveAttribute('data-dragging')
+    fireEvent.pointerUp(root, { pointerId: 1 })
+    expect(root).not.toHaveAttribute('data-dragging')
+  })
+
+  it('leaves a vertical move to the page', () => {
+    const { onChange, slots } = setup()
+    const root = rootOf(slots)
+    swipe(root, -20, { dy: 120 })
+    expect(root).not.toHaveAttribute('data-dragging')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('does not open the card a drag ends on', () => {
+    const { onOpen, slots } = setup()
+    swipe(rootOf(slots), -30, { ms: 200 })
+    fireEvent.click(slots[0])
+    expect(onOpen).not.toHaveBeenCalled()
+    // The next tap is a tap again.
+    fireEvent.pointerDown(slots[0], { pointerId: 2, clientX: 200, clientY: 300 })
+    fireEvent.pointerUp(slots[0], { pointerId: 2 })
+    fireEvent.click(slots[0])
+    expect(onOpen).toHaveBeenCalledWith(0)
   })
 })

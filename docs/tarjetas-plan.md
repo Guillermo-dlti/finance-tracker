@@ -65,7 +65,7 @@ Componente `src/features/home/CardCarousel.tsx`:
 ## Etapas (un commit por etapa, sin push)
 
 - [x] **1. Tarjeta y carrusel estático.** Guardar este plan en `docs/tarjetas-plan.md`. `AccountCard` (tipos, colores claro/oscuro, logo, brillo), `cardGeometry.ts` con sus pruebas y `CardCarousel` con poses, puntos y toques para cambiar de tarjeta (sin arrastre aún). Reemplaza las filas de cuentas en Inicio y recuerda la última tarjeta.
-- [ ] **2. Arrastre.** Pointer events, seguimiento al dedo sin transición, umbral de 60 px y velocidad, resistencia en los extremos, transición de 560 ms, teclado y `prefers-reduced-motion`. Pruebas de `releaseIndex`/`dragOffset` y una de componente (arrastre simulado con `fireEvent.pointer*`).
+- [x] **2. Arrastre.** Pointer events, seguimiento al dedo sin transición, umbral de 60 px y velocidad, resistencia en los extremos, transición de 560 ms, teclado y `prefers-reduced-motion`. Pruebas de `releaseIndex`/`dragOffset` y una de componente (arrastre simulado con `fireEvent.pointer*`).
 - [ ] **3. Recientes por tarjeta.** El hook con `accountId`, el título "Recientes · {nombre}", "Ver todos" con la cuenta y el fundido. Prueba del hook (filtro y clave).
 - [ ] **4. Abrir el detalle.** Navegación con View Transitions, `view-transition-name` en la tarjeta activa y en la del detalle, animaciones de salida y entrada, `AccountCard` estática arriba en `AccountDetailScreen`, "‹ Inicio" con `navigate(-1)` y respaldo sin View Transitions o con movimiento reducido.
 - [ ] **5. Documentación y limpieza.** `docs/diseno.md`: componente "Carrusel de tarjetas", Inicio y Detalle de cuenta en "Estructura de pantallas" y la transición en "Movimiento". Borrar `accountSummary` si quedó sin uso.

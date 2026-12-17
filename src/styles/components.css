@@ -1666,7 +1666,8 @@ body[data-selecting] .fab {
   justify-content: center;
   gap: 8px;
   border: 1.5px dashed var(--card-add-border);
-  background: none;
+  /* Opaque, so the cards behind it don't show through. */
+  background: var(--bg);
   color: var(--text-2);
   font-size: 16px;
   font-weight: 500;

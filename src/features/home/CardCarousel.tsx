@@ -1,5 +1,13 @@
-import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { cardOffset, cardPose } from './cardGeometry'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+import { TAP_SLOP, cardOffset, cardPose, dragOffset, releaseIndex } from './cardGeometry'
 
 export interface CarouselCard {
   key: string
@@ -12,6 +20,23 @@ export interface CarouselCard {
 
 const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+/** Movement (px) that decides whether a press is a sideways drag or a scroll. */
+const AXIS_SLOP = 8
+/** A pause longer than this (ms) before letting go means no flick. */
+const FLICK_WINDOW = 100
+
+interface Drag {
+  pointerId: number
+  x0: number
+  y0: number
+  axis: 'x' | 'y' | null
+  dx: number
+  lastX: number
+  lastT: number
+  /** px/ms, smoothed. */
+  velocity: number
+}
 
 /**
  * Cards in 3D perspective, the active one in front (docs/diseno.md,
@@ -30,22 +55,100 @@ export function CardCarousel({
   /** The front card was tapped. */
   onOpen: (index: number) => void
 }) {
+  const rootRef = useRef<HTMLDivElement>(null)
   const slotRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const drag = useRef<Drag | null>(null)
+  const frame = useRef(0)
+  /** The press moved: its click is not a tap. */
+  const moved = useRef(false)
+  const count = cards.length
 
-  // Puts every card where it belongs for the active one.
-  useLayoutEffect(() => {
+  /** Writes every card's pose for `front` in front, dragged `dragPx`. */
+  const paint = useCallback((front: number, dragPx: number) => {
     const reduced = reducedMotion()
     slotRefs.current.forEach((slot, index) => {
       if (!slot) return
-      const pose = cardPose(cardOffset(index, activeIndex, 0), reduced)
+      const pose = cardPose(cardOffset(index, front, dragPx), reduced)
       slot.style.transform = pose.transform
       slot.style.opacity = String(pose.opacity)
       slot.style.zIndex = String(pose.zIndex)
       slot.style.pointerEvents = pose.opacity === 0 ? 'none' : ''
       const shine = slot.querySelector<HTMLElement>('.account-card__shine')
-      if (shine) shine.style.transform = `translate3d(${pose.shineX}px, 0, 0)`
+      if (shine) shine.style.transform = `translate3d(${pose.shineX}px, 0px, 0px)`
     })
-  }, [activeIndex, cards.length])
+  }, [])
+
+  // Puts every card where it belongs for the active one.
+  useLayoutEffect(() => {
+    slotRefs.current.length = count
+    paint(activeIndex, 0)
+  }, [activeIndex, count, paint])
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  const endDrag = (letGo: boolean) => {
+    const d = drag.current
+    drag.current = null
+    cancelAnimationFrame(frame.current)
+    if (!d || d.axis !== 'x') return
+    rootRef.current?.removeAttribute('data-dragging')
+    const flick = performance.now() - d.lastT < FLICK_WINDOW ? d.velocity : 0
+    const next = letGo ? releaseIndex(activeIndex, d.dx, flick, count) : activeIndex
+    // Painted now, with transitions back on, so it settles from where the finger left it.
+    paint(next, 0)
+    if (next !== activeIndex) onActiveChange(next)
+  }
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    moved.current = false
+    const now = performance.now()
+    drag.current = {
+      pointerId: e.pointerId,
+      x0: e.clientX,
+      y0: e.clientY,
+      axis: null,
+      dx: 0,
+      lastX: e.clientX,
+      lastT: now,
+      velocity: 0,
+    }
+  }
+
+  const onPointerMove = (e: PointerEvent) => {
+    const d = drag.current
+    if (!d || e.pointerId !== d.pointerId) return
+    const dx = e.clientX - d.x0
+    const dy = e.clientY - d.y0
+    if (Math.abs(dx) > TAP_SLOP || Math.abs(dy) > TAP_SLOP) moved.current = true
+    if (d.axis === null) {
+      if (Math.abs(dx) > AXIS_SLOP && Math.abs(dx) > Math.abs(dy)) {
+        d.axis = 'x'
+        // Only now: a tap must still reach the card under the finger.
+        rootRef.current?.setPointerCapture?.(e.pointerId)
+        rootRef.current?.setAttribute('data-dragging', '')
+      } else if (Math.abs(dy) > AXIS_SLOP) {
+        // The page scrolls; the cards stay put.
+        drag.current = null
+        return
+      } else return
+    }
+    const now = performance.now()
+    if (now > d.lastT) {
+      const instant = (e.clientX - d.lastX) / (now - d.lastT)
+      d.velocity = d.velocity * 0.6 + instant * 0.4
+    }
+    d.lastX = e.clientX
+    d.lastT = now
+    d.dx = dx
+    if (!frame.current) {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0
+        const current = drag.current
+        if (current) paint(activeIndex, dragOffset(current.dx, activeIndex, count))
+      })
+    }
+  }
 
   const select = (index: number) => {
     const next = Math.max(0, Math.min(cards.length - 1, index))
@@ -60,7 +163,23 @@ export function CardCarousel({
   }
 
   return (
-    <div className="card-carousel" onKeyDown={onKeyDown}>
+    <div
+      ref={rootRef}
+      className="card-carousel"
+      onKeyDown={onKeyDown}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={() => endDrag(true)}
+      onPointerCancel={() => endDrag(false)}
+      onLostPointerCapture={() => endDrag(true)}
+      onClickCapture={(e) => {
+        // A drag that ends over a card is not a tap on it.
+        if (!moved.current) return
+        moved.current = false
+        e.preventDefault()
+        e.stopPropagation()
+      }}
+    >
       <div className="card-carousel__stage">
         {cards.map((card, index) => {
           const active = index === activeIndex
