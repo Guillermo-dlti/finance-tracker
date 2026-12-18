@@ -10,6 +10,19 @@ export function formatCents(cents: number): string {
   return formatter.format(cents / 100)
 }
 
+const wholeFormatter = new Intl.NumberFormat('es-MX', {
+  style: 'currency',
+  currency: 'MXN',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+})
+
+/** Formats integer cents as whole pesos, rounded, e.g. 123456 → "$1,235". */
+export function formatWholeCents(cents: number): string {
+  // `|| 0` turns −0 into 0, so −$0.40 shows as "$0".
+  return wholeFormatter.format(Math.round(cents / 100) || 0)
+}
+
 /**
  * Parses a user-typed amount into integer cents without floating point math.
  * Accepts "1234", "1,234.5", "$1,234.56", " 12.3 ". Returns null if invalid.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   centsToInput,
   formatCents,
+  formatWholeCents,
   parseAmountToCents,
   parseSignedAmountToCents,
 } from './money'
@@ -48,6 +49,13 @@ describe('formatCents / centsToInput', () => {
   it('formats MXN', () => {
     expect(formatCents(123456)).toBe('$1,234.56')
     expect(formatCents(5)).toBe('$0.05')
+  })
+
+  it('formats whole pesos, rounded', () => {
+    expect(formatWholeCents(123456)).toBe('$1,235')
+    expect(formatWholeCents(123449)).toBe('$1,234')
+    expect(formatWholeCents(0)).toBe('$0')
+    expect(formatWholeCents(-40)).toBe('$0')
   })
 
   it('round-trips through the input format', () => {

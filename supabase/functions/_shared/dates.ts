@@ -21,7 +21,8 @@ export function currentMonth(now: Date = new Date()): string {
   return monthOf(todayLocal(now))
 }
 
-function daysInMonth(year: number, month1: number): number {
+/** Days in a month (`month1` is 1–12). */
+export function daysInMonth(year: number, month1: number): number {
   return new Date(year, month1, 0).getDate()
 }
 

@@ -33,7 +33,9 @@ export interface BudgetHero {
 }
 
 /** The big number of the month (Home and Presupuesto), from the budget ticket. */
-export function budgetHero(ticket: BudgetTicket): BudgetHero {
+export function budgetHero(
+  ticket: Pick<BudgetTicket, 'overCents' | 'leftCents' | 'daysLeft' | 'perDayCents'>,
+): BudgetHero {
   if (ticket.overCents > 0) {
     return { label: 'Te pasaste por', amountCents: ticket.overCents, over: true, detail: null }
   }
