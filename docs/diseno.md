@@ -6,8 +6,8 @@ Dirección: minimalista tipo Apple (iOS 26), monocromática con un solo acento v
 
 - Grises + un acento. El acento solo marca lo activo, los ingresos/reembolsos y la acción principal. Nada de colores por categoría.
 - Sin emojis en ninguna parte. Íconos de línea (stroke 1.8, 24 px, esquinas redondeadas).
-- Gastos en el color de texto normal, sin rojo. El rojo solo para "Te pasaste por $X".
-- El número que importa, grande: Inicio y Presupuesto abren con "Te quedan".
+- Gastos en el color de texto normal, sin rojo. Pasarse del presupuesto se marca en coral en el anillo de Inicio y en rojo en Presupuesto; el rojo también va en las acciones de borrar.
+- El número que importa, grande: Inicio abre con el anillo del mes ("Te quedan" al centro) y Presupuesto con "Te quedan".
 - Listas agrupadas tipo Ajustes de iOS: tarjetas blancas redondeadas sobre fondo gris, encabezados de sección en mayúsculas pequeñas.
 - Se distingue por texto y tono, nunca solo por color.
 
@@ -24,7 +24,8 @@ Dirección: minimalista tipo Apple (iOS 26), monocromática con un solo acento v
 | Acento | `#5A6B2E` | `#A4B46A` |
 | Fondo suave del acento | `#E9ECDF` | `#2A2F1E` |
 | Texto sobre acento | `#FFFFFF` | `#15190A` |
-| Peligro (solo "te pasaste") | `#B3261E` | `#FF6961` |
+| Peligro (borrar, "te pasaste" en Presupuesto) | `#B3261E` | `#FF6961` |
+| Coral (`--over`, te pasaste en el anillo) | `#BF4E36` | `#F2806B` |
 
 Grises para categorías (de mayor a menor gasto): `#1C1C1E`, `#48484A`, `#8E8E93`, `#C2C2C7` en claro; invertidos en oscuro (`#F5F5F7`, `#AEAEB2`, `#636366`, `#48484A`). Reembolsado: `#D1D1D6` (claro) / `#3A3A3C` (oscuro).
 
@@ -38,7 +39,17 @@ Tarjetas de cuenta (`--card-*`), monocromas por tipo; el acento solo aparece en 
 | Débito | `#8A8A90 → #4E4E53` | `#7C7C82 → #45454A` | `#FFFFFF` | blancos al 35 / 60 / 90 % |
 | Efectivo | `#F7F7F9 → #DCDCE1` | `#C7C7CC → #A1A1A6` | `#111111` | `#C7C7CC`, `#8E8E93`, `#48484A` (oscuro: `#E5E5EA`, `#8E8E93`, `#3A3A3C`) |
 
-Degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % en oscuro) y un borde de luz `inset 0 1px 0` blanco al 12 %; en oscuro, además, un contorno de 1 px blanco al 8 % para que no se pierdan sobre el negro.
+Anillo del mes (`--ring-*`):
+
+| Token | Claro | Oscuro |
+| --- | --- | --- |
+| Fondo de la tarjeta | `#FFFFFF → #F4F4F7` (160°) | `#1E1E21 → #121214` (160°) |
+| Borde de luz | `inset 0 1px 0` blanco al 90 % y una sombra de 1 px | `inset 0 1px 0` blanco al 8 % |
+| Mini tarjetas | `#F2F2F7` | `#1C1C1E` |
+| Primera vuelta pasada del presupuesto | `#8E8E93` | `#8E8E93` |
+| Puntito del ritmo (relleno / borde) | `#111111` / `#F9F9FB` | `#FFFFFF` / `#18181A` |
+
+Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % en oscuro) y un borde de luz `inset 0 1px 0` blanco al 12 %; en oscuro, además, un contorno de 1 px blanco al 8 % para que no se pierdan sobre el negro.
 
 ## Tipografía
 
@@ -77,6 +88,16 @@ Degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % en oscuro) y un bord
 - **Estado vacío de Por revisar**: "Todo al día" con un círculo que aparece y una palomita que se dibuja.
 - **Sugerencia de pago** (tarjeta de Por revisar): bloque en acento suave arriba de la tarjeta, como el de posible duplicado: "¿Es el pago de {nombre}?" en seminegrita y debajo "$X de $Y pendientes" en gris, con "Sí, ligar" (botón principal) y "No" (enlace). Si hay remitente que recordar, entre el texto y los botones va un grupo blanco con el interruptor "Recordar esta cuenta para {persona}" (y su nota en gris cuando viene apagado). En "Pago de deuda" del formulario, el mismo interruptor va como segunda fila del grupo de la persona. Deslizar a la derecha sigue confirmando sin ligar.
 - **Fila de deuda** (Personas): descripción y "tipo · fecha" a la izquierda, lo pendiente a la derecha, y debajo "Pagado $X de $Y" con la barra de progreso de 6 px. Las saldadas van en "Saldadas (N)", plegada.
+- **Anillo del mes** (Inicio, en lugar del hero con barra): tarjeta con el lenguaje de las de cuenta, radio 24, padding 20, fondo `--ring-card-bg` y borde de luz. Todo sale de `budgetTicket`, igual que Presupuesto; los cálculos del anillo están en `monthRing` (`src/features/home/monthRing.ts`).
+  - Arriba a la izquierda "Diciembre · día 17 de 31" en 15 px y gris.
+  - Anillo de 236 px: radio 100, grosor 18, extremos redondeados, empieza arriba. Pista en `--fill`. Primera vuelta = min(Te costó / Puedes gastar, 1), en acento; si te pasaste, en gris (`--ring-spent-over`). Segunda vuelta = min(Te costó / Puedes gastar − 1, 1) en coral, encima de la primera y con una sombra ligera; de 200 % en adelante el anillo queda lleno.
+  - Puntito de 10 px (`--ring-dot`, borde del color de la tarjeta) sobre la pista, en el ritmo ideal de hoy: Puedes gastar × día / días del mes. Debajo del anillo, "● dónde deberías ir hoy" en 12 px.
+  - Al centro: "Te pasaste por" / "Te quedan" (o "Con los fijos por pagar te faltan") en 13 px gris; el monto en 36 px bold, `tabular-nums`, coral si te pasaste (31 px desde 10 caracteres y 27 px desde 11, para que quepa); debajo, en 13 px, "105% del presupuesto" (hacia arriba, nunca 100 % si te pasaste) o "$733.33 por día" (lo que queda entre los días que faltan, contando hoy).
+  - Tres mini tarjetas en una cuadrícula de 3 columnas (`--ring-tile`, radio 14): "Te costó", "Presupuesto" y "Vs. ritmo", en pesos sin centavos. "Vs. ritmo" = Te costó − ritmo de hoy: "+$X" en coral si vas arriba, "−$X" en acento si vas abajo, "$0" sin color si vas justo.
+  - En un mes ya cerrado (hoy Inicio siempre muestra el mes en curso): sin puntito ni leyenda, solo el nombre del mes arriba, y "Ahorraste" / "Te pasaste" en lugar de "Vs. ritmo".
+  - Con Puedes gastar en $0: anillo vacío, sin puntito, "Puedes gastar $0 este mes" bajo el monto y "—" en "Vs. ritmo".
+  - Accesibilidad: el SVG va con `aria-hidden` y la tarjeta es `role="img"` con un `aria-label` completo ("Diciembre, te pasaste por $1,000.00, gastaste 105% del presupuesto, vas $10,032 arriba del ritmo de hoy").
+  - Mientras carga, un bloque gris del tamaño de la tarjeta (skeleton `ring`).
 - **Tarjeta de cuenta**: 300×190, radio 18, padding 18×20, color según el tipo (tabla de tokens). Arriba a la izquierda el logo de Stack (las tres capas, 27 px) y a la derecha el tipo en mayúsculas de 11 px con espaciado de 1.2 px; al centro "Por pagar" / "A favor" (crédito) o "Disponible" en 13 px y el saldo en 30 px bold con `tabular-nums`; abajo el nombre a la izquierda y "· 1234" (la primera terminación, si hay) a la derecha. Sin marca del banco. Un brillo radial blanco muy suave se desliza de lado según la posición de la tarjeta, como luz sobre plástico. Se usa en el carrusel de Inicio y arriba del detalle de cuenta.
 - **Carrusel de tarjetas** (Inicio): las cuentas activas como tarjetas, más una tarjeta punteada "Agregar cuenta" al final (fondo del color de la pantalla, abre el alta de cuenta). Ocupa todo el ancho y se mueve con scroll horizontal nativo (como un carrusel de iOS): `scroll-snap-type: x mandatory`, sin barra, un hueco de 250 px por tarjeta con `scroll-snap-align: center` y `scroll-snap-stop: always` (un jalón fuerte avanza una sola tarjeta). El desplazamiento vertical sigue siendo de la página.
   - Cada tarjeta está a `o = i − scrollLeft/250` cartas del frente. El scroll ya la pone a o·250 px del centro; la pose solo la gira y la aleja: `rotateY(−o·24°)` y `−|o|·140px` de profundidad, con su propia `perspective(1100px)` corrida al centro (se ve igual que una perspectiva común). La pose va en la tarjeta y no en su hueco: el navegador calcula el snap con la caja transformada. Opaca hasta |o| = 1 y transparente desde 1.7, `z-index` por cercanía. Se escribe directo en el DOM en cada cuadro del scroll, sin transición ni re-render.
@@ -98,7 +119,7 @@ Degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % en oscuro) y un bord
 
 ## Estructura de pantallas
 
-- **Inicio**: "Diciembre · te quedan", cifra grande, "$X por día · N días", barra de progreso con "Te costó $X / de $Y". Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Carrusel de tarjetas de cuentas. Recientes (3) de la tarjeta al frente, con su tipo en el título ("Recientes · Crédito"; el nombre si dos cuentas comparten tipo) y "Ver todos" filtrado por ella; con "Agregar cuenta" al frente, los de todas. Al cambiar de tarjeta la lista anterior se atenúa y la nueva entra con un fundido.
+- **Inicio**: anillo del mes (ver Componentes). Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Carrusel de tarjetas de cuentas. Recientes (3) de la tarjeta al frente, con su tipo en el título ("Recientes · Crédito"; el nombre si dos cuentas comparten tipo) y "Ver todos" filtrado por ella; con "Agregar cuenta" al frente, los de todas. Al cambiar de tarjeta la lista anterior se atenúa y la nueva entra con un fundido.
 - **Movimientos**: título grande, pills de mes y cuenta, chips de tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias) desplazables, lista agrupada por día con encabezado en mayúsculas. Fila: descripción; debajo "Categoría · Cuenta"; monto a la derecha (ingresos en acento con +, transferencias en gris sin signo).
 - **Registro rápido**: segmentado Gasto/Ingreso/Transferencia y monto grande centrado arriba; en medio las filas Categoría (selector), Cuenta, Fecha, Descripción y Nota; abajo el teclado numérico y Guardar.
   - En gastos, un botón "¿Alguien te debe parte?" abre su sección: filas Persona (selector) · Monto · quitar, "Dividir en partes iguales" en el encabezado, "+ Agregar persona" y, al pie, "Te toca $X. El gasto cuenta completo hasta que te paguen." Una parte ya pagada dice "X ya te pagó $Y" y no se quita. Con "Le presté" la sección se llama "¿A quién le prestaste?".
@@ -131,6 +152,7 @@ Degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % en oscuro) y un bord
 - Curvas: resorte suave (`cubic-bezier` con un poco de rebote) para lo que se mueve en respuesta a un toque; salida suave para fundidos.
 - Lo que sigue al dedo (hoja, filas, deslizar para recargar, rebote al final) se mueve sin transición mientras se arrastra y suelta con resorte.
 - Las barras de progreso y de gráficas crecen desde cero al aparecer, sin cambiar ningún ancho calculado.
+- **Anillo del mes**: al entrar a Inicio se llena desde 0 con `stroke-dashoffset` en 900 ms (`--dur-ring`, curva `--ease-card`: `cubic-bezier(.2,.85,.25,1)`); la segunda vuelta empieza 300 ms después. Cuando cambian los datos (un movimiento nuevo, deslizar para recargar) anima del valor anterior al nuevo, sin volver a 0. Con movimiento reducido aparece ya lleno.
 - `prefers-reduced-motion: reduce` apaga todas las animaciones y transiciones (regla global en `base.css`). El llenado de "mantener presionado" sí se ve, porque es información, no adorno. Los arrastres siguen al dedo pero regresan sin resorte, y el rebote de un desplazamiento rápido no aparece.
 - **De la tarjeta al detalle** (View Transitions, Safari 18+): la tarjeta del frente vuela al encabezado del detalle (`view-transition-name: account-card`, 560 ms con la curva del carrusel) mientras Inicio se va hacia atrás (escala 0.94) y se desvanece en 220 ms, y el detalle entra desde 120 px abajo 60 ms después. Al regresar, al revés. La barra de pestañas y el + no se mueven. El detalle se abre arriba y al volver Inicio regresa a donde estaba. Sin soporte o con movimiento reducido, solo cambia de pantalla.
 - Cada gesto tiene un botón equivalente (Borrar en la hoja de edición, Confirmar y Descartar en la tarjeta, Seleccionar en Movimientos, los puntos del carrusel).
