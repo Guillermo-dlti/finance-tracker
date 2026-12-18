@@ -75,6 +75,13 @@ describe('monthRing', () => {
     expect(ring.centerDetail).toBe('250% del presupuesto')
   })
 
+  it('rounds the percentage up once the budget is passed', () => {
+    // $20,001 of $20,000 is 100.005 %: it says 101 %, never 100 %.
+    expect(monthRing(ticket(2_000_100, '2026-12-17'), '2026-12', '2026-12-17').centerDetail).toBe(
+      '101% del presupuesto',
+    )
+  })
+
   it('puts the pace one day in on day 1', () => {
     const ring = monthRing(ticket(0, '2026-12-01'), '2026-12', '2026-12-01')
     expect(ring.caption).toBe('Diciembre · día 1 de 31')

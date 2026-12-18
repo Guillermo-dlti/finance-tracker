@@ -47,25 +47,171 @@
 
 /* ---------- Home and account detail ---------- */
 
-.home-hero,
 .account-hero {
   display: flex;
   flex-direction: column;
 }
 
-.home-hero__bar {
-  margin-top: 18px;
+/* Month ring: what the month cost against the budget, Activity style. */
+.month-ring {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--ring-card-bg);
+  box-shadow: var(--ring-card-edge);
 }
 
-.home-hero__legend {
-  margin-top: 8px;
+.month-ring__caption {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+.month-ring__dial {
+  position: relative;
+  align-self: center;
+  width: 236px;
+  height: 236px;
+  margin-top: 16px;
+}
+
+.month-ring__svg {
+  display: block;
+  overflow: visible;
+}
+
+.month-ring__track {
+  stroke: var(--fill);
+}
+
+.month-ring__lap {
+  transition:
+    stroke-dashoffset var(--dur-ring) var(--ease-card),
+    opacity var(--dur-fast) ease-out,
+    stroke var(--dur-med) ease-out;
+}
+
+.month-ring__lap--first {
+  stroke: var(--accent);
+}
+
+.month-ring__lap--first.is-over {
+  stroke: var(--ring-spent-over);
+}
+
+.month-ring__lap--second {
+  stroke: var(--over);
+}
+
+.month-ring__pace {
+  fill: var(--ring-dot);
+  stroke: var(--ring-card-mid);
+  stroke-width: 2px;
+}
+
+.month-ring__center {
+  position: absolute;
+  inset: 27px;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.month-ring__label,
+.month-ring__detail {
   font-size: 13px;
   line-height: 18px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
+}
+
+.month-ring__amount {
+  font-size: 36px;
+  line-height: 42px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Long amounts ("$12,345.67") shrink to stay inside the ring. */
+.month-ring__amount--small {
+  font-size: 31px;
+}
+
+.month-ring__amount--smaller {
+  font-size: 27px;
+}
+
+.month-ring__amount.is-over {
+  color: var(--over);
+}
+
+.month-ring__legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+.month-ring__legend-dot {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--ring-dot);
+  border: 2px solid var(--ring-card-mid);
+  box-shadow: 0 0 0 1px var(--fill);
+}
+
+.month-ring__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0 0;
+}
+
+.month-ring__tile {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ring-tile);
+}
+
+.month-ring__tile dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.month-ring__tile dd {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.month-ring__tile dd.is-over {
+  color: var(--over);
+}
+
+.month-ring__tile dd.is-under {
+  color: var(--accent);
 }
 
 /* "N por revisar": a card that leads to the review inbox. */

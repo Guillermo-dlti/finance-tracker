@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Icon } from '../components/Icon'
-import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
 import { useAccountBalances } from '../data/accounts'
 import { useBudgetMonth } from '../data/budget'
@@ -10,10 +9,12 @@ import { useLookups } from '../data/lookups'
 import { useImportErrorCount, usePendingReviewCount } from '../data/review'
 import { recentTransactionsQuery, useRecentTransactions } from '../data/transactions'
 import { useMonthlyTotals } from '../data/totals'
-import { barLabel, fixedCategoryIds } from '../features/budget/budgetSummary'
+import { fixedCategoryIds } from '../features/budget/budgetSummary'
 import { AccountCard, AddAccountCard } from '../features/home/AccountCard'
 import { CardCarousel, type CarouselCard } from '../features/home/CardCarousel'
-import { cardText, homeHero, recentLabel } from '../features/home/homeText'
+import { cardText, recentLabel } from '../features/home/homeText'
+import { MonthRingCard } from '../features/home/MonthRingCard'
+import { monthRing } from '../features/home/monthRing'
 import { useActiveCard } from '../features/home/useActiveCard'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
@@ -21,7 +22,6 @@ import { useVisibleTransactions } from '../features/transactions/undoContext'
 import { budgetTicket } from '../lib/budget'
 import { navigateWithTransition } from '../lib/viewTransition'
 import { monthOf, todayLocal } from '../lib/dates'
-import { formatCents } from '../lib/money'
 import type { Account, Category } from '../lib/types'
 
 /** Key of the dashed "Agregar cuenta" card, last in the carousel. */
@@ -143,7 +143,7 @@ export function HomeScreen() {
   )
 }
 
-/** "Diciembre · te quedan", the big number, per day and the progress bar. */
+/** The month ring: what it cost against the budget, and the pace of today. */
 function BudgetHero({
   month,
   today,
@@ -160,7 +160,7 @@ function BudgetHero({
   if (config.isPending || config.error || totals.isPending || totals.error) {
     return (
       <QueryState
-        skeleton="hero"
+        skeleton="ring"
         error={config.error ?? totals.error}
         onRetry={() => {
           config.refetch()
@@ -188,28 +188,7 @@ function BudgetHero({
     fixedCategoryIds(categoriesById, config.data),
     today,
   )
-  const hero = homeHero(ticket, month)
-
-  return (
-    <div className="home-hero reveal">
-      <p className="hero-label">{hero.label}</p>
-      <p className={`hero-number${hero.over ? ' danger' : ''}`}>{formatCents(hero.amountCents)}</p>
-      {hero.detail && <p className="hero-sub">{hero.detail}</p>}
-      <div className="home-hero__bar">
-        <ProgressBar
-          value={ticket.costCents}
-          max={ticket.budgetCents}
-          level={hero.over ? 'over' : 'ok'}
-          label="Presupuesto del mes"
-          valueText={barLabel(ticket)}
-        />
-      </div>
-      <div className="home-hero__legend">
-        <span>Te costó {formatCents(ticket.costCents)}</span>
-        <span>de {formatCents(ticket.budgetCents)}</span>
-      </div>
-    </div>
-  )
+  return <MonthRingCard ring={monthRing(ticket, month, today)} />
 }
 
 /** The accounts as a carousel of cards, then "Agregar cuenta". */

@@ -22,7 +22,8 @@
   --accent: #5a6b2e;
   --accent-soft: #e9ecdf;
   --on-accent: #ffffff;
-  --danger: #b3261e; /* only "te pasaste" */
+  --danger: #b3261e; /* destructive actions, "te pasaste" in Presupuesto */
+  --over: #bf4e36; /* coral: past the budget in the Home month ring */
 
   /* Categories by spending order, and the refunded part of a bar */
   --cat-1: #1c1c1e;
@@ -76,6 +77,14 @@
   --card-cash-shine: rgba(255, 255, 255, 0.75);
   --card-add-border: #aeaeb2;
 
+  /* Month ring in Home: a card in the account cards' language. */
+  --ring-card-bg: linear-gradient(160deg, #ffffff, #f4f4f7);
+  --ring-card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --ring-card-mid: #f9f9fb; /* border of the pace dot */
+  --ring-tile: #f2f2f7;
+  --ring-spent-over: #8e8e93; /* first lap once the budget is passed */
+  --ring-dot: #111111;
+
   /* Motion: answers to a touch. Off with prefers-reduced-motion (base.css). */
   --ease-spring: cubic-bezier(0.32, 1.28, 0.5, 1); /* small overshoot */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -84,6 +93,8 @@
   /* A card settling in the carousel after a swipe or a tap. */
   --ease-card: cubic-bezier(0.2, 0.85, 0.25, 1);
   --dur-card: 560ms;
+  /* The month ring filling up. */
+  --dur-ring: 900ms;
 
   /* Type */
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
@@ -121,6 +132,7 @@
     --accent-soft: #2a2f1e;
     --on-accent: #15190a;
     --danger: #ff6961;
+    --over: #f2806b;
 
     --cat-1: #f5f5f7;
     --cat-2: #aeaeb2;
@@ -161,6 +173,13 @@
     --card-cash-logo-3: #3a3a3c;
     --card-cash-shine: rgba(255, 255, 255, 0.45);
     --card-add-border: #48484a;
+
+    --ring-card-bg: linear-gradient(160deg, #1e1e21, #121214);
+    --ring-card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --ring-card-mid: #18181a;
+    --ring-tile: #1c1c1e;
+    --ring-spent-over: #8e8e93;
+    --ring-dot: #ffffff;
   }
 }
 

@@ -3,7 +3,7 @@
  * passing over them. Hidden from screen readers: QueryState announces
  * "Cargando…" instead.
  */
-export type SkeletonShape = 'rows' | 'hero' | 'chart' | 'days' | 'card'
+export type SkeletonShape = 'rows' | 'hero' | 'chart' | 'days' | 'card' | 'ring'
 
 export function Skeleton({ shape = 'rows', rows = 3 }: { shape?: SkeletonShape; rows?: number }) {
   return (
@@ -12,6 +12,7 @@ export function Skeleton({ shape = 'rows', rows = 3 }: { shape?: SkeletonShape; 
       {shape === 'rows' && <RowBones count={rows} />}
       {shape === 'chart' && <ChartBones />}
       {shape === 'card' && <span className="bone bone--card" />}
+      {shape === 'ring' && <span className="bone bone--ring" />}
       {shape === 'days' && (
         <>
           <span className="bone bone--caption" />

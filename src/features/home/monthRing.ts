@@ -75,7 +75,11 @@ export function monthRing(ticket: RingTicket, month: string, today: string): Mon
   const first = clamp01(ratio)
   const second = clamp01(ratio - 1)
   const over = ticket.overCents > 0
-  const percent = percentUsed(Math.max(0, costCents), budgetCents)
+  // Past the budget it rounds up, so it never says 100 % once you passed it.
+  const percent =
+    over && hasBudget
+      ? Math.ceil((costCents * 100) / budgetCents)
+      : percentUsed(Math.max(0, costCents), budgetCents)
 
   const hero = budgetHero(ticket)
   let centerDetail: string | null

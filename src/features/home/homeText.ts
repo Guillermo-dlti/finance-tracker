@@ -1,22 +1,6 @@
-import type { BudgetTicket } from '../../lib/budget'
 import { addDays, creditPeriod } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import { ACCOUNT_TYPE_LABELS, type Account } from '../../lib/types'
-import { budgetHero, type BudgetHero } from '../budget/budgetText'
-import { monthLabel } from '../transactions/budgetMonth'
-
-export type HomeHero = BudgetHero
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
-/** Big number at the top of Home: "Diciembre · te quedan" and the budget hero. */
-export function homeHero(ticket: BudgetTicket, month: string): HomeHero {
-  const hero = budgetHero(ticket)
-  const label = hero.label.charAt(0).toLowerCase() + hero.label.slice(1)
-  return { ...hero, label: `${capitalize(monthLabel(month))} · ${label}` }
-}
 
 /** Payment day of a credit card: the day after the current period closes. */
 export function paymentDate(today: string, statementDay: number): string {

@@ -1,43 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { BudgetTicket } from '../../lib/budget'
-import { cardText, homeHero, paymentDate, recentLabel } from './homeText'
+import { cardText, paymentDate, recentLabel } from './homeText'
 
 const clean = (s: string | null | undefined) => s?.replace(/\s/g, ' ') ?? null
-
-function ticket(partial: Partial<BudgetTicket>): BudgetTicket {
-  return { overCents: 0, leftCents: 0, perDayCents: 0, daysLeft: 10, ...partial } as BudgetTicket
-}
-
-describe('homeHero', () => {
-  it('shows what is left and per day', () => {
-    const hero = homeHero(ticket({ leftCents: 30_000, perDayCents: 1_500, daysLeft: 20 }), '2026-12')
-    expect(hero.label).toBe('Diciembre · te quedan')
-    expect(hero.amountCents).toBe(30_000)
-    expect(hero.over).toBe(false)
-    expect(clean(hero.detail)).toBe('$15.00 por día · 20 días restantes')
-  })
-
-  it('says last day', () => {
-    const hero = homeHero(ticket({ leftCents: 500, perDayCents: 500, daysLeft: 1 }), '2026-12')
-    expect(clean(hero.detail)).toBe('$5.00 por día · último día')
-  })
-
-  it('has no daily amount when nothing is left', () => {
-    expect(homeHero(ticket({ leftCents: 0 }), '2026-12').detail).toBeNull()
-  })
-
-  it('is red only when cost passed the budget', () => {
-    const hero = homeHero(ticket({ overCents: 2_000, leftCents: -5_000 }), '2027-01')
-    expect(hero).toEqual({ label: 'Enero · te pasaste por', amountCents: 2_000, over: true, detail: null })
-  })
-
-  it('says what is missing when fixed expenses to pay do not fit', () => {
-    const hero = homeHero(ticket({ leftCents: -3_000 }), '2026-12')
-    expect(hero.label).toBe('Diciembre · con los fijos por pagar te faltan')
-    expect(hero.amountCents).toBe(3_000)
-    expect(hero.over).toBe(false)
-  })
-})
 
 describe('paymentDate', () => {
   it('is the day after the current period closes', () => {
