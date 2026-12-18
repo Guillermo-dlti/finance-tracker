@@ -69,3 +69,13 @@ export function cardPose(o: number, reduced = false): CardPose {
     shineX: round(Math.max(-SHINE_MAX, Math.min(SHINE_MAX, -o * SHINE_STEP))),
   }
 }
+
+/**
+ * Pagination dot under a finger at `x`, for dots spread from `left` over
+ * `width` px (each takes an equal share). Beyond either end it is the first
+ * or last dot, so the finger can drift off the capsule while scrubbing.
+ */
+export function dotIndexAt(x: number, left: number, width: number, count: number): number {
+  if (count <= 1 || width <= 0) return 0
+  return Math.max(0, Math.min(count - 1, Math.floor(((x - left) / width) * count)))
+}

@@ -1539,7 +1539,42 @@ body[data-selecting] .fab {
   z-index: 1;
   display: flex;
   justify-content: center;
-  margin-top: 6px;
+  width: fit-content;
+  min-height: var(--tap);
+  margin: 6px auto 0;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  /* The finger scrubs here: no page scroll, pull to refresh or text selection. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    transform var(--dur-med) var(--ease-card),
+    background-color var(--dur-med) var(--ease-out),
+    border-color var(--dur-med) var(--ease-out),
+    box-shadow var(--dur-med) var(--ease-out);
+}
+
+/* Scrubbing: the zone swells into a glass capsule. */
+.card-carousel__dots[data-scrubbing] {
+  transform: scale(1.18);
+  border-color: var(--glass-border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-carousel__dots {
+    transition: none;
+  }
+
+  .card-carousel__dots[data-scrubbing] {
+    transform: none;
+  }
 }
 
 .card-carousel__dot {

@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { cardOffset, cardPose, nearestIndex, scrollLeftFor } from './cardGeometry'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+import { cardOffset, cardPose, dotIndexAt, nearestIndex, scrollLeftFor } from './cardGeometry'
 
 export interface CarouselCard {
   key: string
@@ -15,6 +24,10 @@ const reducedMotion = () =>
 
 /** Without `scrollend`, the scroll counts as over after this long (ms) without moving. */
 const SETTLE_MS = 100
+/** A finger resting on the dots this long (ms) starts scrubbing. */
+const HOLD_MS = 250
+/** Sideways travel (px) on the dots that starts scrubbing at once. */
+const DRAG_PX = 8
 
 /** Scrolls the strip to `left`, gliding unless motion is reduced or `instant`. */
 function scrollStrip(strip: HTMLElement, left: number, instant: boolean) {
@@ -47,6 +60,13 @@ export function CardCarousel({
   const slotRefs = useRef<(HTMLDivElement | null)[]>([])
   const count = cards.length
   const mounted = useRef(false)
+  const dotsRef = useRef<HTMLDivElement>(null)
+  /** Dot under the finger while scrubbing, else null. */
+  const [scrubIndex, setScrubIndex] = useState<number | null>(null)
+  const scrubbing = useRef(false)
+  const scrubAt = useRef<number | null>(null)
+  const press = useRef<{ id: number; x: number; timer: number } | null>(null)
+  const swallowClick = useRef(false)
   // Read by the scroll listeners, which outlive a render.
   const latest = useRef({ activeIndex, count, onActiveChange })
   useLayoutEffect(() => {
@@ -101,7 +121,7 @@ export function CardCarousel({
     const settle = () => {
       clearTimeout(timer)
       // A finger holding the strip still has not decided yet.
-      if (touching) return
+      if (touching || scrubbing.current) return
       const { activeIndex: active, count: total, onActiveChange: change } = latest.current
       const index = nearestIndex(strip.scrollLeft, total)
       if (index !== active) change(index)
@@ -151,6 +171,75 @@ export function CardCarousel({
     if (next !== activeIndex) onActiveChange(next)
   }
 
+  /** Dot under clientX, measured from the first dot's left to the last one's right. */
+  const dotAt = (clientX: number) => {
+    const dots = dotsRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')
+    if (!dots || dots.length === 0) return 0
+    const left = dots[0].getBoundingClientRect().left
+    const right = dots[dots.length - 1].getBoundingClientRect().right
+    return dotIndexAt(clientX, left, right - left, count)
+  }
+
+  const scrubTo = (clientX: number) => {
+    const index = dotAt(clientX)
+    if (scrubAt.current === index) return
+    scrubAt.current = index
+    setScrubIndex(index)
+    const strip = stripRef.current
+    if (strip) scrollStrip(strip, scrollLeftFor(index), false)
+  }
+
+  const startScrub = (e: PointerEvent) => {
+    if (scrubbing.current) return
+    scrubbing.current = true
+    scrubAt.current = null
+    swallowClick.current = true
+    try {
+      dotsRef.current?.setPointerCapture(e.pointerId)
+    } catch {
+      // The pointer is already gone; the end handler cleans up.
+    }
+    scrubTo(e.clientX)
+  }
+
+  const endPress = (e: PointerEvent) => {
+    const p = press.current
+    if (!p || p.id !== e.pointerId) return
+    clearTimeout(p.timer)
+    press.current = null
+    if (!scrubbing.current) return
+    scrubbing.current = false
+    const final = dotAt(e.clientX)
+    setScrubIndex(null)
+    const strip = stripRef.current
+    if (strip) scrollStrip(strip, scrollLeftFor(final), false)
+    if (e.type !== 'pointercancel' && final !== activeIndex) onActiveChange(final)
+    // The click that follows a scrub is not a tap on a dot.
+    window.setTimeout(() => {
+      swallowClick.current = false
+    }, 0)
+  }
+
+  const onDotsDown = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const timer = window.setTimeout(() => startScrub(e), HOLD_MS)
+    press.current = { id: e.pointerId, x: e.clientX, timer }
+  }
+
+  const onDotsMove = (e: PointerEvent) => {
+    const p = press.current
+    if (!p || p.id !== e.pointerId) return
+    if (scrubbing.current) scrubTo(e.clientX)
+    else if (Math.abs(e.clientX - p.x) > DRAG_PX) startScrub(e)
+  }
+
+  useEffect(
+    () => () => {
+      clearTimeout(press.current?.timer)
+    },
+    [],
+  )
+
   const onTap = (index: number) => {
     const strip = stripRef.current
     // Only a card at rest in front opens; one still moving is brought there.
@@ -195,17 +284,30 @@ export function CardCarousel({
       </div>
 
       {cards.length > 1 && (
-        <div className="card-carousel__dots" role="tablist" aria-label="Cuentas">
+        <div
+          ref={dotsRef}
+          className="card-carousel__dots"
+          data-scrubbing={scrubIndex !== null || undefined}
+          role="tablist"
+          aria-label="Cuentas"
+          onPointerDown={onDotsDown}
+          onPointerMove={onDotsMove}
+          onPointerUp={endPress}
+          onPointerCancel={endPress}
+          onLostPointerCapture={endPress}
+        >
           {cards.map((card, index) => (
             <button
               key={card.key}
               type="button"
               role="tab"
               className="card-carousel__dot"
-              aria-selected={index === activeIndex}
+              aria-selected={index === (scrubIndex ?? activeIndex)}
               aria-label={card.name}
               tabIndex={index === activeIndex ? 0 : -1}
-              onClick={() => select(index)}
+              onClick={() => {
+                if (!swallowClick.current) select(index)
+              }}
             />
           ))}
         </div>

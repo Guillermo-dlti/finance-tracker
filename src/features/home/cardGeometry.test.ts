@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardOffset, cardPose, nearestIndex, scrollLeftFor } from './cardGeometry'
+import { cardOffset, cardPose, dotIndexAt, nearestIndex, scrollLeftFor } from './cardGeometry'
 
 describe('cardOffset', () => {
   it('counts cards from the one centered by the scroll', () => {
@@ -59,5 +59,31 @@ describe('cardPose', () => {
   it('stays flat with reduced motion', () => {
     expect(cardPose(1, true).transform).toBe('none')
     expect(cardPose(1.35, true).opacity).toBe(0.5)
+  })
+})
+
+describe('dotIndexAt', () => {
+  // Three dots over x = 100..178 (26 px each).
+  const at = (x: number) => dotIndexAt(x, 100, 78, 3)
+
+  it('maps the finger to the dot under it', () => {
+    expect(at(100)).toBe(0)
+    expect(at(125)).toBe(0)
+    expect(at(126)).toBe(1)
+    expect(at(151)).toBe(1)
+    expect(at(152)).toBe(2)
+    expect(at(177)).toBe(2)
+  })
+
+  it('clamps to the ends when the finger leaves the dots', () => {
+    expect(at(-50)).toBe(0)
+    expect(at(178)).toBe(2)
+    expect(at(900)).toBe(2)
+  })
+
+  it('handles a single dot or no width', () => {
+    expect(dotIndexAt(50, 0, 26, 1)).toBe(0)
+    expect(dotIndexAt(50, 0, 0, 3)).toBe(0)
+    expect(dotIndexAt(50, 0, 26, 0)).toBe(0)
   })
 })
