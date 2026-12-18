@@ -1,13 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-} from 'react'
-import { TAP_SLOP, cardOffset, cardPose, dragOffset, releaseIndex } from './cardGeometry'
+import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { cardOffset, cardPose, nearestIndex, scrollLeftFor } from './cardGeometry'
 
 export interface CarouselCard {
   key: string
@@ -21,27 +13,22 @@ export interface CarouselCard {
 const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-/** Movement (px) that decides whether a press is a sideways drag or a scroll. */
-const AXIS_SLOP = 8
-/** A pause longer than this (ms) before letting go means no flick. */
-const FLICK_WINDOW = 100
+/** Without `scrollend`, the scroll counts as over after this long (ms) without moving. */
+const SETTLE_MS = 100
 
-interface Drag {
-  pointerId: number
-  x0: number
-  y0: number
-  axis: 'x' | 'y' | null
-  dx: number
-  lastX: number
-  lastT: number
-  /** px/ms, smoothed. */
-  velocity: number
+/** Scrolls the strip to `left`, gliding unless motion is reduced or `instant`. */
+function scrollStrip(strip: HTMLElement, left: number, instant: boolean) {
+  const behavior = instant || reducedMotion() ? 'auto' : 'smooth'
+  if (typeof strip.scrollTo === 'function') strip.scrollTo({ left, behavior })
+  else strip.scrollLeft = left
 }
 
 /**
  * Cards in 3D perspective, the active one in front (docs/diseno.md,
- * "Carrusel de tarjetas"). Poses are written to the DOM, not rendered, so
- * moving cards never re-renders the screen.
+ * "Carrusel de tarjetas"). A native horizontal scroll with snap points moves
+ * them, so a swipe feels like any iOS carousel; each scroll frame writes the
+ * cards' turn and depth to the DOM, without re-rendering. The active card
+ * (dots, Recientes, the remembered one) changes when the scroll is over.
  */
 export function CardCarousel({
   cards,
@@ -55,106 +42,121 @@ export function CardCarousel({
   /** The front card was tapped. */
   onOpen: (index: number) => void
 }) {
-  const rootRef = useRef<HTMLDivElement>(null)
-  const slotRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const drag = useRef<Drag | null>(null)
-  const frame = useRef(0)
-  /** The press moved: its click is not a tap. */
-  const moved = useRef(false)
+  const stripRef = useRef<HTMLDivElement>(null)
+  /** Each card's snap slot; the slot stays put and its card takes the pose. */
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([])
   const count = cards.length
+  const mounted = useRef(false)
+  // Read by the scroll listeners, which outlive a render.
+  const latest = useRef({ activeIndex, count, onActiveChange })
+  useLayoutEffect(() => {
+    latest.current = { activeIndex, count, onActiveChange }
+  })
 
-  /** Writes every card's pose for `front` in front, dragged `dragPx`. */
-  const paint = useCallback((front: number, dragPx: number) => {
+  /** Writes every card's pose for where the strip is scrolled now. */
+  const paint = useCallback(() => {
+    const strip = stripRef.current
+    if (!strip) return
     const reduced = reducedMotion()
+    const scrollLeft = strip.scrollLeft
     slotRefs.current.forEach((slot, index) => {
-      if (!slot) return
-      const pose = cardPose(cardOffset(index, front, dragPx), reduced)
-      slot.style.transform = pose.transform
+      const card = slot?.firstElementChild as HTMLElement | null | undefined
+      if (!slot || !card) return
+      const o = cardOffset(index, scrollLeft)
+      const pose = cardPose(o, reduced)
+      // Only the card turns: browsers snap to the transformed box, so a
+      // turned slot would snap off center.
+      card.style.transform = pose.transform
       slot.style.opacity = String(pose.opacity)
       slot.style.zIndex = String(pose.zIndex)
       slot.style.pointerEvents = pose.opacity === 0 ? 'none' : ''
       // The front card flies to the account detail (lib/viewTransition.ts).
-      slot.style.viewTransitionName = index === front && dragPx === 0 ? 'account-card' : ''
-      const shine = slot.querySelector<HTMLElement>('.account-card__shine')
+      card.style.viewTransitionName = Math.abs(o) < 0.01 ? 'account-card' : ''
+      const shine = card.querySelector<HTMLElement>('.account-card__shine')
       if (shine) shine.style.transform = `translate3d(${pose.shineX}px, 0px, 0px)`
     })
   }, [])
 
-  // Puts every card where it belongs for the active one.
+  // Puts the active card in front: right away on the first render (or when
+  // the cards change), gliding when it changed from a dot, a key or a tap.
+  // A change that came from scrolling finds the strip already there.
   useLayoutEffect(() => {
     slotRefs.current.length = count
-    paint(activeIndex, 0)
+    const strip = stripRef.current
+    if (strip && nearestIndex(strip.scrollLeft, count) !== activeIndex) {
+      scrollStrip(strip, scrollLeftFor(activeIndex), !mounted.current)
+    }
+    mounted.current = true
+    paint()
   }, [activeIndex, count, paint])
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  useEffect(() => {
+    const strip = stripRef.current
+    if (!strip) return
+    let frame = 0
+    let timer = 0
+    let touching = false
 
-  const endDrag = (letGo: boolean) => {
-    const d = drag.current
-    drag.current = null
-    cancelAnimationFrame(frame.current)
-    if (!d || d.axis !== 'x') return
-    rootRef.current?.removeAttribute('data-dragging')
-    const flick = performance.now() - d.lastT < FLICK_WINDOW ? d.velocity : 0
-    const next = letGo ? releaseIndex(activeIndex, d.dx, flick, count) : activeIndex
-    // Painted now, with transitions back on, so it settles from where the finger left it.
-    paint(next, 0)
-    if (next !== activeIndex) onActiveChange(next)
-  }
+    /** The scroll is over: the card in the middle becomes the active one. */
+    const settle = () => {
+      clearTimeout(timer)
+      // A finger holding the strip still has not decided yet.
+      if (touching) return
+      const { activeIndex: active, count: total, onActiveChange: change } = latest.current
+      const index = nearestIndex(strip.scrollLeft, total)
+      if (index !== active) change(index)
+    }
+    const onScroll = () => {
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          paint()
+        })
+      }
+      clearTimeout(timer)
+      timer = window.setTimeout(settle, SETTLE_MS)
+    }
+    const onTouchStart = () => {
+      touching = true
+      clearTimeout(timer)
+    }
+    const onTouchEnd = () => {
+      touching = false
+      // If the finger lets go without moving the strip again, no scroll will end it.
+      clearTimeout(timer)
+      timer = window.setTimeout(settle, SETTLE_MS)
+    }
 
-  const onPointerDown = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    moved.current = false
-    const now = performance.now()
-    drag.current = {
-      pointerId: e.pointerId,
-      x0: e.clientX,
-      y0: e.clientY,
-      axis: null,
-      dx: 0,
-      lastX: e.clientX,
-      lastT: now,
-      velocity: 0,
+    strip.addEventListener('scroll', onScroll, { passive: true })
+    strip.addEventListener('scrollend', settle)
+    strip.addEventListener('touchstart', onTouchStart, { passive: true })
+    strip.addEventListener('touchend', onTouchEnd, { passive: true })
+    strip.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    return () => {
+      strip.removeEventListener('scroll', onScroll)
+      strip.removeEventListener('scrollend', settle)
+      strip.removeEventListener('touchstart', onTouchStart)
+      strip.removeEventListener('touchend', onTouchEnd)
+      strip.removeEventListener('touchcancel', onTouchEnd)
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
     }
-  }
+  }, [paint])
 
-  const onPointerMove = (e: PointerEvent) => {
-    const d = drag.current
-    if (!d || e.pointerId !== d.pointerId) return
-    const dx = e.clientX - d.x0
-    const dy = e.clientY - d.y0
-    if (Math.abs(dx) > TAP_SLOP || Math.abs(dy) > TAP_SLOP) moved.current = true
-    if (d.axis === null) {
-      if (Math.abs(dx) > AXIS_SLOP && Math.abs(dx) > Math.abs(dy)) {
-        d.axis = 'x'
-        // Only now: a tap must still reach the card under the finger.
-        rootRef.current?.setPointerCapture?.(e.pointerId)
-        rootRef.current?.setAttribute('data-dragging', '')
-      } else if (Math.abs(dy) > AXIS_SLOP) {
-        // The page scrolls; the cards stay put.
-        drag.current = null
-        return
-      } else return
-    }
-    const now = performance.now()
-    if (now > d.lastT) {
-      const instant = (e.clientX - d.lastX) / (now - d.lastT)
-      d.velocity = d.velocity * 0.6 + instant * 0.4
-    }
-    d.lastX = e.clientX
-    d.lastT = now
-    d.dx = dx
-    if (!frame.current) {
-      frame.current = requestAnimationFrame(() => {
-        frame.current = 0
-        const current = drag.current
-        if (current) paint(activeIndex, dragOffset(current.dx, activeIndex, count))
-      })
-    }
-  }
-
+  /** Brings card `index` to the front (dots, keys, a tap on a card behind). */
   const select = (index: number) => {
-    const next = Math.max(0, Math.min(cards.length - 1, index))
+    const next = Math.max(0, Math.min(count - 1, index))
+    const strip = stripRef.current
+    if (strip) scrollStrip(strip, scrollLeftFor(next), false)
     if (next !== activeIndex) onActiveChange(next)
+  }
+
+  const onTap = (index: number) => {
+    const strip = stripRef.current
+    // Only a card at rest in front opens; one still moving is brought there.
+    const atRest = !strip || Math.abs(strip.scrollLeft - scrollLeftFor(index)) < 1
+    if (index === activeIndex && atRest) onOpen(index)
+    else select(index)
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -165,41 +167,29 @@ export function CardCarousel({
   }
 
   return (
-    <div
-      ref={rootRef}
-      className="card-carousel"
-      onKeyDown={onKeyDown}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={() => endDrag(true)}
-      onPointerCancel={() => endDrag(false)}
-      onLostPointerCapture={() => endDrag(true)}
-      onClickCapture={(e) => {
-        // A drag that ends over a card is not a tap on it.
-        if (!moved.current) return
-        moved.current = false
-        e.preventDefault()
-        e.stopPropagation()
-      }}
-    >
-      <div className="card-carousel__stage">
+    <div className="card-carousel" onKeyDown={onKeyDown}>
+      <div ref={stripRef} className="card-carousel__stage">
         {cards.map((card, index) => {
           const active = index === activeIndex
           return (
-            <button
+            <div
               key={card.key}
               ref={(el) => {
                 slotRefs.current[index] = el
               }}
-              type="button"
               className="card-carousel__slot"
-              aria-label={card.ariaLabel}
-              aria-hidden={active ? undefined : true}
-              tabIndex={active ? 0 : -1}
-              onClick={() => (active ? onOpen(index) : select(index))}
             >
-              {card.face}
-            </button>
+              <button
+                type="button"
+                className="card-carousel__card"
+                aria-label={card.ariaLabel}
+                aria-hidden={active ? undefined : true}
+                tabIndex={active ? 0 : -1}
+                onClick={() => onTap(index)}
+              >
+                {card.face}
+              </button>
+            </div>
           )
         })}
       </div>
