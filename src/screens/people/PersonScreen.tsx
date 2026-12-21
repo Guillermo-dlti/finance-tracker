@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { BackHeader } from '../../components/BackHeader'
 import { GroupedSection } from '../../components/GroupedSection'
@@ -18,12 +18,14 @@ import {
 } from '../../data/people'
 import { useRecentCategoryIds } from '../../data/transactions'
 import { DebtForm } from '../../features/people/DebtForm'
+import { debtShareText } from '../../features/people/debtShare'
 import { debtSubtitle, debtTitle, paidText } from '../../features/people/debtText'
 import { personSummary } from '../../features/people/debts'
 import { useTransactionSheet } from '../../features/transactions/sheetContext'
 import { formatShortDate, todayLocal } from '../../lib/dates'
 import { dbErrorMessage } from '../../lib/dbErrors'
 import { formatCents } from '../../lib/money'
+import { shareOrCopy } from '../../lib/share'
 import type { Category, DebtBalance, DebtDirection, Person, Transaction } from '../../lib/types'
 
 const BACK = '/mas/personas'
@@ -57,7 +59,11 @@ type DebtSheet =
   | { kind: 'new'; direction: DebtDirection }
   | { kind: 'edit'; debt: DebtBalance }
   | { kind: 'detail'; debtId: string }
+  | { kind: 'share'; text: string }
   | null
+
+/** How long "Copiado" stays up. */
+const COPIED_MS = 2000
 
 function PersonDetail({ person }: { person: Person }) {
   const balances = usePersonBalances()
@@ -67,6 +73,12 @@ function PersonDetail({ person }: { person: Person }) {
   const { openTransactionSheet } = useTransactionSheet()
   const [sheet, setSheet] = useState<DebtSheet>(null)
   const close = () => setSheet(null)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), COPIED_MS)
+    return () => window.clearTimeout(timer)
+  }, [copied])
 
   const balance = balances.data?.find((b) => b.person_id === person.id)
   const summary = personSummary(balance ?? { owed_to_me_cents: 0, i_owe_cents: 0 })
@@ -79,6 +91,16 @@ function PersonDetail({ person }: { person: Person }) {
   const today = todayLocal()
 
   const heroLabel = summary.netCents > 0 ? 'Te debe' : summary.netCents < 0 ? 'Le debes' : null
+  // Only when, net, they owe you: otherwise there is nothing to ask for.
+  const shareText =
+    debts.data && summary.netCents > 0
+      ? debtShareText({
+          name: person.name,
+          debts: all,
+          iOweCents: balance?.i_owe_cents ?? 0,
+          categoriesById,
+        })
+      : null
 
   return (
     <main className="screen">
@@ -87,9 +109,22 @@ function PersonDetail({ person }: { person: Person }) {
         backTo={BACK}
         backLabel="Personas"
         action={
-          <Link to={`/mas/personas/${person.id}/editar`} className="pill">
-            Editar
-          </Link>
+          <span className="header-actions">
+            {shareText && (
+              <button
+                type="button"
+                className="pill pill--icon"
+                aria-label="Compartir resumen"
+                aria-haspopup="dialog"
+                onClick={() => setSheet({ kind: 'share', text: shareText })}
+              >
+                <Icon name="share" size={20} strokeWidth={2} />
+              </button>
+            )}
+            <Link to={`/mas/personas/${person.id}/editar`} className="pill">
+              Editar
+            </Link>
+          </span>
         }
       />
 
@@ -205,6 +240,24 @@ function PersonDetail({ person }: { person: Person }) {
         )}
       </Sheet>
 
+      <Sheet open={sheet?.kind === 'share'} title="Compartir resumen" onClose={close}>
+        {sheet?.kind === 'share' && (
+          <ShareSummary
+            initialText={sheet.text}
+            onDone={(outcome) => {
+              close()
+              if (outcome === 'copied') setCopied(true)
+            }}
+          />
+        )}
+      </Sheet>
+
+      {copied && (
+        <div className="toast-region" role="status">
+          <div className="toast toast--plain">Copiado</div>
+        </div>
+      )}
+
       <Sheet open={Boolean(detail)} title={detail ? debtTitle(detail, categoriesById) : ''} onClose={close}>
         {detail && (
           <DebtDetail
@@ -220,6 +273,56 @@ function PersonDetail({ person }: { person: Person }) {
         )}
       </Sheet>
     </main>
+  )
+}
+
+/**
+ * The message for the person, editable, and "Compartir": the system share
+ * sheet, or the clipboard when there is none ("Copiado" when it closes).
+ */
+function ShareSummary({
+  initialText,
+  onDone,
+}: {
+  initialText: string
+  onDone: (outcome: 'shared' | 'copied') => void
+}) {
+  const [text, setText] = useState(initialText)
+  const [failed, setFailed] = useState(false)
+
+  async function share() {
+    setFailed(false)
+    const outcome = await shareOrCopy(text)
+    if (outcome === 'shared' || outcome === 'copied') onDone(outcome)
+    else if (outcome === 'failed') setFailed(true)
+    // 'cancelled': the sheet stays, as it was.
+  }
+
+  return (
+    <div className="form">
+      <label className="field">
+        <span className="field__label">Mensaje</span>
+        <textarea
+          className="field__input field__input--textarea share-summary__text"
+          rows={8}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      {failed && (
+        <p className="alert" role="alert">
+          No se pudo copiar. Mantén presionado el mensaje para copiarlo.
+        </p>
+      )}
+      <button
+        type="button"
+        className="button button--primary"
+        disabled={!text.trim()}
+        onClick={share}
+      >
+        Compartir
+      </button>
+    </div>
   )
 }
 

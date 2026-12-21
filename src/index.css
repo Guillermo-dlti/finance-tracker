@@ -1652,3 +1652,42 @@ input.edit-row__name::placeholder {
 .payment-lines li + li {
   margin-top: 2px;
 }
+
+/* ---------- Share what a person owes you ---------- */
+
+/* Two controls at the right of a header: share and "Editar". */
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A round pill with just an icon, as tall as "Editar"; 44 px to the touch. */
+.pill.pill--icon {
+  position: relative;
+  justify-content: center;
+  width: 34px;
+  padding: 0;
+}
+
+.pill--icon::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+.pill--icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.share-summary__text {
+  min-height: 180px;
+  font-size: 16px; /* 16 px or more: iOS doesn't zoom in on focus */
+  line-height: 22px;
+}
+
+/* "Copiado": the undo notice's capsule, with no action. */
+.toast--plain {
+  padding: 0 20px;
+}

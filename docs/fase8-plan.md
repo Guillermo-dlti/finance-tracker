@@ -16,7 +16,7 @@ Mismo método que las fases anteriores: un commit por etapa, cada uno marca su c
 - [x] **2. Inicio: el anillo sobre el fondo.** Ver "Inicio".
 - [x] **3. Componente `SegmentedControl` (lente de vidrio).** Ver "Control segmentado". Componente, CSS, funciones puras con pruebas y documentación en `docs/diseno.md`. Como reemplaza al `SegmentedControl` de antes con el mismo nombre, sus siete usos ya lo toman aquí (y sus pruebas pasan de `group`/`button` a `radiogroup`/`radio`). De paso, el carrusel de Inicio aísla su `z-index` (sus tarjetas llegan a 100 y se encimaban a la hoja de registro, que usa 20).
 - [x] **4. Reemplazar los selectores.** Los dos `ChipGroup` (modo de Gráficas y tipo en Movimientos) pasan al componente; "Cuenta para" usa `size="small"`; se quita la prop `radio`, se ajustan las pruebas y se borran `ChipGroup`, `radioKeyDown` y los estilos que queden sin uso.
-- [ ] **5. Compartir lo que te debe una persona.** Ver "Compartir".
+- [x] **5. Compartir lo que te debe una persona.** Ver "Compartir".
 - [ ] **6. Cierre.** `npm test`, `npm run build`, revisión de datos personales y push a `main`.
 
 ## Inicio
@@ -70,7 +70,7 @@ Todos pasan a `role="radiogroup"` con `role="radio"`: elegir una vista o un filt
 
 ## Compartir
 
-- En el detalle de una persona, un botón con el ícono de compartir de iOS (cuadro con flecha hacia arriba) en el encabezado, a la izquierda de "Editar". Solo aparece cuando el saldo dice "Te debe" (neto > 0) y hay deudas pendientes a tu favor. Si están a mano o tú le debes, no aparece: un botón que no hace nada útil confunde más de lo que ayuda.
+- En el detalle de una persona, un botón con el ícono de compartir de iOS (cuadro con flecha hacia arriba) en el encabezado, a la izquierda de "Editar". Solo aparece cuando el saldo dice "Te debe" (neto > 0) y hay deudas pendientes a tu favor. La lógica de compartir o copiar va en `src/lib/share.ts` (`shareOrCopy`), con pruebas. Si están a mano o tú le debes, no aparece: un botón que no hace nada útil confunde más de lo que ayuda.
 - Al tocarlo se abre una hoja "Compartir resumen" con el mensaje en un textarea editable y el botón principal "Compartir".
 - Mensaje (función pura `debtShareText`, con pruebas):
 
@@ -84,5 +84,5 @@ Todos pasan a `role="radiogroup"` con `role="radio"`: elegir una vista o un filt
   - Solo deudas a tu favor con algo pendiente, de la más vieja a la más nueva. El título de cada una es el mismo de la lista (`debtTitle`).
   - El total es lo que falta. Si además tú le debes algo (y aun así el neto es a tu favor), va una línea "· Menos lo que yo te debo: −$X" y el total es el neto, que es lo que dice la pantalla.
   - El 👋 lo pidió el usuario en el mensaje; es texto que se manda, no interfaz, así que no rompe la regla de "sin emojis".
-- "Compartir" llama a `navigator.share({ text })`. Si no existe, o falla por algo que no sea cancelar (`AbortError`), copia al portapapeles y muestra el aviso "Copiado". Si se cancela, no pasa nada y la hoja sigue abierta. Si se compartió, la hoja se cierra.
+- "Compartir" llama a `navigator.share({ text })`. Si no existe, o falla por algo que no sea cancelar (`AbortError`), copia al portapapeles, cierra la hoja y muestra el aviso "Copiado". Si se cancela, no pasa nada y la hoja sigue abierta. Si se compartió, la hoja se cierra. Si tampoco se puede copiar, un aviso en la hoja pide copiarlo a mano.
 - El aviso "Copiado" usa la misma cápsula de vidrio que "Deshacer", 2 segundos.

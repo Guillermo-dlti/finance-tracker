@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   Account,
   Category,
@@ -246,6 +246,62 @@ describe('PersonScreen', () => {
     setup('/mas/personas/beto')
     expect(screen.getByText('Están a mano')).toBeInTheDocument()
     expect(screen.getByText('Sin deudas con Persona Dos.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Compartir resumen' })).toBeNull()
+  })
+
+  describe('share what they owe you', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    const message = [
+      'Hola Persona Uno 👋 Te paso el resumen de lo que tenemos pendiente:',
+      '· Préstamo de antes (2 nov): $300.00',
+      '· Cena de prueba (10 dic): $300.00 (ya me diste $100.00, faltan $200.00)',
+      '· Menos lo que yo te debo: -$200.00',
+      'Total: $300.00',
+    ].join('\n')
+
+    it('opens the message, editable, and shares it', async () => {
+      const share = vi.fn().mockResolvedValue(undefined)
+      const user = setup('/mas/personas/ana')
+      vi.stubGlobal('navigator', { ...navigator, share })
+      await user.click(screen.getByRole('button', { name: 'Compartir resumen' }))
+      const sheet = screen.getByRole('dialog', { name: 'Compartir resumen' })
+      const text = within(sheet).getByRole('textbox', { name: 'Mensaje' })
+      expect(text).toHaveValue(message)
+      await user.type(text, ' Gracias')
+      await user.click(within(sheet).getByRole('button', { name: 'Compartir' }))
+      expect(share).toHaveBeenCalledWith({ text: `${message} Gracias` })
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Compartir resumen' })).toBeNull())
+    })
+
+    it('copies and says so when there is no share sheet', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      // After setup: user-event puts its own clipboard on navigator.
+      const user = setup('/mas/personas/ana')
+      vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } })
+      await user.click(screen.getByRole('button', { name: 'Compartir resumen' }))
+      await user.click(screen.getByRole('button', { name: 'Compartir' }))
+      expect(writeText).toHaveBeenCalledWith(message)
+      expect(screen.getByRole('status')).toHaveTextContent('Copiado')
+    })
+
+    it('keeps the sheet open when the share sheet is closed', async () => {
+      const user = setup('/mas/personas/ana')
+      vi.stubGlobal('navigator', {
+        ...navigator,
+        share: vi.fn().mockRejectedValue(new DOMException('cerrada', 'AbortError')),
+      })
+      await user.click(screen.getByRole('button', { name: 'Compartir resumen' }))
+      await user.click(screen.getByRole('button', { name: 'Compartir' }))
+      expect(screen.getByRole('dialog', { name: 'Compartir resumen' })).toBeInTheDocument()
+      expect(screen.queryByRole('status')).toBeNull()
+    })
+
+    it('is not offered when you are the one who owes', () => {
+      setup('/mas/personas/caro')
+      expect(screen.getByText('Le debes', { selector: '.hero-label' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Compartir resumen' })).toBeNull()
+    })
   })
 })
 
