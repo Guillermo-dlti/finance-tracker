@@ -36,6 +36,7 @@ import {
   categoryBreakdown,
   categoryCosts,
   costMap,
+  monthSums,
   percentUsed,
   stackedBar,
   yearOverview,
@@ -44,6 +45,8 @@ import {
 } from '../lib/budget'
 import { addMonths, monthOf, todayLocal } from '../lib/dates'
 import { formatCents } from '../lib/money'
+import { monthRing } from '../features/home/monthRing'
+import { monthLabel } from '../features/transactions/budgetMonth'
 import type { Category } from '../lib/types'
 
 type View = 'resumen' | 'graficas'
@@ -57,12 +60,16 @@ export function BudgetScreen() {
   const [params, setParams] = useSearchParams()
   const view: View = params.get('vista') === 'graficas' ? 'graficas' : 'resumen'
   const today = todayLocal()
-  const month = monthOf(today)
-  const config = useBudgetMonth(month)
+  const current = monthOf(today)
+  // One month for Resumen and Gráficas, in the URL: the tab opens
+  // /presupuesto (the current month) and going back keeps the month.
+  const month = monthParam(params.get('mes'), current)
+  const past = month < current
+  const config = useBudgetMonth(current)
   const range = useMonthRange()
-  // Gráficas can show any month; Resumen only the current one. The chart's
-  // month lives here so the stepper under the title can move it.
-  const [chart, setChart] = useState({ month, windowEnd: month })
+  // The 6-month trend window only moves when the month leaves it.
+  const [shownWindowEnd, setWindowEnd] = useState(month)
+  const windowEnd = inTrendWindow(month, shownWindowEnd) ? shownWindowEnd : month
   // Gráficas' account filter (screen state, not the URL, as before).
   const [accountIds, setAccountIds] = useState<readonly string[]>([])
   const [filtering, setFiltering] = useState(false)
@@ -73,12 +80,19 @@ export function BudgetScreen() {
   const filters: Filters = { accountIds, categoryIds: [], kind: '' }
   const chips = filterChips(filters, allAccounts, (id) => categoriesById.get(id)?.name)
 
-  function pickChartMonth(next: string) {
-    setChart(({ windowEnd }) => {
-      // The trend window only moves when the month leaves it.
-      const inWindow = next <= windowEnd && next >= addMonths(windowEnd, -(TREND_MONTHS - 1))
-      return { month: next, windowEnd: inWindow ? windowEnd : next }
-    })
+  function pickMonth(next: string) {
+    setWindowEnd(inTrendWindow(next, windowEnd) ? windowEnd : next)
+    const nextParams = new URLSearchParams(params)
+    if (next === current) nextParams.delete('mes')
+    else nextParams.set('mes', next)
+    setParams(nextParams, { replace: true })
+  }
+
+  function pickView(next: View) {
+    const nextParams = new URLSearchParams(params)
+    if (next === 'graficas') nextParams.set('vista', next)
+    else nextParams.delete('vista')
+    setParams(nextParams, { replace: true })
   }
 
   return (
@@ -89,6 +103,8 @@ export function BudgetScreen() {
           view === 'graficas' ? (
             <FilterButton count={activeCount(filters)} onClick={() => setFiltering(true)} />
           ) : (
+            // A past month is read-only: only the current one is edited.
+            !past &&
             config.data && (
               <Link to="/presupuesto/editar" className="pill">
                 Editar
@@ -98,40 +114,31 @@ export function BudgetScreen() {
         }
       />
 
-      {view === 'graficas' ? (
-        <>
-          <MonthStepper
-            month={chart.month}
-            onChange={pickChartMonth}
-            min={range.min}
-            max={range.max}
-            marks="budget"
-          />
-          <FilterChips
-            chips={chips}
-            onRemove={(chip) => setAccountIds(removeChip(filters, chip).accountIds)}
-          />
-        </>
-      ) : (
-        <MonthStepper month={month} onChange={() => {}} min={month} max={month} />
+      <MonthStepper
+        month={month}
+        onChange={pickMonth}
+        min={range.min}
+        max={range.max}
+        marks="budget"
+      />
+      {view === 'graficas' && (
+        <FilterChips
+          chips={chips}
+          onRemove={(chip) => setAccountIds(removeChip(filters, chip).accountIds)}
+        />
       )}
 
-      <SegmentedControl
-        label="Vista"
-        options={VIEWS}
-        value={view}
-        onChange={(v) => setParams(v === 'graficas' ? { vista: v } : {}, { replace: true })}
-      />
+      <SegmentedControl label="Vista" options={VIEWS} value={view} onChange={pickView} />
 
       {view === 'graficas' ? (
         <BudgetCharts
-          month={chart.month}
-          windowEnd={chart.windowEnd}
-          onSelectMonth={(m) => setChart((c) => ({ ...c, month: m }))}
+          month={month}
+          windowEnd={windowEnd}
+          onSelectMonth={pickMonth}
           accountIds={accountIds}
         />
       ) : (
-        <BudgetSummary today={today} />
+        <BudgetSummary month={month} today={today} />
       )}
 
       <FilterSheet
@@ -152,12 +159,24 @@ export function BudgetScreen() {
   )
 }
 
-function BudgetSummary({ today }: { today: string }) {
-  const month = monthOf(today)
+/** The `mes` URL value, or the current month when it is missing, malformed or ahead of it. */
+function monthParam(value: string | null, current: string): string {
+  return value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value < current ? value : current
+}
+
+function inTrendWindow(month: string, windowEnd: string): boolean {
+  return month <= windowEnd && month >= addMonths(windowEnd, -(TREND_MONTHS - 1))
+}
+
+function BudgetSummary({ month, today }: { month: string; today: string }) {
+  const current = monthOf(today)
+  const past = month < current
   const year = Number(month.slice(0, 4))
   const config = useBudgetMonth(month)
   const yearConfigs = useBudgetYear(year)
-  const totals = useMonthlyTotals(`${year}-01`, month)
+  // The year's line counts the whole year, or up to today in the current one.
+  const yearEnd = month.slice(0, 4) === current.slice(0, 4) ? current : `${year}-12`
+  const totals = useMonthlyTotals(`${year}-01`, yearEnd)
   const { categoriesById } = useLookups()
 
   const queries = [config, yearConfigs, totals]
@@ -170,6 +189,8 @@ function BudgetSummary({ today }: { today: string }) {
       error={failed?.error}
       onRetry={() => queries.forEach((q) => q.refetch())}
     />
+  ) : !config.data && past ? (
+    <PastWithoutBudget month={month} totals={totals.data!} categoriesById={categoriesById} />
   ) : !config.data ? (
     <section className="group group--padded">
       <p>Aún no tienes presupuesto. Captura tus ingresos del mes y cuánto quieres ahorrar.</p>
@@ -183,9 +204,53 @@ function BudgetSummary({ today }: { today: string }) {
       totals={totals.data!}
       yearConfigs={yearConfigs.data!}
       categoriesById={categoriesById}
+      month={month}
       today={today}
       year={year}
     />
+  )
+}
+
+/** A past month without a stored budget: what it cost, if anything. */
+function PastWithoutBudget({
+  month,
+  totals,
+  categoriesById,
+}: {
+  month: string
+  totals: MonthlyTotal[]
+  categoriesById: Map<string, Category>
+}) {
+  const sums = monthSums(totals, month)
+  const costs = categoryCosts(totals, month)
+  const hadSpending = sums.spentCents !== 0 || sums.refundCents !== 0
+  return (
+    <div className="stack reveal">
+      <section className="group group--padded">
+        <p>No tenías presupuesto en {monthLabel(month)} de {month.slice(0, 4)}.</p>
+        {!hadSpending && <p className="muted">Tampoco hubo gastos ese mes.</p>}
+      </section>
+      {hadSpending && (
+        <>
+          <TitledSection title="Lo que te costó">
+            <TicketLines
+              lines={[
+                { label: 'Gastaste', cents: sums.spentCents },
+                { label: 'Te reembolsaron', cents: sums.refundCents, op: '−' },
+                { label: 'Te costó', cents: sums.costCents, op: '=' },
+              ]}
+            />
+          </TitledSection>
+          <TitledSection title="En qué se fue">
+            <SpendingList
+              breakdown={categoryBreakdown(costs)}
+              month={month}
+              categoriesById={categoriesById}
+            />
+          </TitledSection>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -194,6 +259,7 @@ function BudgetDetails({
   totals,
   yearConfigs,
   categoriesById,
+  month,
   today,
   year,
 }: {
@@ -201,10 +267,10 @@ function BudgetDetails({
   totals: MonthlyTotal[]
   yearConfigs: BudgetConfig[]
   categoriesById: Map<string, Category>
+  month: string
   today: string
   year: number
 }) {
-  const month = monthOf(today)
   const fixedIds = fixedCategoryIds(categoriesById, config)
   const ticket = budgetTicket(config, totals, month, fixedIds, today)
   const costs = categoryCosts(totals, month)
@@ -213,7 +279,16 @@ function BudgetDetails({
   const overview = yearOverview(totals, yearConfigs, year, today)
   const limits = config.limits.filter((l) => !fixedIds.includes(l.categoryId))
   const name = (id: string) => categoriesById.get(id)?.name ?? 'Categoría'
-  const hero = budgetHero(ticket)
+  // A past month shows how it ended (the ring's past variant), without pace or per day.
+  const ring = ticket.closed ? monthRing(ticket, month, today) : null
+  const hero = ring?.result
+    ? {
+        label: ring.result.label,
+        amountCents: ring.result.cents,
+        over: ring.result.over,
+        detail: ring.centerDetail,
+      }
+    : budgetHero(ticket)
   const savedVsGoal = ticket.savedCents - ticket.savingsGoalCents
   const committed = ticket.costCents + ticket.fixed.pendingCents
 
@@ -223,7 +298,7 @@ function BudgetDetails({
           <p className="hero-label">{hero.label}</p>
           <p className={`hero-number${hero.over ? ' over' : ''}`}>{formatCents(hero.amountCents)}</p>
           {hero.detail && <p className="hero-sub">{hero.detail}</p>}
-          {ticket.level === 'warning' && (
+          {!ticket.closed && ticket.level === 'warning' && (
             <p className="hero-sub">
               Llevas el {percentUsed(committed, ticket.budgetCents)} % de lo que puedes gastar.
             </p>
@@ -247,7 +322,7 @@ function BudgetDetails({
           />
         </TitledSection>
 
-        <TitledSection title="Lo que llevas">
+        <TitledSection title={ticket.closed ? 'Lo que gastaste' : 'Lo que llevas'}>
           <TicketLines
             lines={[
               { label: 'Gastaste', cents: ticket.spentCents },
@@ -255,7 +330,9 @@ function BudgetDetails({
               { label: 'Te costó', cents: ticket.costCents, op: '=' },
               ticket.overCents > 0
                 ? { label: 'Te pasaste por', cents: ticket.overCents, op: '=', tone: 'over' }
-                : ticket.leftCents < 0
+                : ticket.closed
+                  ? { label: 'Ahorraste', cents: ticket.leftCents, op: '=', tone: 'accent' }
+                  : ticket.leftCents < 0
                   ? { label: 'Con los fijos te faltan', cents: -ticket.leftCents, op: '=' }
                   : { label: 'Te quedan', cents: ticket.leftCents, op: '=', tone: 'accent' },
             ]}
@@ -297,7 +374,9 @@ function BudgetDetails({
                 +{formatCents(savedVsGoal)} sobre tu meta
               </span>
             ) : (
-              <span className="savings__goal muted">te faltan {formatCents(-savedVsGoal)}</span>
+              <span className="savings__goal muted">
+                {ticket.closed ? 'te faltaron' : 'te faltan'} {formatCents(-savedVsGoal)}
+              </span>
             )}
           </div>
           <ProgressBar
@@ -348,10 +427,10 @@ function BudgetDetails({
         <GroupedSection>
           <ListRow
             className="row--wrap"
-            to="/presupuesto?vista=graficas"
+            to={`/presupuesto?vista=graficas${month === monthOf(today) ? '' : `&mes=${month}`}`}
             title={
               <>
-                En {year} llevas <strong>{formatCents(overview.totalSavingsCents)}</strong> ahorrado
+                En {year} {String(year) === today.slice(0, 4) ? 'llevas' : 'ahorraste'} <strong>{formatCents(overview.totalSavingsCents)}</strong> ahorrado
                 · meta {formatCents(overview.totalGoalCents)}
               </>
             }

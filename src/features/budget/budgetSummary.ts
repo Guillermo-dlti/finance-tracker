@@ -7,6 +7,7 @@ export { fixedCategoryIds } from '../../lib/budget'
 export function barLabel(ticket: BudgetTicket): string {
   const base = `Te costó ${formatCents(ticket.costCents)} de ${formatCents(ticket.budgetCents)} que puedes gastar`
   if (ticket.overCents > 0) return `${base}. Te pasaste por ${formatCents(ticket.overCents)}.`
+  if (ticket.closed) return `${base}. Ahorraste ${formatCents(ticket.leftCents)}.`
   if (ticket.leftCents < 0) {
     return `${base}. Con los fijos por pagar te faltan ${formatCents(-ticket.leftCents)}.`
   }
