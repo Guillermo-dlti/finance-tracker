@@ -2041,9 +2041,10 @@ html[data-transition='close']::view-transition-new(root) {
 .month-stepper {
   display: flex;
   align-items: center;
-  align-self: flex-start;
+  /* Its own row, centered on the screen's width (arrows are symmetric). */
+  align-self: center;
   /* 8 px under the title, whatever the screen's gap. */
-  margin: calc(8px - var(--block-gap)) 0 0 -6px;
+  margin: calc(8px - var(--block-gap)) 0 0;
 }
 
 .screen--movements .month-stepper {
@@ -2088,7 +2089,7 @@ html[data-transition='close']::view-transition-new(root) {
   outline-offset: 2px;
 }
 
-/* The window: the current month whole, its neighbors fading out at the edges. */
+/* The window: the current month whole; the neighbors only show (faded) while dragging. */
 .month-stepper__window {
   position: relative;
   flex: none;
@@ -2102,8 +2103,8 @@ html[data-transition='close']::view-transition-new(root) {
   color: var(--text);
   font: inherit;
   cursor: pointer;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
   /* Sideways drags move the strip; vertical ones stay the page's scroll. */
   touch-action: pan-y;
   user-select: none;

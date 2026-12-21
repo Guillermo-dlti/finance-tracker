@@ -127,13 +127,18 @@ export function MonthStepper({
     const width = windowRef.current?.clientWidth || WINDOW
     const centers = centersOf(widths.current)
     const x = centerAt(centers, p - lo)
+    const reveal = Math.min(1, Math.abs(p - Math.round(p)) * 3)
     const transition = animate ? `transform ${SETTLE}, opacity ${SETTLE}` : 'none'
     Array.from(strip.children as HTMLCollectionOf<HTMLElement>).forEach((el, i) => {
-      const pose = slotPose(lo + i - p)
+      const d = lo + i - p
+      const pose = slotPose(d)
+      // At rest only the current month shows; the neighbors fade in as the
+      // strip leaves a month, so no cut-off pieces peek out of the window.
+      const opacity = Math.abs(d) < 0.001 ? 1 : pose.opacity * reveal
       const left = width / 2 + (centers[i] ?? 0) - x - (widths.current[i] ?? NAME) / 2
       el.style.transition = transition
       el.style.transform = `translate3d(${left}px, 0, 0) scale(${pose.scale})`
-      el.style.opacity = String(pose.opacity)
+      el.style.opacity = String(opacity)
     })
   }
 
