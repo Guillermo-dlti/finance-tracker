@@ -9,7 +9,10 @@ import { TransactionSheetProvider } from '../features/transactions/TransactionSh
 import { UndoDeleteProvider } from '../features/transactions/UndoDelete'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 
-/** The tab screens reload when pulled down from the top; every screen stretches at the bottom. */
+/**
+ * Every screen stretches at the top and the bottom (PullToRefresh); the tab
+ * screens also reload when pulled down from the top.
+ */
 const REFRESHABLE = ['/', '/movimientos', '/presupuesto', '/mas']
 
 export function TabLayout() {

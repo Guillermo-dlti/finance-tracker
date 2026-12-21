@@ -20,6 +20,16 @@ const EXIT_MS = 260
 const stack: symbol[] = []
 
 /**
+ * The page under a sheet does not scroll (and PullToRefresh leaves it alone)
+ * while any sheet is open. It follows the stack instead of each sheet saving
+ * and restoring the value: two open sheets re-rendering together would
+ * otherwise restore each other's "hidden" and leave the page locked.
+ */
+function lockPage() {
+  document.body.style.overflow = stack.length > 0 ? 'hidden' : ''
+}
+
+/**
  * Glass bottom sheet over a dimmed screen, with "Cancelar" on the left.
  * It can be pulled down from the handle or the header to close it, and
  * stacks over another sheet (the category picker over quick entry).
@@ -48,15 +58,14 @@ export function Sheet({ open, title, onClose, children, className }: SheetProps)
     if (!open) return
     const id = Symbol(title)
     stack.push(id)
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    lockPage()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && stack[stack.length - 1] === id) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => {
       stack.splice(stack.indexOf(id), 1)
-      document.body.style.overflow = previous
+      lockPage()
       window.removeEventListener('keydown', onKey)
     }
   }, [open, onClose, title])

@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import { SettingsRedirect } from '../../App'
+import { SettingsRedirect } from '../SettingsRedirect'
 import { MoreScreen } from './MoreScreen'
 
 const counts = { pending: 3, errors: 0 }

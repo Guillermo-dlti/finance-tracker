@@ -44,4 +44,26 @@ describe('Sheet', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('locks the page while any sheet is open, and unlocks it when the last closes', () => {
+    // Both sheets get a new onClose on every render, as on a person's screen.
+    const view = (top: boolean, bottom = true) => (
+      <>
+        <Sheet open={bottom} title="Abajo" onClose={() => {}}>
+          x
+        </Sheet>
+        <Sheet open={top} title="Arriba" onClose={() => {}}>
+          y
+        </Sheet>
+      </>
+    )
+    const { rerender } = render(view(true))
+    expect(document.body.style.overflow).toBe('hidden')
+    rerender(view(true))
+    rerender(view(true))
+    rerender(view(false))
+    expect(document.body.style.overflow).toBe('hidden')
+    rerender(view(false, false))
+    expect(document.body.style.overflow).toBe('')
+  })
 })

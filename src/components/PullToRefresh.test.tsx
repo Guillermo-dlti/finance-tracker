@@ -79,10 +79,18 @@ describe('PullToRefresh', () => {
     expect(refetch).not.toHaveBeenCalled()
   })
 
-  it('stays off on screens without it', () => {
+  it('only stretches and springs back on screens that do not reload', () => {
     const refetch = setup(false)
-    pull(400)
+    const content = document.querySelector<HTMLElement>('.ptr__content')!
+    const indicator = document.querySelector<HTMLElement>('.ptr__indicator')!
+    drag(400)
+    expect(content.style.transform).toMatch(/^translateY\([\d.]+px\)$/)
+    // No arrow: nothing is going to reload.
+    expect(indicator.style.getPropertyValue('--progress')).toBe('0')
+    fireEvent.touchEnd(window, { touches: [] })
+    expect(content.style.transform).toBe('')
     expect(refetch).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).not.toHaveTextContent('Actualizando…')
   })
 })
 

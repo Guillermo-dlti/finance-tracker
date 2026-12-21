@@ -13,6 +13,14 @@
 
 /* ---------- Pull to refresh ---------- */
 
+/* The login screen has no tab bar, but bounces like the rest. */
+.login-layout {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .ptr__content {
   flex: 1;
   display: flex;

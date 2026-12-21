@@ -18,12 +18,12 @@ const atBottom = () => isShort() || window.scrollY >= scrollMax() - 1
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /**
- * Elastic edges for the tab screens, like iOS (base.css turns the native
- * bounce off). Pulling down at the top reloads every query on screen when
- * `refreshable`: the content follows the finger and an arrow turns with the
- * pull, then spins while reloading. Pushing up at the bottom stretches the
- * same way and springs back without reloading; a fast scroll that hits the
- * bottom bounces a little.
+ * Elastic edges for every screen, like iOS (base.css turns the native
+ * bounce off). Pulling down at the top stretches the content, which follows
+ * the finger and springs back; when `refreshable` it also reloads every
+ * query on screen: an arrow turns with the pull, then spins while reloading.
+ * Pushing up at the bottom stretches the same way and springs back without
+ * reloading; a fast scroll that hits the bottom bounces a little.
  *
  * On a page that scrolls, the bottom grows a spacer and scrolls into it
  * instead of moving the content: the compact title bar is `position: fixed`
@@ -70,7 +70,9 @@ export function PullToRefresh({
       // The large title stretches a little, like iOS.
       content.style.setProperty('--stretch', String(Math.min(0.06, px / 1500)))
       indicator.style.setProperty('--pull', `${px}px`)
-      indicator.style.setProperty('--progress', String(Math.min(1, px / PULL_TRIGGER)))
+      // Without a reload there is no arrow: the content only stretches.
+      const progress = refreshable ? Math.min(1, px / PULL_TRIGGER) : 0
+      indicator.style.setProperty('--progress', String(progress))
     }
 
     /** Past the bottom by `px`; letting go (`animate`) shrinks it back with the spring. */
@@ -124,7 +126,7 @@ export function PullToRefresh({
         const step = y - lastY
         lastY = y
         // Pulled at the edge, from the start or after scrolling into it.
-        if (step > 0 && refreshable && atTop()) mode = 'top'
+        if (step > 0 && atTop()) mode = 'top'
         else if (step < 0 && atBottom()) mode = 'bottom'
         if (!mode) return
         if (mode === 'bottom') shortPage = isShort()
@@ -153,7 +155,7 @@ export function PullToRefresh({
       mode = null
       if (ended === 'bottom') return paintBottom(0, true)
       if (ended !== 'top') return
-      if (pull < PULL_TRIGGER) return paintTop(0, true)
+      if (!refreshable || pull < PULL_TRIGGER) return paintTop(0, true)
       refreshingRef.current = true
       setRefreshing(true)
       paintTop(PULL_HOLD, true)

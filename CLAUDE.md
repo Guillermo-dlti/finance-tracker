@@ -26,6 +26,7 @@ La definición completa del proyecto está en `docs/proyecto.md`. Léela antes d
 
 - Interfaz y textos de la app en español (México). Código, nombres de variables y commits en inglés.
 - Diseño mobile-first para iPhone: navegación por pestañas abajo, botones grandes, respetar safe areas (notch y barra inferior).
+- Toda pantalla nueva usa el contenedor de pantalla con rebote elástico arriba y abajo, sin excepción: se agrega como ruta hija de `TabLayout` en `src/routes.tsx` (que la envuelve en `PullToRefresh`), nunca fuera de él ni con su propio scroll. El rebote funciona aunque el contenido sea más corto que la pantalla. Recargar al jalar solo en las pestañas raíz (`REFRESHABLE` en `TabLayout`). `src/routes.test.tsx` falla si una ruta queda fuera. Una `Sheet` bloquea el rebote mientras está abierta y lo devuelve al cerrarse la última.
 - Montos guardados como enteros en centavos. Moneda única: MXN.
 - Tipos de movimiento: `expense`, `income`, `transfer`. Las transferencias no cuentan como gasto ni ingreso.
 - Solo los movimientos con estado `confirmed` cuentan en saldos, presupuestos y gráficas.
