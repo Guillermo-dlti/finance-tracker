@@ -268,16 +268,23 @@ export function CardCarousel({
               }}
               className="card-carousel__slot"
             >
-              <button
-                type="button"
+              {/* A div, not a button: the face may hold its own buttons (the
+                  balance's eye), which stop their click from reaching it. The
+                  button under the face names the card and takes the keyboard. */}
+              <div
                 className="card-carousel__card"
-                aria-label={card.ariaLabel}
+                data-active={active || undefined}
                 aria-hidden={active ? undefined : true}
-                tabIndex={active ? 0 : -1}
                 onClick={() => onTap(index)}
               >
+                <button
+                  type="button"
+                  className="card-carousel__open"
+                  aria-label={card.ariaLabel}
+                  tabIndex={active ? 0 : -1}
+                />
                 {card.face}
-              </button>
+              </div>
             </div>
           )
         })}

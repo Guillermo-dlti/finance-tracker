@@ -3,6 +3,7 @@ import { BrowserRouter, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { PullToRefresh } from './components/PullToRefresh'
 import { useAuth } from './auth/authContext'
+import { BalancePrivacyProvider } from './features/privacy/BalancePrivacyProvider'
 import { queryClient } from './lib/queryClient'
 import { useServiceWorkerNavigation } from './pwa/useServiceWorkerNavigation'
 import { appRoutes } from './routes'
@@ -25,7 +26,12 @@ function AppContent() {
     )
   }
 
-  return <Routes>{appRoutes}</Routes>
+  // Inside the session: signing out unmounts it, so its state goes too.
+  return (
+    <BalancePrivacyProvider>
+      <Routes>{appRoutes}</Routes>
+    </BalancePrivacyProvider>
+  )
 }
 
 export default function App() {

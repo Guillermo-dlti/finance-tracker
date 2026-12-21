@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { GroupedSection } from '../../components/GroupedSection'
 import { LargeTitle } from '../../components/LargeTitle'
 import { ListRow } from '../../components/ListRow'
+import { SwitchRow } from '../../components/SwitchRow'
 import { useAuth } from '../../auth/authContext'
 import { usePersonBalances } from '../../data/people'
+import { useBalancePrivacy } from '../../features/privacy/privacyContext'
 import { useImportErrorCount, usePendingReviewCount } from '../../data/review'
 import { formatCents } from '../../lib/money'
 import { supabase } from '../../lib/supabase'
@@ -17,6 +19,7 @@ export function MoreScreen() {
   const owedToMe = balances.reduce((sum, b) => sum + b.owed_to_me_cents, 0)
   const iOwe = balances.reduce((sum, b) => sum + b.i_owe_cents, 0)
   const [signingOut, setSigningOut] = useState(false)
+  const privacy = useBalancePrivacy()
 
   async function handleSignOut() {
     setSigningOut(true)
@@ -62,6 +65,17 @@ export function MoreScreen() {
         <ListRow title="Categorías" to="/mas/categorias" />
         <ListRow title="Presupuesto del mes" to="/presupuesto/editar" />
         <ListRow title="Notificaciones" to="/mas/notificaciones" />
+        <SwitchRow
+          title="Ocultar saldos"
+          subtitle={
+            privacy.enabled && !privacy.hasPasskey
+              ? 'Configura Face ID la primera vez que los muestres'
+              : 'Pide Face ID para ver los saldos de tus tarjetas'
+          }
+          checked={privacy.enabled}
+          disabled={privacy.busy}
+          onChange={privacy.setEnabled}
+        />
       </GroupedSection>
 
       <GroupedSection title="Próximamente">

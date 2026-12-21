@@ -1293,6 +1293,21 @@ button.section__action {
   transform-origin: left;
 }
 
+/* Not destructive (e.g. "Mostrar saldos"): fills with the accent. */
+.hold-button.hold-button--accent {
+  color: var(--accent);
+}
+
+.hold-button--accent::before {
+  background: var(--accent);
+}
+
+.privacy-fallback__message {
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
+}
+
 .hold-button__label {
   position: relative;
 }
@@ -1559,18 +1574,29 @@ body[data-selecting] .fab {
 }
 
 .card-carousel__card {
-  display: block;
+  position: relative;
   width: 100%;
   height: 100%;
+  border-radius: 18px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+/* Names the card and takes the keyboard; the face paints over it. */
+.card-carousel__open {
+  position: absolute;
+  inset: 0;
   padding: 0;
   border: 0;
   border-radius: 18px;
   background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
   -webkit-tap-highlight-color: transparent;
-  will-change: transform;
+}
+
+/* Only the card in front reveals; a tap on another's eye brings it forward. */
+.card-carousel__card:not([data-active]) .account-card__privacy {
+  pointer-events: none;
 }
 
 /* Posed on every scroll frame: a transition would only lag behind the finger. */
@@ -1578,7 +1604,7 @@ body[data-selecting] .fab {
   transition: none;
 }
 
-.card-carousel__card:focus-visible {
+.card-carousel__open:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -1753,6 +1779,74 @@ body[data-selecting] .fab {
   font-weight: 700;
   letter-spacing: -0.6px;
   font-variant-numeric: tabular-nums;
+}
+
+/* "Ocultar saldos": the amount (or "$•••••", at its size) and the eye. */
+.account-card__amount-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.account-card__amount--hidden {
+  padding: 0;
+  font-family: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.account-card__amount--hidden:disabled {
+  opacity: 1;
+}
+
+.account-card__amount--unblur {
+  animation: privacy-unblur 250ms var(--ease-out) both;
+}
+
+@keyframes privacy-unblur {
+  from {
+    filter: blur(10px);
+    opacity: 0.4;
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+  }
+}
+
+/* 44 px of touch inside the 36 px line, so the card never grows. */
+.account-card__eye {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.account-card__eye::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.account-card__eye:focus-visible,
+.account-card__amount--hidden:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .account-card__bottom {

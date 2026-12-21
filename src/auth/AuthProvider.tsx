@@ -4,6 +4,7 @@ import { queryClient } from '../lib/queryClient'
 import { supabase } from '../lib/supabase'
 import { AuthContext } from './authContext'
 import { ACTIVE_CARD_KEY } from '../features/home/useActiveCard'
+import { clearBalancePrivacy } from '../features/privacy/balancePrivacy'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -24,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         queryClient.clear()
         localStorage.removeItem('lastAccountId')
         localStorage.removeItem(ACTIVE_CARD_KEY)
+        clearBalancePrivacy()
       }
       setSession(newSession)
       setLoading(false)

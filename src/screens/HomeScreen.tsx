@@ -16,6 +16,7 @@ import { cardText, recentLabel } from '../features/home/homeText'
 import { MonthRingCard } from '../features/home/MonthRingCard'
 import { monthRing } from '../features/home/monthRing'
 import { useActiveCard } from '../features/home/useActiveCard'
+import { useBalancePrivacy } from '../features/privacy/privacyContext'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
 import { useVisibleTransactions } from '../features/transactions/undoContext'
@@ -206,6 +207,7 @@ function AccountCards({
   onActiveChange: (index: number) => void
 }) {
   const navigate = useNavigate()
+  const { hidden } = useBalancePrivacy()
 
   const cards = useMemo<CarouselCard[]>(
     () => [
@@ -214,7 +216,7 @@ function AccountCards({
         return {
           key: account.id,
           name: account.name,
-          ariaLabel: `${cardText(account, balance).ariaLabel}. Ver detalle`,
+          ariaLabel: `${cardText(account, balance, hidden).ariaLabel}. Ver detalle`,
           face: <AccountCard account={account} balance={balance} />,
         }
       }),
@@ -225,7 +227,7 @@ function AccountCards({
         face: <AddAccountCard />,
       },
     ],
-    [activeAccounts, balances],
+    [activeAccounts, balances, hidden],
   )
 
   const heading = (

@@ -23,6 +23,8 @@ export interface CardText {
 export function cardText(
   account: Pick<Account, 'type' | 'name' | 'last_four'>,
   balance: number | undefined,
+  /** "Ocultar saldos" covers it: screen readers hear "saldo oculto". */
+  hidden = false,
 ): CardText {
   const isCredit = account.type === 'credit'
   let label = 'Disponible'
@@ -35,7 +37,7 @@ export function cardText(
     label,
     amount,
     lastFour,
-    ariaLabel: `${account.name}, ${kind.toLowerCase()}${lastFour ? ` terminación ${lastFour}` : ''}. ${label} ${amount}`,
+    ariaLabel: `${account.name}, ${kind.toLowerCase()}${lastFour ? ` terminación ${lastFour}` : ''}. ${hidden ? 'Saldo oculto' : `${label} ${amount}`}`,
   }
 }
 
