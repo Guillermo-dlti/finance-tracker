@@ -1,8 +1,6 @@
-import type { MouseEvent } from 'react'
 import { Icon } from '../../components/Icon'
 import type { Account } from '../../lib/types'
-import { HIDDEN_AMOUNT } from '../privacy/balancePrivacy'
-import { useBalancePrivacy } from '../privacy/privacyContext'
+import { PrivateAmount } from '../privacy/PrivateAmount'
 import { cardText } from './homeText'
 
 /** The Stack symbol: three stacked cards (public/icon.svg, without its background). */
@@ -44,60 +42,12 @@ export function AccountCard({
       </span>
       <span className="account-card__balance">
         <span className="account-card__label">{text.label}</span>
-        <BalanceAmount amount={text.amount} />
+        <PrivateAmount amount={text.amount} className="account-card__amount" eye />
       </span>
       <span className="account-card__bottom">
         <span className="account-card__name">{account.name}</span>
         {text.lastFour && <span className="account-card__ending">· {text.lastFour}</span>}
       </span>
-    </span>
-  )
-}
-
-/**
- * The balance, or "$•••••" at the same size while "Ocultar saldos" covers it,
- * with the eye beside it. The eye and the covered amount are buttons of their
- * own: their tap asks for Face ID (or hides again) and never opens the card.
- */
-function BalanceAmount({ amount }: { amount: string }) {
-  const privacy = useBalancePrivacy()
-  if (!privacy.enabled) return <span className="account-card__amount">{amount}</span>
-
-  // Inside the carousel the card itself listens for taps.
-  const own = (action: () => void) => (e: MouseEvent) => {
-    e.stopPropagation()
-    action()
-  }
-  return (
-    <span className="account-card__amount-row">
-      {privacy.hidden ? (
-        <button
-          type="button"
-          className="account-card__amount account-card__amount--hidden account-card__privacy"
-          aria-label="Saldo oculto"
-          // The eye is the keyboard's way in; one stop is enough.
-          tabIndex={-1}
-          disabled={privacy.busy}
-          onClick={own(privacy.requestReveal)}
-        >
-          {HIDDEN_AMOUNT}
-        </button>
-      ) : (
-        <span
-          className={`account-card__amount${privacy.justRevealed ? ' account-card__amount--unblur' : ''}`}
-        >
-          {amount}
-        </span>
-      )}
-      <button
-        type="button"
-        className="account-card__eye account-card__privacy"
-        aria-label={privacy.hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
-        disabled={privacy.busy}
-        onClick={own(privacy.hidden ? privacy.requestReveal : privacy.hide)}
-      >
-        <Icon name={privacy.hidden ? 'eyeOff' : 'eye'} size={20} />
-      </button>
     </span>
   )
 }

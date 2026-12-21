@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BalancePrivacyProvider } from '../privacy/BalancePrivacyProvider'
 import { HIDE_BALANCES_KEY, PASSKEY_KEY } from '../privacy/balancePrivacy'
 import type { PasskeyApi, VerifyResult } from '../privacy/webauthn'
+import { PrivateAmount } from '../privacy/PrivateAmount'
 import { AccountCard } from './AccountCard'
 import { CardCarousel } from './CardCarousel'
 
@@ -42,11 +43,30 @@ describe('AccountCard with "Ocultar saldos"', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar saldos' }))
     expect(verify).toHaveBeenCalledWith('AQID')
     await act(async () => {})
-    expect(screen.getByText('$1,234.56')).toHaveClass('account-card__amount--unblur')
+    expect(screen.getByText('$1,234.56')).toHaveClass('private-amount--unblur')
 
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar saldos' }))
     expect(screen.queryByText('$1,234.56')).toBeNull()
     expect(verify).toHaveBeenCalledTimes(1)
+  })
+
+  it('reveals and hides other balances (the credit periods) together with the card', async () => {
+    render(
+      <BalancePrivacyProvider passkeys={api()}>
+        <AccountCard account={account} balance={500} />
+        <PrivateAmount amount="$42.00" />
+      </BalancePrivacyProvider>,
+    )
+    expect(screen.queryByText('$42.00')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Saldo oculto' })).toHaveLength(2)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Saldo oculto' })[1])
+    await act(async () => {})
+    expect(screen.getByText('$42.00')).toBeInTheDocument()
+    expect(screen.getByText('$5.00')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar saldos' }))
+    expect(screen.queryByText('$42.00')).toBeNull()
   })
 
   it('reveals from a tap on the covered balance too', async () => {

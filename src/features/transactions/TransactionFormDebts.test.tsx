@@ -115,6 +115,34 @@ describe('¿Alguien te debe parte?', () => {
     })
   })
 
+  it('"Todo" gives the last person what is still yours', async () => {
+    const { onSubmit, user } = setup()
+    await typeAmount(user, '900')
+    await pickCategory(user, 'Comida')
+    await user.click(screen.getByRole('button', { name: '¿Alguien te debe parte?' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Persona de la parte 1' }), 'ana')
+    await user.click(screen.getByRole('button', { name: 'Todo lo que queda a Persona Uno' }))
+    expect(screen.getByRole('textbox', { name: 'Monto de la parte 1' })).toHaveValue('900.00')
+
+    const first = screen.getByRole('textbox', { name: 'Monto de la parte 1' })
+    await user.clear(first)
+    await user.type(first, '300')
+    await user.click(screen.getByRole('button', { name: '+ Agregar persona' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Persona de la parte 2' }), 'beto')
+    await user.clear(screen.getByRole('textbox', { name: 'Monto de la parte 2' }))
+    await user.click(screen.getByRole('button', { name: 'Todo lo que queda a Persona Dos' }))
+    expect(screen.getByRole('textbox', { name: 'Monto de la parte 2' })).toHaveValue('600.00')
+    expect(screen.getByText('Te toca $0.00')).toBeInTheDocument()
+
+    await save(user)
+    expect(onSubmit.mock.calls[0][1]).toEqual({
+      shares: [
+        { person_id: 'ana', amount_cents: 30000 },
+        { person_id: 'beto', amount_cents: 60000 },
+      ],
+    })
+  })
+
   it('does not save people owing more than the expense', async () => {
     const { onSubmit, user } = setup()
     await typeAmount(user, '100')
@@ -186,6 +214,9 @@ describe('¿Alguien te debe parte?', () => {
     // The saved movement keeps its own type and category.
     expect(screen.getByRole('radio', { name: 'Gasto' })).toBeChecked()
 
+    // "Todo": what Persona Uno does not owe.
+    await user.click(screen.getByRole('button', { name: 'Todo lo que queda a Persona Dos' }))
+    expect(screen.getByRole('textbox', { name: 'Monto de la parte 2' })).toHaveValue('600.00')
     await user.click(screen.getByRole('button', { name: 'Dividir en partes iguales' }))
     await save(user)
     expect(onSubmit).toHaveBeenCalledWith(

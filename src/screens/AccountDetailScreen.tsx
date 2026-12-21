@@ -9,6 +9,7 @@ import { useLookups } from '../data/lookups'
 import { useAccountTransactionsSince, useTransactions } from '../data/transactions'
 import { AccountCard } from '../features/home/AccountCard'
 import { paymentDate } from '../features/home/homeText'
+import { PrivateAmount } from '../features/privacy/PrivateAmount'
 import { rememberActiveCard } from '../features/home/useActiveCard'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { monthLabel } from '../features/transactions/budgetMonth'
@@ -108,8 +109,9 @@ function CreditPeriods({
   const previous = previousCreditPeriod(today, statementDay)
   const current = creditPeriod(today, statementDay)
   const tx = useAccountTransactionsSince([accountId], previous.start)
+  // Balances too: "Ocultar saldos" covers them with the card's.
   const charges = (p: Period) =>
-    tx.data ? formatCents(creditPeriodCharges(tx.data, accountId, p)) : '…'
+    tx.data ? <PrivateAmount amount={formatCents(creditPeriodCharges(tx.data, accountId, p))} /> : '…'
 
   return (
     <GroupedSection title="Periodos">

@@ -960,6 +960,17 @@ button.section__action {
   font-family: inherit;
 }
 
+button.section__action:disabled {
+  opacity: 0.4;
+}
+
+/* Two actions in one header ("Todo" and "Dividir en partes iguales"). */
+.section__actions {
+  display: flex;
+  flex: none;
+  gap: 16px;
+}
+
 /* ---------- Bars fill in when they appear ---------- */
 
 /* Clipped open from the left, so rounded ends keep their shape. */
@@ -1595,7 +1606,7 @@ body[data-selecting] .fab {
 }
 
 /* Only the card in front reveals; a tap on another's eye brings it forward. */
-.card-carousel__card:not([data-active]) .account-card__privacy {
+.card-carousel__card:not([data-active]) .private-amount__control {
   pointer-events: none;
 }
 
@@ -1781,17 +1792,23 @@ body[data-selecting] .fab {
   font-variant-numeric: tabular-nums;
 }
 
-/* "Ocultar saldos": the amount (or "$•••••", at its size) and the eye. */
-.account-card__amount-row {
+/* "Ocultar saldos" (PrivateAmount): the amount, or "$•••••" in its style, and the eye. */
+.private-amount {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
-.account-card__amount--hidden {
+/* Takes the text style around it (a row's value); with zero specificity, so
+   a class beside it (the card's 30 px balance) still wins. */
+:where(.private-amount__hidden) {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.private-amount__hidden {
   padding: 0;
-  font-family: inherit;
   border: 0;
   background: none;
   color: inherit;
@@ -1800,11 +1817,11 @@ body[data-selecting] .fab {
   -webkit-tap-highlight-color: transparent;
 }
 
-.account-card__amount--hidden:disabled {
+.private-amount__hidden:disabled {
   opacity: 1;
 }
 
-.account-card__amount--unblur {
+.private-amount--unblur {
   animation: privacy-unblur 250ms var(--ease-out) both;
 }
 
@@ -1820,7 +1837,7 @@ body[data-selecting] .fab {
 }
 
 /* 44 px of touch inside the 36 px line, so the card never grows. */
-.account-card__eye {
+.private-amount__eye {
   position: relative;
   display: grid;
   flex: none;
@@ -1837,14 +1854,14 @@ body[data-selecting] .fab {
   -webkit-tap-highlight-color: transparent;
 }
 
-.account-card__eye::after {
+.private-amount__eye::after {
   content: '';
   position: absolute;
   inset: -4px;
 }
 
-.account-card__eye:focus-visible,
-.account-card__amount--hidden:focus-visible {
+.private-amount__eye:focus-visible,
+.private-amount__hidden:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }

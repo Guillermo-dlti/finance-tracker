@@ -48,6 +48,19 @@ export function ShareFields({
     ])
   }
 
+  // "Todo": the last row (the person just added) takes what is still yours.
+  const lastIndex = rows.length - 1
+  const othersCents =
+    lastIndex >= 0 ? sharesSum(rows.filter((_, i) => i !== lastIndex), totalCents) : 0
+  const leftForLast = totalCents === null ? 0 : totalCents - othersCents
+  const lastName =
+    lastIndex >= 0 ? people.find((p) => p.id === rows[lastIndex].personId)?.name : undefined
+
+  function assignRest() {
+    if (lastIndex < 0 || leftForLast <= 0) return
+    update(lastIndex, { amount: centsToInput(leftForLast), full: false })
+  }
+
   function divideEqually() {
     if (!totalCents) return
     const parts = splitEqually(totalCents, rows.length)
@@ -80,9 +93,20 @@ export function ShareFields({
           {title}
         </h3>
         {rows.length > 0 && totalCents ? (
-          <button type="button" className="section__action" onClick={divideEqually}>
-            Dividir en partes iguales
-          </button>
+          <span className="section__actions">
+            <button
+              type="button"
+              className="section__action"
+              aria-label={`Todo lo que queda a ${lastName ?? `la parte ${rows.length}`}`}
+              disabled={leftForLast <= 0}
+              onClick={assignRest}
+            >
+              Todo
+            </button>
+            <button type="button" className="section__action" onClick={divideEqually}>
+              Dividir en partes iguales
+            </button>
+          </span>
         ) : null}
       </div>
       <ul className="group">
