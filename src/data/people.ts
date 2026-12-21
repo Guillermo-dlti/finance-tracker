@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { monthRange } from '../lib/dates'
 import { supabase } from '../lib/supabase'
+import type { ExpenseShare } from '../features/people/linkCharge'
 import type {
   DebtBalance,
   DebtDirection,
@@ -25,6 +27,7 @@ export const peopleKeys = {
     ['people', 'sender-history', key, exclude] as const,
   person: (personId: string) => ['people', 'person', personId] as const,
   transaction: (transactionId: string) => ['people', 'transaction', transactionId] as const,
+  linkable: (month: string) => ['people', 'linkable', month] as const,
 }
 
 /** Every person, active ones first, by name. */
@@ -183,6 +186,50 @@ export function useTransactionDebts(transactionId: string | undefined) {
         paidDebts = paid.data as DebtBalance[]
       }
       return { shares: shares.data as DebtBalance[], payments: payments.data, paidDebts }
+    },
+  })
+}
+
+export interface MonthExpensesWithDebts {
+  /** Confirmed expenses of the month, newest first. */
+  expenses: Transaction[]
+  /** Every share owed on an expense (few: one person's app). */
+  shares: ExpenseShare[]
+  /** Movements that pay a debt. */
+  paidTransactionIds: Set<string>
+}
+
+/** "Ligar un cargo": a month of expenses, with who owes part of them and which pay debts. */
+export function useMonthExpensesWithDebts(month: string, enabled = true) {
+  return useQuery({
+    queryKey: peopleKeys.linkable(month),
+    enabled,
+    queryFn: async (): Promise<MonthExpensesWithDebts> => {
+      const { start, end } = monthRange(month)
+      const [expenses, shares, payments] = await Promise.all([
+        supabase
+          .from('transactions')
+          .select('*')
+          .eq('type', 'expense')
+          .eq('status', 'confirmed')
+          .gte('occurred_on', start)
+          .lte('occurred_on', end)
+          .order('occurred_on', { ascending: false })
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('debt_balances')
+          .select('transaction_id, person_id, amount_cents')
+          .not('transaction_id', 'is', null),
+        supabase.from('debt_payments').select('transaction_id'),
+      ])
+      if (expenses.error) throw expenses.error
+      if (shares.error) throw shares.error
+      if (payments.error) throw payments.error
+      return {
+        expenses: expenses.data as Transaction[],
+        shares: shares.data as ExpenseShare[],
+        paidTransactionIds: new Set(payments.data.map((p) => p.transaction_id)),
+      }
     },
   })
 }

@@ -2353,3 +2353,45 @@ div.month-stepper__window {
   color: var(--text-2);
   text-align: center;
 }
+
+/* ---------- "Ligar un cargo" (person) ---------- */
+
+/* Full height from the start, so the sheet does not jump between months. */
+.sheet--list {
+  height: calc(100dvh - var(--safe-top) - 40px);
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text-2);
+}
+
+.search-field:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.search-field__input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  /* 16 px, so iOS does not zoom in. */
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-field__input::placeholder {
+  color: var(--text-2);
+}

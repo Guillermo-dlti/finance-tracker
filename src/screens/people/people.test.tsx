@@ -31,6 +31,22 @@ let debts: DebtBalance[] = []
 let senders: PersonSender[] = []
 const payments = new Map<string, unknown[]>()
 const transactions = new Map<string, Transaction>()
+let monthExpenses: Transaction[] = []
+let expenseShares: { transaction_id: string; person_id: string; amount_cents: number }[] = []
+const expense = (id: string, description: string, extra: Partial<Transaction> = {}) =>
+  ({
+    id,
+    type: 'expense',
+    status: 'confirmed',
+    amount_cents: 40000,
+    description,
+    merchant: null,
+    category_id: 'cat-food',
+    account_id: 'acc-1',
+    occurred_on: '2026-12-12',
+    budget_month: null,
+    ...extra,
+  }) as Transaction
 
 const categories = [
   { id: 'cat-food', name: 'Comida', kind: 'expense', role: null, archived: false },
@@ -64,6 +80,16 @@ vi.mock('../../data/people', () => ({
   useForgetSender: () => mutation(forgetSender),
   useDeleteDebt: () => mutation(deleteDebt),
   useSaveDebt: () => mutation(vi.fn()),
+  useMonthExpensesWithDebts: () => ({
+    isPending: false,
+    error: null,
+    data: { expenses: monthExpenses, shares: expenseShares, paidTransactionIds: new Set(['tx-pago']) },
+  }),
+}))
+
+vi.mock('../../data/totals', () => ({
+  useMonthRange: () => ({ min: '2026-01', max: '2026-12' }),
+  useMonthsWithData: () => ({ data: undefined }),
 }))
 
 vi.mock('../../data/lookups', () => ({
@@ -134,6 +160,8 @@ beforeEach(() => {
   ]
   debts = []
   senders = []
+  monthExpenses = []
+  expenseShares = []
   payments.clear()
   transactions.clear()
   for (const fn of [savePerson, setArchived, forgetSender, deleteDebt, openTransactionSheet]) fn.mockReset()
@@ -206,6 +234,38 @@ describe('PersonScreen', () => {
       personId: 'ana',
       type: 'expense',
     })
+  })
+
+  it('links an expense already saved: the eligible ones, a search, then the share form', async () => {
+    monthExpenses = [
+      expense('tx-cena', 'Cena de prueba'),
+      expense('tx-cine', 'Cine de prueba'),
+      expense('tx-ligado', 'Súper de prueba'),
+      expense('tx-pago', 'Pago a Persona Uno'),
+      expense('tx-ingreso', 'Ingreso de prueba', { type: 'income' }),
+    ]
+    expenseShares = [{ transaction_id: 'tx-ligado', person_id: 'ana', amount_cents: 1000 }]
+    const user = setup('/mas/personas/ana')
+    await user.click(screen.getByRole('button', { name: 'Ligar un cargo' }))
+    const sheet = screen.getByRole('dialog', { name: 'Ligar un cargo' })
+    expect(within(sheet).getByText('Cena de prueba')).toBeInTheDocument()
+    expect(within(sheet).getByText('Cine de prueba')).toBeInTheDocument()
+    for (const left of ['Súper de prueba', 'Pago a Persona Uno', 'Ingreso de prueba']) {
+      expect(within(sheet).queryByText(left)).toBeNull()
+    }
+
+    await user.type(within(sheet).getByRole('searchbox', { name: 'Buscar por descripción' }), 'cine')
+    expect(within(sheet).queryByText('Cena de prueba')).toBeNull()
+    await user.click(within(sheet).getByText('Cine de prueba'))
+    expect(openTransactionSheet).toHaveBeenLastCalledWith(monthExpenses[1], {
+      kind: 'share',
+      personId: 'ana',
+    })
+  })
+
+  it('does not link charges to an archived person', () => {
+    setup('/mas/personas/caro')
+    expect(screen.queryByRole('button', { name: 'Ligar un cargo' })).toBeNull()
   })
 
   it('offers payments only in the direction that has something pending', () => {

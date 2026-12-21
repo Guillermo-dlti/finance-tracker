@@ -136,8 +136,11 @@ export function TransactionForm({
     () => candidateDebts(openDebts, initialDebts?.paidDebts ?? [], initialDebts?.payments ?? []),
     [openDebts, initialDebts],
   )
+  // Editing keeps the saved shares; "Ligar un cargo" adds its person's row after them.
   const [shareRows, setShareRows] = useState<ShareRow[]>(() =>
-    initialDebts ? shareRowsFromDb(initialDebts.shares) : (prefill?.shares ?? []),
+    initialDebts
+      ? [...shareRowsFromDb(initialDebts.shares), ...(prefill?.shares ?? [])]
+      : (prefill?.shares ?? []),
   )
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice | null>(() =>
     initialDebts ? paymentChoiceFromDb(ownPaidDebts, ownPayments) : (prefill?.payment ?? null),

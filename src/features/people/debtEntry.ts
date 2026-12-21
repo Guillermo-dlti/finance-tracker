@@ -131,6 +131,11 @@ export type EntryPrefill =
   | { kind: 'loan'; personId: string }
   /** "Te pagó" (income) or "Le pagaste" (expense): a payment of their debts. */
   | { kind: 'payment'; personId: string; type: 'income' | 'expense' }
+  /**
+   * "Ligar un cargo": an expense already saved, opened for editing with
+   * "¿Alguien te debe parte?" open and a row for the person.
+   */
+  | { kind: 'share'; personId: string }
 
 /** What the form starts with for a prefill. */
 export interface FormPrefill {
@@ -145,6 +150,14 @@ export function resolvePrefill(
   categories: Category[],
   openDebts: DebtBalance[],
 ): FormPrefill {
+  if (prefill.kind === 'share') {
+    return {
+      type: 'expense',
+      categoryId: null,
+      shares: [{ personId: prefill.personId, amount: '', paidCents: 0 }],
+      payment: null,
+    }
+  }
   if (prefill.kind === 'loan') {
     return {
       type: 'expense',

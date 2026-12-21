@@ -18,6 +18,7 @@ import {
 } from '../../data/people'
 import { useRecentCategoryIds } from '../../data/transactions'
 import { DebtForm } from '../../features/people/DebtForm'
+import { LinkCharge } from '../../features/people/LinkChargeList'
 import { debtShareText } from '../../features/people/debtShare'
 import { debtSubtitle, debtTitle, paidText } from '../../features/people/debtText'
 import { personSummary } from '../../features/people/debts'
@@ -60,6 +61,7 @@ type DebtSheet =
   | { kind: 'edit'; debt: DebtBalance }
   | { kind: 'detail'; debtId: string }
   | { kind: 'share'; text: string }
+  | { kind: 'link' }
   | null
 
 /** How long "Copiado" stays up. */
@@ -155,6 +157,16 @@ function PersonDetail({ person }: { person: Person }) {
           <button
             type="button"
             className="button button--secondary"
+            aria-haspopup="dialog"
+            onClick={() => setSheet({ kind: 'link' })}
+          >
+            Ligar un cargo
+          </button>
+        )}
+        {!person.archived && (
+          <button
+            type="button"
+            className="button button--secondary"
             onClick={() => openTransactionSheet(undefined, { kind: 'loan', personId: person.id })}
           >
             Le presté
@@ -236,6 +248,25 @@ function PersonDetail({ person }: { person: Person }) {
             recentCategoryIds={recentCategoryIds}
             today={today}
             onDone={close}
+          />
+        )}
+      </Sheet>
+
+      <Sheet
+        open={sheet?.kind === 'link'}
+        title="Ligar un cargo"
+        onClose={close}
+        className="sheet--list"
+      >
+        {sheet?.kind === 'link' && (
+          <LinkCharge
+            personId={person.id}
+            onPick={(expense) => {
+              // The same form as "¿Alguien te debe parte?", with this person
+              // chosen; saving it brings the debt into "Te debe" here.
+              close()
+              openTransactionSheet(expense, { kind: 'share', personId: person.id })
+            }}
           />
         )}
       </Sheet>

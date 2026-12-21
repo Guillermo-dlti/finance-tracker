@@ -160,6 +160,45 @@ describe('¿Alguien te debe parte?', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('"Ligar un cargo" opens a saved expense with the person added after its shares', async () => {
+    const initial = {
+      id: 'tx-dinner',
+      type: 'expense',
+      amount_cents: 90000,
+      occurred_on: '2026-12-01',
+      account_id: 'acc-debit',
+      to_account_id: null,
+      category_id: 'cat-food',
+      description: 'Cena de prueba',
+      note: null,
+      budget_month: null,
+      refund_splits: [],
+    } as unknown as Transaction
+    const initialDebts: TransactionDebts = {
+      shares: [debt('share', { amount_cents: 30000 })],
+      payments: [],
+      paidDebts: [],
+    }
+    const prefill = resolvePrefill({ kind: 'share', personId: 'beto' }, categories, [])
+    const { onSubmit, user } = setup({ initial, initialDebts, prefill })
+    expect(screen.getByRole('combobox', { name: 'Persona de la parte 1' })).toHaveValue('ana')
+    expect(screen.getByRole('combobox', { name: 'Persona de la parte 2' })).toHaveValue('beto')
+    // The saved movement keeps its own type and category.
+    expect(screen.getByRole('radio', { name: 'Gasto' })).toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Dividir en partes iguales' }))
+    await save(user)
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ amount_cents: 90000, category_id: 'cat-food' }),
+      {
+        shares: [
+          { person_id: 'ana', amount_cents: 30000 },
+          { person_id: 'beto', amount_cents: 30000 },
+        ],
+      },
+    )
+  })
+
   it('sends no debt changes for an expense nobody owes', async () => {
     const { onSubmit, user } = setup()
     await typeAmount(user, '50')
