@@ -194,7 +194,10 @@ Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % 
   - Prueba: "Enviar notificación de prueba" en acento, con el resultado debajo.
   - Este dispositivo: "Desactivar en este dispositivo" en rojo, igual que "Cerrar sesión".
 - **Correos de Gmail**: los no reconocidos con su cuerpo y "Marcar como resuelto", y los últimos ignorados.
-- **Detalle de cuenta** (`/cuentas/:id`, desde Inicio, "‹ Inicio"): la tarjeta de la cuenta centrada (con su saldo); en crédito, "Pagas el …" debajo y "Al corte" y "Periodo actual" con su rango de fechas; movimientos de la cuenta agrupados por día. Si se abrió desde Inicio, "‹ Inicio" regresa en el historial (igual que el regreso del sistema).
+- **Detalle de cuenta** (`/cuentas/:id`, desde Inicio, "‹ Inicio"): la tarjeta de la cuenta centrada (con su saldo); en crédito, "Pagas el …" debajo y "Al corte" y "Periodo actual" con su rango de fechas; debajo de "Movimientos de {mes}" (con "Ver todos"), un control segmentado "Todos · Gastos · Ingresos" (en crédito, "Pagos") que filtra la lista en vivo y arranca en "Todos" en cada cuenta; movimientos de la cuenta agrupados por día.
+  - Definiciones, las del filtro Tipo de Movimientos (`src/features/transactions/accountKind.ts`, con pruebas): Gastos = gastos; Ingresos = ingresos que no son reembolsos (de categoría de reembolso); las transferencias y los reembolsos solo salen en "Todos". En crédito, "Pagos" = pagos a la tarjeta (transferencias que llegan a ella) más todos los ingresos de la tarjeta, reembolsos y abonos incluidos; una transferencia que sale de la cuenta solo sale en "Todos".
+  - Total: con Gastos, Ingresos o Pagos, una línea de 15 px bajo el control: "Gastos en diciembre: $4,312.20" (suma de lo que muestra la lista). En "Todos" no hay línea (un neto que excluye transferencias no cuadraría con el saldo). Sin movimientos de la opción: "Sin gastos en diciembre" / "Sin ingresos…" / "Sin pagos…", sin línea de total.
+  - "Ver todos" abre Movimientos con `cuenta` y `tipo` (`gastos`, `ingresos`; "Pagos" de crédito abre `transferencias`, porque Movimientos no tiene un tipo que junte pagos y reembolsos) y sus chips. Si se abrió desde Inicio, "‹ Inicio" regresa en el historial (igual que el regreso del sistema).
 
 ## Movimiento
 

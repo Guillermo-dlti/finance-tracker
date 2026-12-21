@@ -2403,3 +2403,9 @@ div.month-stepper__window {
 .search-field__input::placeholder {
   color: var(--text-2);
 }
+
+/* "Gastos en diciembre: $4,312.20" under the type control. */
+.account-detail__total {
+  margin: 0 4px;
+  font-variant-numeric: tabular-nums;
+}

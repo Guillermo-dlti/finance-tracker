@@ -1,9 +1,10 @@
-import type { MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { BackHeader } from '../components/BackHeader'
 import { GroupedSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
 import { QueryState } from '../components/QueryState'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { useAccountBalances } from '../data/accounts'
 import { useLookups } from '../data/lookups'
 import { useAccountTransactionsSince, useTransactions } from '../data/transactions'
@@ -12,6 +13,15 @@ import { paymentDate } from '../features/home/homeText'
 import { PrivateAmount } from '../features/privacy/PrivateAmount'
 import { rememberActiveCard } from '../features/home/useActiveCard'
 import { TransactionRow } from '../features/transactions/TransactionRow'
+import {
+  accountKindEmpty,
+  accountKindHeading,
+  accountKindOptions,
+  accountKindTotal,
+  filterByAccountKind,
+  movementsKindParam,
+  type AccountKind,
+} from '../features/transactions/accountKind'
 import { monthLabel } from '../features/transactions/budgetMonth'
 import { groupByDay } from '../features/transactions/groupByDay'
 import { useTransactionSheet } from '../features/transactions/sheetContext'
@@ -54,7 +64,8 @@ export function AccountDetailScreen() {
       </main>
     )
   }
-  return <AccountDetail account={account} />
+  // Keyed so the type filter starts at "Todos" on every account.
+  return <AccountDetail key={account.id} account={account} />
 }
 
 function AccountDetail({ account }: { account: Account }) {
@@ -92,7 +103,7 @@ function AccountDetail({ account }: { account: Account }) {
         <CreditPeriods accountId={account.id} statementDay={account.statement_day} today={today} />
       )}
 
-      <AccountTransactions accountId={account.id} month={month} today={today} />
+      <AccountTransactions account={account} month={month} today={today} />
     </main>
   )
 }
@@ -128,27 +139,49 @@ function CreditPeriods({
 }
 
 function AccountTransactions({
-  accountId,
+  account,
   month,
   today,
 }: {
-  accountId: string
+  account: Account
   month: string
   today: string
 }) {
   const { openTransactionSheet } = useTransactionSheet()
-  const { accountsById, categoriesById } = useLookups()
-  const transactions = useTransactions({ month, accountIds: [accountId] })
+  const { categories, accountsById, categoriesById } = useLookups()
+  const transactions = useTransactions({ month, accountIds: [account.id] })
   const shownTransactions = useVisibleTransactions(transactions.data ?? [])
+  const [kind, setKind] = useState<AccountKind>('all')
+  const isCredit = account.type === 'credit'
+  const monthName = monthLabel(month)
+
+  const refundIds = new Set((categories.data ?? []).filter((c) => c.is_refund).map((c) => c.id))
+  const filtered = filterByAccountKind(shownTransactions, kind, account.id, isCredit, refundIds)
+  const total = accountKindTotal(filtered, kind)
+
+  const tipo = movementsKindParam(kind, isCredit)
+  const seeAll = `/movimientos?cuenta=${account.id}${tipo ? `&tipo=${tipo}` : ''}`
 
   return (
     <>
       <div className="section__header">
-        <h2 className="title-2">Movimientos de {monthLabel(month)}</h2>
-        <Link to={`/movimientos?cuenta=${accountId}`} className="section__action">
+        <h2 className="title-2">Movimientos de {monthName}</h2>
+        <Link to={seeAll} className="section__action">
           Ver todos
         </Link>
       </div>
+      <SegmentedControl
+        label="Tipo de movimiento"
+        options={accountKindOptions(isCredit)}
+        value={kind}
+        onChange={setKind}
+        fit
+      />
+      {kind !== 'all' && total !== null && filtered.length > 0 && (
+        <p className="hero-sub account-detail__total">
+          {accountKindHeading(kind, isCredit, monthName)}: {formatCents(total)}
+        </p>
+      )}
       {transactions.isPending || transactions.error ? (
         <QueryState
           skeleton="days"
@@ -157,9 +190,13 @@ function AccountTransactions({
         />
       ) : shownTransactions.length === 0 ? (
         <p className="muted">Sin movimientos este mes.</p>
+      ) : filtered.length === 0 ? (
+        <p className="muted">
+          {kind === 'all' ? 'Sin movimientos este mes.' : accountKindEmpty(kind, isCredit, monthName)}
+        </p>
       ) : (
         <div className="stack reveal">
-          {groupByDay(shownTransactions).map(([day, items]) => (
+          {groupByDay(filtered).map(([day, items]) => (
             <GroupedSection key={day} title={formatDayHeading(day, today)} as="ul">
               {items.map((t) => (
                 <TransactionRow
