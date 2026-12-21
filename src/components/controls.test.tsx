@@ -5,18 +5,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { ChipGroup } from './ChipGroup'
 import { GroupedSection } from './GroupedSection'
 import { ListRow } from './ListRow'
-import { SegmentedControl } from './SegmentedControl'
 
 const options = [
   { value: 'a', label: 'Resumen' },
   { value: 'b', label: 'Gráficas' },
 ]
 
-describe('SegmentedControl and ChipGroup', () => {
-  it.each([
-    ['SegmentedControl', SegmentedControl],
-    ['ChipGroup', ChipGroup],
-  ])('%s marks the chosen option and reports a new choice', async (_, Control) => {
+describe('ChipGroup', () => {
+  it.each([['ChipGroup', ChipGroup]])('%s marks the chosen option and reports a new choice', async (_, Control) => {
     const onChange = vi.fn()
     render(<Control label="Vista" options={options} value="a" onChange={onChange} />)
     const group = screen.getByRole('group', { name: 'Vista' })

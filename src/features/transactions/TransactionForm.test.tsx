@@ -382,8 +382,8 @@ describe('TransactionForm', () => {
       await typeAmount(user, '100')
       await pickCategory(user, 'Sueldo')
 
-      const group = screen.getByRole('group', { name: 'Cuenta para' })
-      expect(within(group).getByRole('button', { name: 'enero' })).toHaveAttribute('aria-pressed', 'true')
+      const group = screen.getByRole('radiogroup', { name: 'Cuenta para' })
+      expect(within(group).getByRole('radio', { name: 'enero' })).toHaveAttribute('aria-checked', 'true')
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
       // Automatic: stored as null so it follows the date.
@@ -395,7 +395,7 @@ describe('TransactionForm', () => {
       await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
       await typeAmount(user, '100')
       await pickCategory(user, 'Sueldo')
-      await user.click(screen.getByRole('button', { name: 'diciembre' }))
+      await user.click(screen.getByRole('radio', { name: 'diciembre' }))
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ budget_month: '2026-12-01' }), {})
@@ -407,9 +407,9 @@ describe('TransactionForm', () => {
       await typeAmount(user, '100')
       await pickCategory(user, 'Reembolso')
 
-      const group = screen.getByRole('group', { name: 'Cuenta para' })
-      expect(within(group).getByRole('button', { name: 'diciembre' })).toHaveAttribute('aria-pressed', 'true')
-      expect(within(group).getByRole('button', { name: 'noviembre' })).toBeInTheDocument()
+      const group = screen.getByRole('radiogroup', { name: 'Cuenta para' })
+      expect(within(group).getByRole('radio', { name: 'diciembre' })).toHaveAttribute('aria-checked', 'true')
+      expect(within(group).getByRole('radio', { name: 'noviembre' })).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
       expect(onSubmit).toHaveBeenCalledWith(

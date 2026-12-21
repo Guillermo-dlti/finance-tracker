@@ -58,7 +58,7 @@ Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % 
 ## Forma y espacio
 
 - Márgenes laterales 20 px; separación entre bloques 20–22 px.
-- Radios: tarjetas 16, controles segmentados 10 (pastilla interna 8), chips y botones pill 16–18, botón principal 27, hoja inferior 32.
+- Radios: tarjetas 16, control segmentado y su lente completos (cápsula), chips y botones pill 16–18, botón principal 27, hoja inferior 32.
 - Filas de lista: 12–14 px de padding vertical, separador de 1 px entre filas, nunca después de la última.
 - Toques de al menos 44 px.
 
@@ -67,8 +67,16 @@ Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % 
 - **Barra de pestañas flotante de cristal**: 4 pestañas (Inicio, Movimientos, Presupuesto, Más), cápsula a 16 px de los bordes y 28 px del fondo (respetando la safe area), alto 62, fondo translúcido con `backdrop-filter: blur(24px) saturate(180%)` y `-webkit-backdrop-filter`, borde 1 px blanco translúcido, sombra suave. Pestaña activa en acento, sobre una sola pastilla que se desliza con resorte de una pestaña a otra. Borde especular: un anillo de 1 px que brilla arriba a la izquierda y se desvanece (gradiente recortado con `mask`; sin refracción, Safari no la tiene).
 - **Botón + flotante**: círculo de 62 px junto a la barra, color acento con un brillo suave arriba y el mismo borde especular. Abre el registro rápido.
 - **Respaldo sin transparencia**: con `prefers-reduced-transparency` o sin soporte de `backdrop-filter`, fondo sólido de superficie.
-- **Control segmentado** (tipo de movimiento, Resumen/Gráficas): pista gris, pastilla blanca con sombra leve.
-- **Chips de filtro**: pill; activo en texto invertido (negro con letra blanca, en oscuro al revés). Solo para el tipo de movimiento y el modo de gráfica; las categorías ya no son chips.
+- **Control segmentado** (`SegmentedControl`, como el D / S / M / 6M / A de Fitness en iOS 26). Es el único selector de "una de varias opciones" de la app: tipo de movimiento, "Cuenta para", clase de pago de deuda, Te debe / Le debes, "¿Qué fue?", Resumen / Gráficas, Te costó / Gastaste / Reembolsos, el filtro de tipo de Movimientos, el tipo de categoría y el tipo de cuenta.
+  - Pista: cápsula de 40 px (32 px con `size="small"`, para ir en una fila), radio completo, 4 px de padding, fondo de vidrio `--seg-track` (gris translúcido con `backdrop-filter: blur(20px) saturate(160%)` y `-webkit-`).
+  - Lente: cápsula de vidrio sobre la opción elegida, con degradado sutil de arriba abajo (`--seg-lens`), borde de 1 px translúcido, borde de luz `inset 0 1px 0` blanco al 12 % y sombra suave (`--seg-lens-shadow`). Se coloca con las medidas reales de cada opción, así que sirven anchos distintos (`fit`: cada opción mide lo que su texto, para las cinco de Movimientos). Al elegir otra opción se desliza en 450 ms con `--ease-lens` (`cubic-bezier(.22, 1.2, .36, 1)`, un poco de rebote). Al cargar aparece ya en su lugar, sin deslizarse.
+  - Texto: la opción elegida en semibold y color de texto; las demás en `--text-2`. Cada opción reserva el ancho del semibold, así el texto no brinca al cambiar de peso.
+  - Toque: elige la opción tocada.
+  - Scrub: al presionar sobre la lente, o al arrastrar de lado más de 6 px desde cualquier parte, la lente crece (`scale(1.04, 1.14)`), se vuelve más translúcida (`--seg-lens-scrub`) y sigue al dedo sin saltos (centrada en el dedo, sin salirse de la primera ni de la última opción). La opción bajo el dedo se resalta en vivo, sin elegirse. Al soltar, la lente se acomoda con resorte en la opción más cercana y solo entonces se llama `onChange`, para no recargar datos en cada paso. Pointer events con `setPointerCapture` y `touch-action: pan-y`: si el gesto es vertical, el navegador se queda con el scroll y todo vuelve a como estaba. Sin selección de texto ni lupa (`user-select: none`, `-webkit-touch-callout: none`).
+  - Accesibilidad: `role="radiogroup"` con su nombre y `role="radio"` + `aria-checked` en cada opción; solo la elegida (o la primera, si no hay) está en el orden de Tab; flechas izquierda/derecha (y arriba/abajo, Inicio, Fin) eligen; anillo de foco acento de 2 px.
+  - Sin opción elegida ("¿Qué fue?" al abrir) no hay lente.
+  - `prefers-reduced-motion`: la lente cambia de lugar sin resorte y no crece. `prefers-reduced-transparency` o sin `backdrop-filter`: pista `--fill` y lente `--segment-active` sólidas.
+  - Funciones puras en `src/components/segmented.ts`: `indexAt` (la opción bajo el dedo, o la más cercana si sale del control), `lensLeft` (dónde va la lente al seguir al dedo) y `nextIndex` (teclado), con pruebas.
 - **Selector de categoría**: fila "Categoría · Comida ›" que abre una hoja tipo selector de iOS: "Recientes" (las 5 más usadas, solo si hay más de 5) y "Todas" en orden alfabético (en el filtro de Movimientos, agrupadas en Gastos e Ingresos con "Todas las categorías" arriba). Palomita en la elegida; al elegir se cierra.
 - **Barra de progreso**: 6 px, pista gris, relleno acento.
 - **Barra apilada de presupuesto**: 14 px, mide siempre "Puedes gastar"; hasta 3 categorías + "Otras" en grises, lo que queda en la pista. Sin etiquetas dentro: al tocar un segmento se resalta en acento y debajo se muestra "Categoría · $monto · % de lo que puedes gastar". Texto de ayuda "Toca la barra para ver cada categoría".

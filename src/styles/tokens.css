@@ -82,6 +82,14 @@
   --ring-spent-over: #8e8e93; /* first lap once the budget is passed */
   --ring-dot: #111111;
 
+  /* Segmented control (iOS 26): a glass track and a glass lens on the choice. */
+  --seg-track: rgba(118, 118, 128, 0.12);
+  --seg-lens: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.84));
+  --seg-lens-scrub: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.5));
+  --seg-lens-border: rgba(0, 0, 0, 0.06);
+  --seg-lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.12),
+    0 1px 1px rgba(0, 0, 0, 0.04);
+
   /* Motion: answers to a touch. Off with prefers-reduced-motion (base.css). */
   --ease-spring: cubic-bezier(0.32, 1.28, 0.5, 1); /* small overshoot */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -92,6 +100,9 @@
   --dur-card: 560ms;
   /* The month ring filling up. */
   --dur-ring: 900ms;
+  /* The segmented control's lens settling on an option: a small overshoot. */
+  --ease-lens: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --dur-lens: 450ms;
 
   /* Type */
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
@@ -172,6 +183,12 @@
     --card-add-border: #48484a;
 
     --ring-tile: rgba(118, 118, 128, 0.16);
+
+    --seg-track: rgba(118, 118, 128, 0.24);
+    --seg-lens: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.14));
+    --seg-lens-scrub: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+    --seg-lens-border: rgba(255, 255, 255, 0.14);
+    --seg-lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 10px rgba(0, 0, 0, 0.45);
     --ring-spent-over: #8e8e93;
     --ring-dot: #ffffff;
   }
@@ -183,6 +200,9 @@
     --glass: var(--surface);
     --sheet-glass: var(--surface);
     --nav-glass: var(--bg);
+    --seg-track: var(--fill);
+    --seg-lens: var(--segment-active);
+    --seg-lens-scrub: var(--segment-active);
   }
 }
 
@@ -191,5 +211,8 @@
     --glass: var(--surface);
     --sheet-glass: var(--surface);
     --nav-glass: var(--bg);
+    --seg-track: var(--fill);
+    --seg-lens: var(--segment-active);
+    --seg-lens-scrub: var(--segment-active);
   }
 }

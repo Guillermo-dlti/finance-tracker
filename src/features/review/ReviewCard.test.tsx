@@ -213,9 +213,9 @@ describe('ReviewCard', () => {
       account: debit,
     })
 
-    const group = screen.getByRole('group', { name: 'Cuenta para' })
-    expect(within(group).getByRole('button', { name: 'enero' })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(within(group).getByRole('button', { name: 'diciembre' }))
+    const group = screen.getByRole('radiogroup', { name: 'Cuenta para' })
+    expect(within(group).getByRole('radio', { name: 'enero' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(group).getByRole('radio', { name: 'diciembre' }))
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(onConfirm).toHaveBeenCalledWith(

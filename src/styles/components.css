@@ -522,6 +522,138 @@ a.row:active {
   font-weight: 600;
 }
 
+/* ---------- Segmented control, iOS 26 (SegmentedControl.tsx) ---------- */
+
+.seg {
+  position: relative;
+  display: flex;
+  height: 40px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--seg-track);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  /* Sideways drags scrub; vertical ones stay the page's scroll. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.seg--small {
+  height: 32px;
+  padding: 3px;
+}
+
+/* The lens: placed by its left edge and width (inline style), so options of
+   any width work. Springs to a new option; follows the finger while scrubbing. */
+.seg__lens {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  pointer-events: none;
+}
+
+.seg--small .seg__lens {
+  top: 3px;
+  bottom: 3px;
+}
+
+.seg[data-ready] .seg__lens {
+  transition:
+    transform var(--dur-lens) var(--ease-lens),
+    width var(--dur-lens) var(--ease-lens);
+}
+
+.seg[data-ready][data-scrubbing] .seg__lens {
+  transition:
+    transform 90ms var(--ease-out),
+    width var(--dur-fast) var(--ease-out);
+}
+
+.seg__lens-glass {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--seg-lens-border);
+  border-radius: 999px;
+  background: var(--seg-lens);
+  box-shadow: var(--seg-lens-shadow);
+  transition:
+    transform var(--dur-med) var(--ease-spring),
+    background var(--dur-fast) var(--ease-out);
+}
+
+/* Scrubbing: the lens swells (14 % taller) and lets more through. */
+.seg[data-scrubbing] .seg__lens-glass {
+  transform: scale(1.04, 1.14);
+  background: var(--seg-lens-scrub);
+}
+
+.seg__option {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.seg--fit .seg__option {
+  flex: 1 1 auto;
+  padding: 0 8px;
+}
+
+.seg--small .seg__option {
+  font-size: 13px;
+}
+
+/* The chosen option, or the one under the finger while scrubbing. */
+.seg__option[data-lit] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Holds the semibold width, so the text never shifts as its weight changes. */
+.seg__text {
+  display: inline-grid;
+  max-width: 100%;
+}
+
+.seg__text::after {
+  content: attr(data-label);
+  height: 0;
+  font-weight: 600;
+  visibility: hidden;
+  overflow: hidden;
+}
+
+.seg__option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg[data-ready] .seg__lens,
+  .seg__lens-glass {
+    transition: none;
+  }
+
+  .seg[data-scrubbing] .seg__lens-glass {
+    transform: none;
+  }
+}
+
 /* ---------- Chips ---------- */
 
 .chip-row {
@@ -1484,6 +1616,9 @@ body[data-selecting] .fab {
 .card-carousel {
   /* Full width, so side cards slide in from the screen's edges. */
   margin-inline: calc(-1 * var(--gutter));
+  /* The cards' z-index (up to 100, by closeness) stays inside the carousel,
+     under the sheets and the tab bar. */
+  isolation: isolate;
   user-select: none;
   -webkit-user-select: none;
 }

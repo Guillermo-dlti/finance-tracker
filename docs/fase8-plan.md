@@ -14,8 +14,8 @@ Mismo método que las fases anteriores: un commit por etapa, cada uno marca su c
 
 - [x] **1. Plan.** Este documento.
 - [x] **2. Inicio: el anillo sobre el fondo.** Ver "Inicio".
-- [ ] **3. Componente `SegmentedControl` (lente de vidrio).** Ver "Control segmentado". Componente, CSS, funciones puras con pruebas y documentación en `docs/diseno.md`.
-- [ ] **4. Reemplazar los selectores.** Cada uso del inventario pasa al componente nuevo; se ajustan sus pruebas y se borran `ChipGroup` y los estilos que queden sin uso.
+- [x] **3. Componente `SegmentedControl` (lente de vidrio).** Ver "Control segmentado". Componente, CSS, funciones puras con pruebas y documentación en `docs/diseno.md`. Como reemplaza al `SegmentedControl` de antes con el mismo nombre, sus siete usos ya lo toman aquí (y sus pruebas pasan de `group`/`button` a `radiogroup`/`radio`). De paso, el carrusel de Inicio aísla su `z-index` (sus tarjetas llegan a 100 y se encimaban a la hoja de registro, que usa 20).
+- [ ] **4. Reemplazar los selectores.** Los dos `ChipGroup` (modo de Gráficas y tipo en Movimientos) pasan al componente; "Cuenta para" usa `size="small"`; se quita la prop `radio`, se ajustan las pruebas y se borran `ChipGroup`, `radioKeyDown` y los estilos que queden sin uso.
 - [ ] **5. Compartir lo que te debe una persona.** Ver "Compartir".
 - [ ] **6. Cierre.** `npm test`, `npm run build`, revisión de datos personales y push a `main`.
 
