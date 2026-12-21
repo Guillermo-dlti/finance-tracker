@@ -77,11 +77,8 @@
   --card-cash-shine: rgba(255, 255, 255, 0.75);
   --card-add-border: #aeaeb2;
 
-  /* Month ring in Home: a card in the account cards' language. */
-  --ring-card-bg: linear-gradient(160deg, #ffffff, #f4f4f7);
-  --ring-card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 3px rgba(0, 0, 0, 0.05);
-  --ring-card-mid: #f9f9fb; /* border of the pace dot */
-  --ring-tile: #f2f2f7;
+  /* Month ring in Home, straight on the screen background. */
+  --ring-tile: rgba(116, 116, 128, 0.08); /* faint fill, like iOS quaternarySystemFill */
   --ring-spent-over: #8e8e93; /* first lap once the budget is passed */
   --ring-dot: #111111;
 
@@ -174,10 +171,7 @@
     --card-cash-shine: rgba(255, 255, 255, 0.45);
     --card-add-border: #48484a;
 
-    --ring-card-bg: linear-gradient(160deg, #1e1e21, #121214);
-    --ring-card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    --ring-card-mid: #18181a;
-    --ring-tile: #1c1c1e;
+    --ring-tile: rgba(118, 118, 128, 0.16);
     --ring-spent-over: #8e8e93;
     --ring-dot: #ffffff;
   }

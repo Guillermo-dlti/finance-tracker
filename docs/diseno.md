@@ -43,11 +43,9 @@ Anillo del mes (`--ring-*`):
 
 | Token | Claro | Oscuro |
 | --- | --- | --- |
-| Fondo de la tarjeta | `#FFFFFF → #F4F4F7` (160°) | `#1E1E21 → #121214` (160°) |
-| Borde de luz | `inset 0 1px 0` blanco al 90 % y una sombra de 1 px | `inset 0 1px 0` blanco al 8 % |
-| Mini tarjetas | `#F2F2F7` | `#1C1C1E` |
+| Mini tarjetas | `rgba(116,116,128,.08)` | `rgba(118,118,128,.16)` |
 | Primera vuelta pasada del presupuesto | `#8E8E93` | `#8E8E93` |
-| Puntito del ritmo (relleno / borde) | `#111111` / `#F9F9FB` | `#FFFFFF` / `#18181A` |
+| Puntito del ritmo (relleno / borde) | `#111111` / fondo | `#FFFFFF` / fondo |
 
 Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % en oscuro) y un borde de luz `inset 0 1px 0` blanco al 12 %; en oscuro, además, un contorno de 1 px blanco al 8 % para que no se pierdan sobre el negro.
 
@@ -88,16 +86,16 @@ Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % 
 - **Estado vacío de Por revisar**: "Todo al día" con un círculo que aparece y una palomita que se dibuja.
 - **Sugerencia de pago** (tarjeta de Por revisar): bloque en acento suave arriba de la tarjeta, como el de posible duplicado: "¿Es el pago de {nombre}?" en seminegrita y debajo "$X de $Y pendientes" en gris, con "Sí, ligar" (botón principal) y "No" (enlace). Si hay remitente que recordar, entre el texto y los botones va un grupo blanco con el interruptor "Recordar esta cuenta para {persona}" (y su nota en gris cuando viene apagado). En "Pago de deuda" del formulario, el mismo interruptor va como segunda fila del grupo de la persona. Deslizar a la derecha sigue confirmando sin ligar.
 - **Fila de deuda** (Personas): descripción y "tipo · fecha" a la izquierda, lo pendiente a la derecha, y debajo "Pagado $X de $Y" con la barra de progreso de 6 px. Las saldadas van en "Saldadas (N)", plegada.
-- **Anillo del mes** (Inicio, en lugar del hero con barra): tarjeta con el lenguaje de las de cuenta, radio 24, padding 20, fondo `--ring-card-bg` y borde de luz. Todo sale de `budgetTicket`, igual que Presupuesto; los cálculos del anillo están en `monthRing` (`src/features/home/monthRing.ts`).
+- **Anillo del mes** (Inicio, en lugar del hero con barra): sin tarjeta, directo sobre el fondo de la pantalla, como en Fitness; así las tarjetas de cuenta son los únicos objetos "físicos" (degradado y sombra) de Inicio. Todo sale de `budgetTicket`, igual que Presupuesto; los cálculos del anillo están en `monthRing` (`src/features/home/monthRing.ts`).
   - Arriba a la izquierda "Diciembre · día 17 de 31" en 15 px y gris.
   - Anillo de 236 px: radio 100, grosor 18, extremos redondeados, empieza arriba. Pista en `--fill`. Primera vuelta = min(Te costó / Puedes gastar, 1), en acento; si te pasaste, en gris (`--ring-spent-over`). Segunda vuelta = min(Te costó / Puedes gastar − 1, 1) en coral, encima de la primera y con una sombra ligera; de 200 % en adelante el anillo queda lleno.
-  - Puntito de 10 px (`--ring-dot`, borde del color de la tarjeta) sobre la pista, en el ritmo ideal de hoy: Puedes gastar × día / días del mes. Debajo del anillo, "● dónde deberías ir hoy" en 12 px.
+  - Puntito de 10 px (`--ring-dot`, borde del color del fondo) sobre la pista, en el ritmo ideal de hoy: Puedes gastar × día / días del mes. Debajo del anillo, "● dónde deberías ir hoy" en 12 px.
   - Al centro: "Te pasaste por" / "Te quedan" (o "Con los fijos por pagar te faltan") en 13 px gris; el monto en 36 px bold, `tabular-nums`, coral si te pasaste (31 px desde 10 caracteres y 27 px desde 11, para que quepa); debajo, en 13 px, "105% del presupuesto" (hacia arriba, nunca 100 % si te pasaste) o "$733.33 por día" (lo que queda entre los días que faltan, contando hoy).
-  - Tres mini tarjetas en una cuadrícula de 3 columnas (`--ring-tile`, radio 14): "Te costó", "Presupuesto" y "Vs. ritmo", en pesos sin centavos. "Vs. ritmo" = Te costó − ritmo de hoy: "+$X" en coral si vas arriba, "−$X" en acento si vas abajo, "$0" sin color si vas justo.
+  - Tres mini tarjetas en una cuadrícula de 3 columnas (`--ring-tile`, un relleno gris translúcido de poco contraste, sin sombra; radio 14): "Te costó", "Presupuesto" y "Vs. ritmo", en pesos sin centavos. "Vs. ritmo" = Te costó − ritmo de hoy: "+$X" en coral si vas arriba, "−$X" en acento si vas abajo, "$0" sin color si vas justo.
   - En un mes ya cerrado (hoy Inicio siempre muestra el mes en curso): sin puntito ni leyenda, solo el nombre del mes arriba, y "Ahorraste" / "Te pasaste" en lugar de "Vs. ritmo".
   - Con Puedes gastar en $0: anillo vacío, sin puntito, "Puedes gastar $0 este mes" bajo el monto y "—" en "Vs. ritmo".
   - Accesibilidad: el SVG va con `aria-hidden` y la tarjeta es `role="img"` con un `aria-label` completo ("Diciembre, te pasaste por $1,000.00, gastaste 105% del presupuesto, vas $10,032 arriba del ritmo de hoy").
-  - Mientras carga, un bloque gris del tamaño de la tarjeta (skeleton `ring`).
+  - Mientras carga, el skeleton `ring`: la línea del mes, un disco gris del tamaño del anillo y la fila de mini tarjetas.
 - **Tarjeta de cuenta**: 300×190, radio 18, padding 18×20, color según el tipo (tabla de tokens). Arriba a la izquierda el logo de Stack (las tres capas, 27 px) y a la derecha el tipo en mayúsculas de 11 px con espaciado de 1.2 px; al centro "Por pagar" / "A favor" (crédito) o "Disponible" en 13 px y el saldo en 30 px bold con `tabular-nums`; abajo el nombre a la izquierda y "· 1234" (la primera terminación, si hay) a la derecha. Sin marca del banco. Un brillo radial blanco muy suave se desliza de lado según la posición de la tarjeta, como luz sobre plástico. Se usa en el carrusel de Inicio y arriba del detalle de cuenta.
 - **Carrusel de tarjetas** (Inicio): las cuentas activas como tarjetas, más una tarjeta punteada "Agregar cuenta" al final (fondo del color de la pantalla, abre el alta de cuenta). Ocupa todo el ancho y se mueve con scroll horizontal nativo (como un carrusel de iOS): `scroll-snap-type: x mandatory`, sin barra, un hueco de 250 px por tarjeta con `scroll-snap-align: center` y `scroll-snap-stop: always` (un jalón fuerte avanza una sola tarjeta). El desplazamiento vertical sigue siendo de la página.
   - Cada tarjeta está a `o = i − scrollLeft/250` cartas del frente. El scroll ya la pone a o·250 px del centro; la pose solo la gira y la aleja: `rotateY(−o·24°)` y `−|o|·140px` de profundidad, con su propia `perspective(1100px)` corrida al centro (se ve igual que una perspectiva común). La pose va en la tarjeta y no en su hueco: el navegador calcula el snap con la caja transformada. Opaca hasta |o| = 1 y transparente desde 1.7, `z-index` por cercanía. Se escribe directo en el DOM en cada cuadro del scroll, sin transición ni re-render.
@@ -119,7 +117,8 @@ Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % 
 
 ## Estructura de pantallas
 
-- **Inicio**: anillo del mes (ver Componentes). Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Carrusel de tarjetas de cuentas. Recientes (3) de la tarjeta al frente, con su tipo en el título ("Recientes · Crédito"; el nombre si dos cuentas comparten tipo) y "Ver todos" filtrado por ella; con "Agregar cuenta" al frente, los de todas. Al cambiar de tarjeta la lista anterior se atenúa y la nueva entra con un fundido.
+- **Inicio**: anillo del mes (ver Componentes). Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Encabezado "Cuentas" (20 px bold, como "Recientes") y el carrusel de tarjetas de cuentas. Recientes (3) de la tarjeta al frente, con su tipo en el título ("Recientes · Crédito"; el nombre si dos cuentas comparten tipo) y "Ver todos" filtrado por ella; con "Agregar cuenta" al frente, los de todas. Al cambiar de tarjeta la lista anterior se atenúa y la nueva entra con un fundido.
+  - Ritmo vertical: ~30 px entre bloques (anillo o aviso → "Cuentas", puntos → "Recientes"; la zona de 44 px de los puntos ya pone 19 px), 12 px de "Cuentas" a sus tarjetas y 8 px de "Recientes" a su lista.
 - **Movimientos**: título grande, pills de mes y cuenta, chips de tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias) desplazables, lista agrupada por día con encabezado en mayúsculas. Fila: descripción; debajo "Categoría · Cuenta"; monto a la derecha (ingresos en acento con +, transferencias en gris sin signo).
 - **Registro rápido**: segmentado Gasto/Ingreso/Transferencia y monto grande centrado arriba; en medio las filas Categoría (selector), Cuenta, Fecha, Descripción y Nota; abajo el teclado numérico y Guardar.
   - En gastos, un botón "¿Alguien te debe parte?" abre su sección: filas Persona (selector) · Monto · quitar, "Dividir en partes iguales" en el encabezado, "+ Agregar persona" y, al pie, "Te toca $X. El gasto cuenta completo hasta que te paguen." Una parte ya pagada dice "X ya te pagó $Y" y no se quita. Con "Le presté" la sección se llama "¿A quién le prestaste?".

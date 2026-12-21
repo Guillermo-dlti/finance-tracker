@@ -52,18 +52,29 @@
   flex-direction: column;
 }
 
-/* Month ring: what the month cost against the budget, Activity style. */
+/* Home's vertical rhythm: about 30 px between blocks (ring or "por
+   revisar" notice → "Cuentas", dots → "Recientes") and 12 px from the
+   "Cuentas" heading to its cards. The dots' 44 px touch zone already adds
+   19 px under the dots, so "Recientes" moves up 11 px. */
+.home-accounts {
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.home-recent {
+  margin-top: -11px;
+}
+
+/* Month ring: what the month cost against the budget, Activity style. No
+   card: it sits on the screen's background, so the account cards below are
+   the only "physical" objects of Home. */
 .month-ring {
   display: flex;
   flex-direction: column;
-  padding: 20px;
-  border-radius: 24px;
-  background: var(--ring-card-bg);
-  box-shadow: var(--ring-card-edge);
 }
 
 .month-ring__caption {
-  margin: 0;
+  margin: 0 4px;
   font-size: 15px;
   line-height: 20px;
   color: var(--text-2);
@@ -107,7 +118,7 @@
 
 .month-ring__pace {
   fill: var(--ring-dot);
-  stroke: var(--ring-card-mid);
+  stroke: var(--bg);
   stroke-width: 2px;
 }
 
@@ -168,7 +179,7 @@
   box-sizing: border-box;
   border-radius: 50%;
   background: var(--ring-dot);
-  border: 2px solid var(--ring-card-mid);
+  border: 2px solid var(--bg);
   box-shadow: 0 0 0 1px var(--fill);
 }
 

@@ -94,7 +94,7 @@ export function HomeScreen() {
         onActiveChange={setActiveIndex}
       />
 
-      <section className="section">
+      <section className="section home-recent">
         <div className="section__header">
           <h2 className="title-2 recent-heading">
             Recientes
@@ -228,16 +228,26 @@ function AccountCards({
     [activeAccounts, balances],
   )
 
+  const heading = (
+    <div className="section__header">
+      <h2 className="title-2" id="home-accounts-title">
+        Cuentas
+      </h2>
+    </div>
+  )
+
   if (accounts.isPending || accounts.error) {
     return (
-      <section className="section">
+      <section className="section home-accounts" aria-labelledby="home-accounts-title">
+        {heading}
         <QueryState skeleton="card" error={accounts.error} onRetry={() => accounts.refetch()} />
       </section>
     )
   }
 
   return (
-    <section className="section reveal" aria-label="Cuentas">
+    <section className="section home-accounts reveal" aria-labelledby="home-accounts-title">
+      {heading}
       <CardCarousel
         cards={cards}
         activeIndex={activeIndex}

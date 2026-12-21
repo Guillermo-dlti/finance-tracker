@@ -1066,10 +1066,22 @@ button.section__action {
   border-radius: 18px;
 }
 
+.skeleton--ring {
+  gap: 0;
+}
+
+/* The ring's own shape: a disc where the ring goes, then the three tiles. */
 .bone--ring {
-  width: 100%;
-  height: 412px;
-  border-radius: 24px;
+  align-self: center;
+  width: 236px;
+  height: 236px;
+  margin: 16px 0 44px;
+  border-radius: 50%;
+}
+
+.bone--tiles {
+  height: 58px;
+  border-radius: 14px;
 }
 
 @keyframes shine {

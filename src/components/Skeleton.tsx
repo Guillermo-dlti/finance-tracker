@@ -12,7 +12,13 @@ export function Skeleton({ shape = 'rows', rows = 3 }: { shape?: SkeletonShape; 
       {shape === 'rows' && <RowBones count={rows} />}
       {shape === 'chart' && <ChartBones />}
       {shape === 'card' && <span className="bone bone--card" />}
-      {shape === 'ring' && <span className="bone bone--ring" />}
+      {shape === 'ring' && (
+        <>
+          <span className="bone bone--caption" />
+          <span className="bone bone--ring" />
+          <span className="bone bone--tiles" />
+        </>
+      )}
       {shape === 'days' && (
         <>
           <span className="bone bone--caption" />

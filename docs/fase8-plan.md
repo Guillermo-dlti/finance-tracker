@@ -13,7 +13,7 @@ Mismo método que las fases anteriores: un commit por etapa, cada uno marca su c
 ## Etapas
 
 - [x] **1. Plan.** Este documento.
-- [ ] **2. Inicio: el anillo sobre el fondo.** Ver "Inicio".
+- [x] **2. Inicio: el anillo sobre el fondo.** Ver "Inicio".
 - [ ] **3. Componente `SegmentedControl` (lente de vidrio).** Ver "Control segmentado". Componente, CSS, funciones puras con pruebas y documentación en `docs/diseno.md`.
 - [ ] **4. Reemplazar los selectores.** Cada uso del inventario pasa al componente nuevo; se ajustan sus pruebas y se borran `ChipGroup` y los estilos que queden sin uso.
 - [ ] **5. Compartir lo que te debe una persona.** Ver "Compartir".
