@@ -1,14 +1,16 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
 import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
 import { LargeTitle } from '../components/LargeTitle'
+import { MonthStepper } from '../components/MonthStepper'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { useBudgetMonth, useBudgetYear } from '../data/budget'
 import { useLookups } from '../data/lookups'
 import { useMonthlyTotals } from '../data/totals'
-import { BudgetCharts } from '../features/charts/BudgetCharts'
+import { BudgetCharts, TREND_MONTHS } from '../features/charts/BudgetCharts'
 import { SpendingList } from '../features/budget/SpendingList'
 import { StackedBudgetBar } from '../features/budget/StackedBudgetBar'
 import { TicketLines } from '../features/budget/TicketLines'
@@ -26,7 +28,7 @@ import {
   type BudgetConfig,
   type MonthlyTotal,
 } from '../lib/budget'
-import { formatMonth, monthOf, todayLocal } from '../lib/dates'
+import { addMonths, monthOf, todayLocal } from '../lib/dates'
 import { formatCents } from '../lib/money'
 import type { Category } from '../lib/types'
 
@@ -43,12 +45,22 @@ export function BudgetScreen() {
   const today = todayLocal()
   const month = monthOf(today)
   const config = useBudgetMonth(month)
+  // Gráficas can show any month; Resumen only the current one. The chart's
+  // month lives here so the stepper under the title can move it.
+  const [chart, setChart] = useState({ month, windowEnd: month })
+
+  function pickChartMonth(next: string) {
+    setChart(({ windowEnd }) => {
+      // The trend window only moves when the month leaves it.
+      const inWindow = next <= windowEnd && next >= addMonths(windowEnd, -(TREND_MONTHS - 1))
+      return { month: next, windowEnd: inWindow ? windowEnd : next }
+    })
+  }
 
   return (
     <main className="screen">
       <LargeTitle
         title="Presupuesto"
-        subtitle={formatMonth(month)}
         action={
           view === 'resumen' &&
           config.data && (
@@ -59,6 +71,12 @@ export function BudgetScreen() {
         }
       />
 
+      {view === 'graficas' ? (
+        <MonthStepper month={chart.month} onChange={pickChartMonth} marks="budget" />
+      ) : (
+        <MonthStepper month={month} onChange={() => {}} min={month} max={month} />
+      )}
+
       <SegmentedControl
         label="Vista"
         options={VIEWS}
@@ -66,7 +84,15 @@ export function BudgetScreen() {
         onChange={(v) => setParams(v === 'graficas' ? { vista: v } : {}, { replace: true })}
       />
 
-      {view === 'graficas' ? <BudgetCharts /> : <BudgetSummary today={today} />}
+      {view === 'graficas' ? (
+        <BudgetCharts
+          month={chart.month}
+          windowEnd={chart.windowEnd}
+          onSelectMonth={(m) => setChart((c) => ({ ...c, month: m }))}
+        />
+      ) : (
+        <BudgetSummary today={today} />
+      )}
     </main>
   )
 }

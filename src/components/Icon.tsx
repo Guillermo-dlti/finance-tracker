@@ -46,6 +46,8 @@ const paths = {
   chevronLeft: <path d="m15 18-6-6 6-6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
+  // Three lines, each shorter than the one above.
+  filter: <path d="M4 7h16M7 12h10M10 17h4" />,
   /* iOS share: an open box with an arrow out of it. */
   share: (
     <>

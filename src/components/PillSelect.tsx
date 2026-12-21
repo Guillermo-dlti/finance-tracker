@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
-import { formatMonth } from '../lib/dates'
 import { Icon } from './Icon'
-import { openPicker } from './openPicker'
 
 /*
  * Filter pills: a white pill with the current choice and a chevron. The native
@@ -71,28 +69,5 @@ export function PillButton({
       <span className="pill__text">{text}</span>
       <Icon name="chevronDown" size={14} strokeWidth={2.2} className="pill__chevron" />
     </button>
-  )
-}
-
-export function MonthPill({
-  month,
-  onChange,
-}: {
-  /** "YYYY-MM" */
-  month: string
-  /** Receives "" when the picker is cleared. */
-  onChange: (month: string) => void
-}) {
-  return (
-    <Pill text={formatMonth(month).replace(' de ', ' ')}>
-      <input
-        className="pill__control"
-        type="month"
-        aria-label="Mes"
-        value={month}
-        onChange={(e) => onChange(e.target.value)}
-        onClick={openPicker}
-      />
-    </Pill>
   )
 }

@@ -4,7 +4,8 @@ import { CategorySheet } from '../components/CategoryPicker'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { GroupedSection } from '../components/GroupedSection'
 import { LargeTitle } from '../components/LargeTitle'
-import { MonthPill, PillButton, PillSelect } from '../components/PillSelect'
+import { MonthStepper } from '../components/MonthStepper'
+import { PillButton, PillSelect } from '../components/PillSelect'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import {
@@ -116,8 +117,9 @@ export function TransactionsScreen() {
         }
       />
 
+      <MonthStepper month={month} onChange={(value) => setParam('mes', value)} />
+
       <div className="pill-row">
-        <MonthPill month={month} onChange={(value) => setParam('mes', value)} />
         <PillSelect
           label="Cuenta"
           text={accountName ?? 'Todas las cuentas'}

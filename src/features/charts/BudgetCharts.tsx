@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { GroupedSection, TitledSection } from '../../components/GroupedSection'
-import { MonthPill, PillSelect } from '../../components/PillSelect'
+import { PillSelect } from '../../components/PillSelect'
 import { QueryState } from '../../components/QueryState'
 import { useLookups } from '../../data/lookups'
 import { useBudgetYear } from '../../data/budget'
@@ -12,33 +12,33 @@ import { CHART_MODE_LABELS, type ChartMode } from './chartModes'
 import { SavingsChart } from './SavingsChart'
 import { TrendChart } from './TrendChart'
 import { categoryCosts, monthSums, trend, yearOverview } from '../../lib/budget'
-import { addMonths, currentMonth, todayLocal } from '../../lib/dates'
+import { addMonths, todayLocal } from '../../lib/dates'
 
-const TREND_MONTHS = 6
+export const TREND_MONTHS = 6
 const MODE_OPTIONS = (['cost', 'spent', 'refunds'] as const).map((value) => ({
   value,
   label: CHART_MODE_LABELS[value],
 }))
 
-/** The "Gráficas" segment of the Budget screen. */
-export function BudgetCharts() {
-  const thisMonth = currentMonth()
-  const [month, setMonth] = useState(thisMonth)
-  // Last month of the trend window. Tapping a bar only selects a month inside
-  // the window; the picker moves the window when it leaves it.
-  const [windowEnd, setWindowEnd] = useState(thisMonth)
+/**
+ * The "Gráficas" segment of the Budget screen. The month comes from the
+ * stepper under the title; tapping a trend bar selects a month inside the
+ * window (`windowEnd` is its last month) without moving it.
+ */
+export function BudgetCharts({
+  month,
+  windowEnd,
+  onSelectMonth,
+}: {
+  month: string
+  windowEnd: string
+  onSelectMonth: (month: string) => void
+}) {
   const [accountId, setAccountId] = useState('')
   const [mode, setMode] = useState<ChartMode>('cost')
   const { accounts, accountsById, categoriesById } = useLookups()
   const windowStart = addMonths(windowEnd, -(TREND_MONTHS - 1))
   const totals = useMonthlyTotals(windowStart, windowEnd)
-
-  function pickMonth(next: string) {
-    // The native picker sends "" when cleared: go back to this month.
-    const value = next || thisMonth
-    setMonth(value)
-    if (value > windowEnd || value < windowStart) setWindowEnd(value)
-  }
 
   const account = accountId || undefined
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived || a.id === accountId)
@@ -47,7 +47,6 @@ export function BudgetCharts() {
   return (
     <>
       <div className="pill-row">
-        <MonthPill month={month} onChange={pickMonth} />
         <PillSelect
           label="Cuenta"
           text={accountName ?? 'Todas las cuentas'}
@@ -89,7 +88,7 @@ export function BudgetCharts() {
               <TrendChart
                 data={trend(totals.data, windowEnd, TREND_MONTHS, account)}
                 selected={month}
-                onSelect={setMonth}
+                onSelect={onSelectMonth}
               />
             </GroupedSection>
         </div>
