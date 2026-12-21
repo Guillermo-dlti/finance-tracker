@@ -19,6 +19,14 @@ export interface RingTile {
   tone: Tone
 }
 
+/** How a month that is over ended: under the budget or past it. */
+export interface MonthResult {
+  /** "Ahorraste" (budget − cost) or "Te pasaste" (cost − budget). */
+  label: 'Ahorraste' | 'Te pasaste'
+  cents: number
+  over: boolean
+}
+
 export interface MonthRing {
   /** "Diciembre · día 17 de 31"; just the month once it is over. */
   caption: string
@@ -35,6 +43,8 @@ export interface MonthRing {
   amountCents: number
   /** "105% del presupuesto" or "$733.33 por día"; null when there is nothing to say. */
   centerDetail: string | null
+  /** The final result of a past month; null while the month runs. */
+  result: MonthResult | null
   /** Te costó, Presupuesto and Vs. ritmo (Ahorraste / Te pasaste in a past month). */
   tiles: [RingTile, RingTile, RingTile]
   /** The whole card for screen readers. */
@@ -91,14 +101,16 @@ export function monthRing(ticket: RingTicket, month: string, today: string): Mon
   const paceCents = hasBudget && !isPast ? Math.round((budgetCents * day) / days) : null
   const paceFraction = paceCents === null ? null : day / days
 
+  const result = isPast ? monthResult(ticket) : null
+
   let third: RingTile
   let thirdSpoken: string | null
-  if (isPast) {
-    const diff = budgetCents - costCents
-    third =
-      diff >= 0
-        ? { label: 'Ahorraste', value: formatWholeCents(diff), tone: 'under' }
-        : { label: 'Te pasaste', value: formatWholeCents(-diff), tone: 'over' }
+  if (result) {
+    third = {
+      label: result.label,
+      value: formatWholeCents(result.cents),
+      tone: result.over ? 'over' : 'under',
+    }
     thirdSpoken = `${third.label.toLowerCase()} ${third.value}`
   } else if (paceCents === null) {
     third = { label: 'Vs. ritmo', value: '—', tone: null }
@@ -136,6 +148,7 @@ export function monthRing(ticket: RingTicket, month: string, today: string): Mon
     centerLabel: hero.label,
     amountCents: hero.amountCents,
     centerDetail,
+    result,
     tiles: [
       { label: 'Te costó', value: formatWholeCents(costCents), tone: null },
       { label: 'Presupuesto', value: formatWholeCents(budgetCents), tone: null },
@@ -143,4 +156,12 @@ export function monthRing(ticket: RingTicket, month: string, today: string): Mon
     ],
     ariaLabel: spoken.join(', '),
   }
+}
+
+/** The final result of a month: what was left of the budget, or by how much it was passed. */
+export function monthResult(ticket: Pick<RingTicket, 'costCents' | 'budgetCents'>): MonthResult {
+  const diff = ticket.budgetCents - ticket.costCents
+  return diff >= 0
+    ? { label: 'Ahorraste', cents: diff, over: false }
+    : { label: 'Te pasaste', cents: -diff, over: true }
 }

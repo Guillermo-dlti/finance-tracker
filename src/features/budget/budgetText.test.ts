@@ -30,6 +30,7 @@ const fixed = (partial: Partial<FixedItem>): FixedItem => ({
   refundedCents: 0,
   costCents: 0,
   pendingCents: 50_000,
+  missedCents: 0,
   reservedCents: 50_000,
   ...partial,
 })
@@ -50,6 +51,21 @@ describe('fixedStatus', () => {
     expect(clean(fixedStatus(fixed({ spentCents: 20_000, costCents: 20_000, pendingCents: 30_000 })))).toBe(
       'Por cargar · $200.00 de $500.00',
     )
+  })
+
+  it('in a past month, what was not charged says so', () => {
+    const missed = { pendingCents: 0, reservedCents: 0, missedCents: 50_000 }
+    expect(fixedStatus(fixed(missed))).toBe('No se cargó')
+    expect(
+      clean(fixedStatus(fixed({ ...missed, spentCents: 20_000, costCents: 20_000, reservedCents: 20_000, missedCents: 30_000 }))),
+    ).toBe('Se cargó $200.00 de $500.00')
+  })
+
+  it('in a past month, charged and refunded stay the same', () => {
+    expect(fixedStatus(fixed({ spentCents: 50_000, costCents: 50_000, pendingCents: 0 }))).toBe('Ya cargado')
+    expect(
+      fixedStatus(fixed({ spentCents: 50_000, refundedCents: 50_000, pendingCents: 0, reservedCents: 0 })),
+    ).toBe('Cargado y reembolsado')
   })
 
   it('says when there is no planned amount', () => {

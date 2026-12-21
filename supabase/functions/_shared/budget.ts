@@ -181,8 +181,10 @@ export interface FixedItem {
   refundedCents: number
   /** Te costó: spent − refunded. */
   costCents: number
-  /** Por pagar: planned but not paid yet, max(0, planned − spent). */
+  /** Por pagar: planned but not paid yet, max(0, planned − spent); 0 once the month is over. */
   pendingCents: number
+  /** No se cargó: what was planned but never paid in a month that is over; 0 while it runs. */
+  missedCents: number
   /** Apartado: what the budget sets aside, cost + pending. */
   reservedCents: number
 }
@@ -200,11 +202,14 @@ export interface FixedSummary {
  * (a refunded fixed expense is still paid), so Por pagar = max(0, planned −
  * spent). What it sets aside is what it cost plus what is still to pay, so
  * "Libre para lo demás" is real from day 1 and a refund frees its part.
+ * Once the month is over (`closed`), what was not paid will not be: it is
+ * not pending and sets nothing aside, it is only reported as missed.
  */
 export function fixedCosts(
   fixedCategoryIds: string[],
   limits: CategoryLimit[],
   costs: CategoryCosts,
+  closed = false,
 ): FixedSummary {
   const planned = new Map(limits.map((l) => [l.categoryId, l.limitCents]))
   const byId = new Map(costs.categories.map((c) => [c.categoryId, c]))
@@ -214,7 +219,8 @@ export function fixedCosts(
     const spentCents = row?.spentCents ?? 0
     const refundedCents = row?.refundedCents ?? 0
     const costCents = spentCents - refundedCents
-    const pendingCents = Math.max(0, plannedCents - spentCents)
+    const unpaidCents = Math.max(0, plannedCents - spentCents)
+    const pendingCents = closed ? 0 : unpaidCents
     return {
       categoryId,
       plannedCents,
@@ -222,6 +228,7 @@ export function fixedCosts(
       refundedCents,
       costCents,
       pendingCents,
+      missedCents: closed ? unpaidCents : 0,
       reservedCents: costCents + pendingCents,
     }
   })
@@ -263,16 +270,23 @@ export interface BudgetTicket extends BudgetPlan, MonthSums {
   overCents: number
   /** Te quedan: budget − cost − fixed still to pay. Negative if it does not reach. */
   leftCents: number
+  /** Days left counting today; 0 once the month is over. */
   daysLeft: number
-  /** leftCents spread over the days left (counting today); 0 when nothing is left. */
+  /** leftCents spread over the days left (counting today); 0 when nothing is left or the month is over. */
   perDayCents: number
+  /** The month is before today's: nothing is pending any more. */
+  closed: boolean
   /** Ahorraste: real income − cost. */
   savedCents: number
   /** Warning level of cost plus fixed still to pay against the budget. */
   level: BudgetLevel
 }
 
-/** Every line of the Budget screen for one month, so the screen only draws. */
+/**
+ * Every line of the Budget screen for one month, so the screen only draws.
+ * A month before today's is closed: fixed expenses not paid are missed, not
+ * pending (see fixedCosts), and there are no days left.
+ */
 export function budgetTicket(
   config: BudgetConfig,
   totals: MonthlyTotal[],
@@ -282,9 +296,12 @@ export function budgetTicket(
 ): BudgetTicket {
   const plan = budgetPlan(config.sources, config.savingsPct)
   const sums = monthSums(totals, month)
-  const fixed = fixedCosts(fixedCategoryIds, config.limits, categoryCosts(totals, month))
+  const closed = month < monthOf(today)
+  const fixed = fixedCosts(fixedCategoryIds, config.limits, categoryCosts(totals, month), closed)
   const committed = sums.costCents + fixed.pendingCents
-  const left = remaining(plan.budgetCents, committed, today)
+  const left = closed
+    ? { remainingCents: plan.budgetCents - committed, daysLeft: 0, perDayCents: 0 }
+    : remaining(plan.budgetCents, committed, today)
   return {
     ...plan,
     ...sums,
@@ -295,6 +312,7 @@ export function budgetTicket(
     leftCents: left.remainingCents,
     daysLeft: left.daysLeft,
     perDayCents: left.perDayCents,
+    closed,
     savedCents: sums.incomeCents - sums.costCents,
     level: budgetLevel(committed, plan.budgetCents),
   }

@@ -198,8 +198,26 @@ describe('fixedCosts', () => {
       refundedCents: 74_800,
       costCents: 0,
       pendingCents: 0,
+      missedCents: 0,
       reservedCents: 0,
     })
+  })
+
+  it('once the month is over, what was not paid is missed and sets nothing aside', () => {
+    const closed = (limits: { categoryId: string; limitCents: number }[], totals: MonthlyTotal[]) =>
+      fixedCosts(
+        limits.map((l) => l.categoryId),
+        limits,
+        categoryCosts(totals, '2026-12'),
+        true,
+      )
+    const never = closed(gym, [])
+    expect(never.items[0]).toMatchObject({ pendingCents: 0, missedCents: 59_900, reservedCents: 0 })
+    expect(never).toMatchObject({ totalCents: 0, pendingCents: 0 })
+    const part = closed(laptop, [total('2026-12', 'expense', 100_000, 'cat-laptop')])
+    expect(part.items[0]).toMatchObject({ pendingCents: 0, missedCents: 129_200, reservedCents: 100_000 })
+    const paid = closed(gym, [total('2026-12', 'expense', 59_900, 'cat-gym')])
+    expect(paid.items[0]).toMatchObject({ pendingCents: 0, missedCents: 0, reservedCents: 59_900 })
   })
 
   it('before paying, sets aside and still owes the planned amount', () => {
@@ -311,6 +329,39 @@ describe('budgetTicket', () => {
     expect(t.overCents).toBe(0)
     expect(t.leftCents).toBe(3_200_000 - 2_000_000 - 1_300_000)
     expect(t.level).toBe('over')
+  })
+
+  it('the current month is open: fixed still to pay count and days are left', () => {
+    const t = budgetTicket(config, totals, '2026-12', ['cat-rent', 'cat-subs'], '2026-12-31')
+    expect(t).toMatchObject({ closed: false, daysLeft: 1, leftCents: 1_140_000, perDayCents: 1_140_000 })
+    expect(t.fixed).toMatchObject({ pendingCents: 60_000, totalCents: 1_260_000 })
+  })
+
+  it('a past month is closed: fixed not paid are missed, nothing is pending, no days left', () => {
+    const t = budgetTicket(config, totals, '2026-12', ['cat-rent', 'cat-subs'], '2027-01-02')
+    expect(t).toMatchObject({
+      closed: true,
+      budgetCents: 3_200_000,
+      costCents: 2_000_000,
+      overCents: 0,
+      leftCents: 3_200_000 - 2_000_000, // what was left, without the missed fixed
+      daysLeft: 0,
+      perDayCents: 0,
+      savedCents: 2_000_000,
+      freeCents: 3_200_000 - 1_200_000, // only the rent that was paid is set aside
+      level: 'ok',
+    })
+    expect(t.fixed).toMatchObject({ pendingCents: 0, totalCents: 1_200_000 })
+    expect(t.fixed.items.map((i) => [i.categoryId, i.missedCents])).toEqual([
+      ['cat-rent', 0],
+      ['cat-subs', 60_000],
+    ])
+  })
+
+  it('a past month passed the budget the same way as while it ran', () => {
+    const over = [...totals, total('2026-11', 'expense', 9_000_000, 'cat-food')]
+    const t = budgetTicket({ ...config, month: '2026-11' }, over, '2026-11', [], '2026-12-14')
+    expect(t).toMatchObject({ closed: true, costCents: 9_000_000, overCents: 5_800_000, level: 'over' })
   })
 })
 

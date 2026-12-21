@@ -13,6 +13,12 @@ export function budgetWarning(spentCents: number, limitCents: number): string | 
 /** State of a fixed expense this month, under its name in Presupuesto. */
 export function fixedStatus(item: FixedItem): string {
   if (item.plannedCents === 0) return 'Sin monto planeado'
+  // The month is over and it was not (all) charged.
+  if (item.missedCents > 0) {
+    return item.spentCents > 0
+      ? `Se cargó ${formatCents(item.spentCents)} de ${formatCents(item.plannedCents)}`
+      : 'No se cargó'
+  }
   if (item.pendingCents === 0) {
     return item.refundedCents > 0 ? 'Cargado y reembolsado' : 'Ya cargado'
   }

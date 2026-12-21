@@ -28,6 +28,7 @@ describe('monthRing', () => {
     expect(ring.second).toBe(0)
     expect(ring.over).toBe(false)
     expect(ring.paceFraction).toBeCloseTo(17 / 31)
+    expect(ring.result).toBeNull()
     expect(ring.centerLabel).toBe('Te quedan')
     expect(ring.amountCents).toBe(1_100_000)
     // $11,000 over the 15 days left, counting today.
@@ -125,9 +126,11 @@ describe('monthRing', () => {
     expect(saved.paceFraction).toBeNull()
     expect(saved.centerDetail).toBe('90% del presupuesto')
     expect(saved.tiles[2]).toEqual({ label: 'Ahorraste', value: '$2,000', tone: 'under' })
+    expect(saved.result).toEqual({ label: 'Ahorraste', cents: 200_000, over: false })
 
     const passed = monthRing(ticket(2_300_000, '2026-12-17'), '2026-11', '2026-12-17')
     expect(passed.tiles[2]).toEqual({ label: 'Te pasaste', value: '$3,000', tone: 'over' })
+    expect(passed.result).toEqual({ label: 'Te pasaste', cents: 300_000, over: true })
     expect(clean(passed.ariaLabel)).toBe(
       'Noviembre, te pasaste por $3,000.00, gastaste 115% del presupuesto, te pasaste $3,000',
     )
