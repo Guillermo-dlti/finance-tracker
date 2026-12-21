@@ -58,7 +58,7 @@ Ciclo de cada etapa: código → `npm test` → `npm run build` → `npm run lin
 
 ### 2. Vidrio iOS 26 y título que se encoge
 - `components.css`: borde especular en `.tabbar` y `.fab`, con un pseudo-elemento que lleva un gradiente brillante arriba a la izquierda y se desvanece, recortado con `mask` al borde de 1 px, y un brillo interior suave. Se conserva el respaldo sólido.
-- `TabBar.tsx`: una sola pastilla `.tabbar__pill` que se desliza con `transform: translateX(índice × ancho)` y un resorte en `cubic-bezier`. La pestaña activa cambia de color con la pastilla.
+- `TabBar.tsx`: una lente de vidrio `.tabbar__lens` (ver `docs/diseno.md`) que se desliza con resorte y se arrastra con el dedo (`useLensScrub`). La pestaña activa cambia de color con la lente.
 - Componente nuevo `src/components/LargeTitle.tsx`: un elemento centinela con `IntersectionObserver`. Mientras el título está visible, se escala un poco al estirar hacia abajo (overscroll). Cuando sale de la vista, aparece arriba una barra de vidrio fija (`.nav-bar`, con safe area) con el título chico centrado y una transición de opacidad. `BackHeader` lo reutiliza y pone "‹ Atrás" en la barra.
 - Tokens nuevos en `tokens.css`: `--ease-spring`, `--dur-fast/med`, especular claro y oscuro. Regla global de `prefers-reduced-motion` que apaga las animaciones y transiciones nuevas.
 

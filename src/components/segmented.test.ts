@@ -84,3 +84,23 @@ describe('nextIndex', () => {
     expect(nextIndex(0, 'ArrowRight', 0)).toBeNull()
   })
 })
+
+describe('tab bar positions', () => {
+  // Four tabs of 80 px inside a 6 px padding (the floating bar's measures).
+  const tabs: Segment[] = [6, 86, 166, 246].map((left) => ({ left, width: 80 }))
+
+  it('maps a finger position to the tab under it', () => {
+    expect([10, 90, 170, 300].map((x) => indexAt(x, tabs))).toEqual([0, 1, 2, 3])
+  })
+
+  it('picks the nearest tab when the finger leaves the bar', () => {
+    expect(indexAt(-40, tabs)).toBe(0)
+    expect(indexAt(900, tabs)).toBe(3)
+  })
+
+  it('keeps the lens inside the first and last tab while following the finger', () => {
+    expect(lensLeft(0, 80, tabs)).toBe(6)
+    expect(lensLeft(900, 80, tabs)).toBe(246)
+    expect(lensLeft(166, 80, tabs)).toBe(126)
+  })
+})

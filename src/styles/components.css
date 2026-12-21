@@ -95,6 +95,12 @@
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   box-shadow: var(--glass-shadow), var(--glass-inner);
+  /* Sideways drags scrub; vertical ones stay the page's scroll. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Specular edge: a 1 px ring, bright at the top left and fading round the
@@ -124,18 +130,44 @@
   pointer-events: none;
 }
 
-/* The active tab's capsule glides between tabs. */
-.tabbar__pill {
+/* The glass lens over the current tab (same look and spring as the
+   segmented control's, see useLensScrub): placed by inline left and width. */
+.tabbar__lens {
   position: absolute;
   top: 6px;
   bottom: 6px;
-  left: 6px;
-  width: calc((100% - 12px) / var(--tab-count));
-  border-radius: calc((var(--tabbar-height) - 12px) / 2);
-  background: var(--tab-pill);
-  transform: translateX(calc(var(--tab-index) * 100%));
-  transition: transform var(--dur-med) var(--ease-spring);
+  left: 0;
   pointer-events: none;
+}
+
+.tabbar[data-ready] .tabbar__lens {
+  transition:
+    transform var(--dur-lens) var(--ease-lens),
+    width var(--dur-lens) var(--ease-lens);
+}
+
+.tabbar[data-ready][data-scrubbing] .tabbar__lens {
+  transition:
+    transform 90ms var(--ease-out),
+    width var(--dur-fast) var(--ease-out);
+}
+
+.tabbar__lens-glass {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--seg-lens-border);
+  border-radius: 999px;
+  background: var(--seg-lens);
+  box-shadow: var(--seg-lens-shadow);
+  transition:
+    transform var(--dur-med) var(--ease-spring),
+    background var(--dur-fast) var(--ease-out);
+}
+
+/* Scrubbing: the lens swells (~12 %) and lets more through. */
+.tabbar[data-scrubbing] .tabbar__lens-glass {
+  transform: scale(1.03, 1.12);
+  background: var(--seg-lens-scrub);
 }
 
 .tabbar__item {
@@ -152,9 +184,10 @@
   font-size: 10px;
   font-weight: 500;
   text-decoration: none;
+  -webkit-user-drag: none;
 }
 
-.tabbar__item--active {
+.tabbar__item[data-lit] {
   color: var(--accent);
   font-weight: 600;
 }
@@ -205,6 +238,17 @@
 .fab::before {
   --specular: rgba(255, 255, 255, 0.9);
   --specular-dim: rgba(255, 255, 255, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabbar[data-ready] .tabbar__lens,
+  .tabbar__lens-glass {
+    transition: none;
+  }
+
+  .tabbar[data-scrubbing] .tabbar__lens-glass {
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {

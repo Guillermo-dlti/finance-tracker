@@ -1,6 +1,7 @@
-import type { CSSProperties } from 'react'
-import { Link, useLocation, type Location } from 'react-router'
+import { useRef } from 'react'
+import { Link, useLocation, useNavigate, type Location } from 'react-router'
 import { Icon, type IconName } from './Icon'
+import { useLensScrub } from './useLensScrub'
 
 interface Tab {
   to: string
@@ -31,31 +32,62 @@ function isActive(tab: Tab, path: string): boolean {
   return within(path, tab.to)
 }
 
-/** Floating glass capsule with the four sections. */
+/**
+ * Floating glass capsule with the four sections and a glass lens on the
+ * current one. Dragging sideways over it scrubs like the SegmentedControl
+ * (useLensScrub): the lens follows the finger and only on release goes to the
+ * nearest tab. A plain tap is the link's own click.
+ */
 export function TabBar() {
   const pathname = tabPath(useLocation())
+  const navigate = useNavigate()
+  const itemRefs = useRef<(HTMLElement | null)[]>([])
   const activeIndex = tabs.findIndex((tab) => isActive(tab, pathname))
+  const { rootRef, ready, scrubbing, hover, lens, skipClick, handlers } = useLensScrub({
+    count: tabs.length,
+    selected: activeIndex,
+    itemRefs,
+    onCommit: (index) => navigate(tabs[index].to),
+  })
   return (
     <nav
+      ref={rootRef}
       className="tabbar"
       aria-label="Secciones"
-      style={{ '--tab-count': tabs.length, '--tab-index': activeIndex } as CSSProperties}
+      data-ready={ready || undefined}
+      data-scrubbing={scrubbing || undefined}
+      {...handlers}
     >
-      {activeIndex >= 0 && <span className="tabbar__pill" aria-hidden="true" />}
-      {tabs.map((tab) => {
-        const active = isActive(tab, pathname)
-        return (
-          <Link
-            key={tab.to}
-            to={tab.to}
-            className={`tabbar__item${active ? ' tabbar__item--active' : ''}`}
-            aria-current={active ? 'page' : undefined}
-          >
-            <Icon name={tab.icon} />
-            <span className="tabbar__label">{tab.label}</span>
-          </Link>
-        )
-      })}
+      {lens && (
+        <span
+          className="tabbar__lens"
+          aria-hidden="true"
+          style={{ transform: `translateX(${lens.left}px)`, width: lens.width }}
+        >
+          <span className="tabbar__lens-glass" />
+        </span>
+      )}
+      {tabs.map((tab, i) => (
+        <Link
+          key={tab.to}
+          ref={(el) => {
+            itemRefs.current[i] = el
+          }}
+          to={tab.to}
+          className="tabbar__item"
+          aria-current={i === activeIndex ? 'page' : undefined}
+          data-lit={i === hover || undefined}
+          draggable={false}
+          onClick={(event) => {
+            // A scrub ends with a click on the tab under the finger: the
+            // release already navigated.
+            if (skipClick.current) event.preventDefault()
+          }}
+        >
+          <Icon name={tab.icon} />
+          <span className="tabbar__label">{tab.label}</span>
+        </Link>
+      ))}
     </nav>
   )
 }
