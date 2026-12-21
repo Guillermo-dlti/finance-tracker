@@ -50,8 +50,6 @@ export function SegmentedControl<T extends string>({
   /** Each option as wide as its text, instead of equal widths. */
   fit?: boolean
   className?: string
-  /** Old prop: every control is a radio group now. */
-  radio?: boolean
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([])

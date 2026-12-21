@@ -491,37 +491,6 @@ a.row:active {
   color: var(--text-3);
 }
 
-/* ---------- Segmented control ---------- */
-
-.segmented {
-  display: flex;
-  padding: 2px;
-  border-radius: var(--radius-segmented);
-  background: var(--fill);
-}
-
-.segmented__item {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  border: none;
-  border-radius: var(--radius-segment);
-  background: none;
-  color: var(--text);
-  font-size: 14px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.segmented__item--active,
-.segmented__item[aria-pressed='true'],
-.segmented__item[aria-checked='true'] {
-  background: var(--segment-active);
-  box-shadow: var(--pill-shadow);
-  font-weight: 600;
-}
-
 /* ---------- Segmented control, iOS 26 (SegmentedControl.tsx) ---------- */
 
 .seg {
@@ -611,7 +580,15 @@ a.row:active {
 
 .seg--fit .seg__option {
   flex: 1 1 auto;
-  padding: 0 8px;
+  padding: 0 4px; /* the space left over is shared out by flex-grow */
+  font-size: 13px;
+}
+
+/* iPhone SE / mini (375 px): the five kinds of Movimientos still fit. */
+@media (max-width: 380px) {
+  .seg--fit .seg__option {
+    font-size: 12px;
+  }
 }
 
 .seg--small .seg__option {
@@ -652,48 +629,6 @@ a.row:active {
   .seg[data-scrubbing] .seg__lens-glass {
     transform: none;
   }
-}
-
-/* ---------- Chips ---------- */
-
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* One line that scrolls sideways to the screen edge. */
-.chip-row--scroll {
-  flex-wrap: nowrap;
-  gap: 6px;
-  margin-right: calc(-1 * var(--gutter));
-  padding-right: var(--gutter);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.chip-row--scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.filter-chip {
-  flex: none;
-  height: 32px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 16px;
-  background: var(--fill);
-  color: var(--text);
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.filter-chip[aria-pressed='true'],
-.filter-chip[aria-checked='true'] {
-  background: var(--inverse);
-  color: var(--on-inverse);
-  font-weight: 600;
 }
 
 /* ---------- Filter pills ---------- */
@@ -841,11 +776,6 @@ a.row:active {
 .field-row__segmented {
   flex: none;
   width: 200px;
-}
-
-.field-row__segmented .segmented__item {
-  height: 28px;
-  font-size: 13px;
 }
 
 /* ---------- Progress bar ---------- */

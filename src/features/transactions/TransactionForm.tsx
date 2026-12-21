@@ -348,7 +348,6 @@ export function TransactionForm({
       {/* Always in view: the type and the amount. */}
       <div className="quick-entry__top">
         <SegmentedControl
-          radio
           label="Tipo de movimiento"
           options={TYPES.map((t) => ({ value: t, label: TRANSACTION_TYPE_LABELS[t] }))}
           value={type}

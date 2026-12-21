@@ -20,7 +20,7 @@ Dirección: minimalista tipo Apple (iOS 26), monocromática con un solo acento v
 | Texto | `#111111` | `#F5F5F7` |
 | Texto secundario | `#6C6C70` | `#98989F` |
 | Separador | `#ECECF0` | `#2C2C2E` |
-| Pista de barras / chips inactivos | `#E3E3E8` | `#2C2C2E` |
+| Pista de barras / control segmentado sin transparencia | `#E3E3E8` | `#2C2C2E` |
 | Acento | `#5A6B2E` | `#A4B46A` |
 | Fondo suave del acento | `#E9ECDF` | `#2A2F1E` |
 | Texto sobre acento | `#FFFFFF` | `#15190A` |
@@ -58,7 +58,7 @@ Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % 
 ## Forma y espacio
 
 - Márgenes laterales 20 px; separación entre bloques 20–22 px.
-- Radios: tarjetas 16, control segmentado y su lente completos (cápsula), chips y botones pill 16–18, botón principal 27, hoja inferior 32.
+- Radios: tarjetas 16, control segmentado y su lente completos (cápsula), botones pill 16–18, botón principal 27, hoja inferior 32.
 - Filas de lista: 12–14 px de padding vertical, separador de 1 px entre filas, nunca después de la última.
 - Toques de al menos 44 px.
 
@@ -127,14 +127,14 @@ Tarjetas de cuenta: degradado a 145°. Sombra `0 14px 30px` negra al 18 % (60 % 
 
 - **Inicio**: anillo del mes (ver Componentes). Tarjeta "N por revisar" (solo si hay) que lleva a la bandeja. Encabezado "Cuentas" (20 px bold, como "Recientes") y el carrusel de tarjetas de cuentas. Recientes (3) de la tarjeta al frente, con su tipo en el título ("Recientes · Crédito"; el nombre si dos cuentas comparten tipo) y "Ver todos" filtrado por ella; con "Agregar cuenta" al frente, los de todas. Al cambiar de tarjeta la lista anterior se atenúa y la nueva entra con un fundido.
   - Ritmo vertical: ~30 px entre bloques (anillo o aviso → "Cuentas", puntos → "Recientes"; la zona de 44 px de los puntos ya pone 19 px), 12 px de "Cuentas" a sus tarjetas y 8 px de "Recientes" a su lista.
-- **Movimientos**: título grande, pills de mes y cuenta, chips de tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias) desplazables, lista agrupada por día con encabezado en mayúsculas. Fila: descripción; debajo "Categoría · Cuenta"; monto a la derecha (ingresos en acento con +, transferencias en gris sin signo).
+- **Movimientos**: título grande, pills de mes y cuenta, control segmentado de tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias; `fit`, a 13 px y a 12 px en pantallas de 375 px para que quepan), lista agrupada por día con encabezado en mayúsculas. Fila: descripción; debajo "Categoría · Cuenta"; monto a la derecha (ingresos en acento con +, transferencias en gris sin signo).
 - **Registro rápido**: segmentado Gasto/Ingreso/Transferencia y monto grande centrado arriba; en medio las filas Categoría (selector), Cuenta, Fecha, Descripción y Nota; abajo el teclado numérico y Guardar.
   - En gastos, un botón "¿Alguien te debe parte?" abre su sección: filas Persona (selector) · Monto · quitar, "Dividir en partes iguales" en el encabezado, "+ Agregar persona" y, al pie, "Te toca $X. El gasto cuenta completo hasta que te paguen." Una parte ya pagada dice "X ya te pagó $Y" y no se quita. Con "Le presté" la sección se llama "¿A quién le prestaste?".
   - En ingresos y gastos, si hay deudas abiertas, la sección "Pago de deuda": "Te pagó" o "Le pagas a" (selector, "Nadie" por defecto), un segmentado si la persona tiene deudas de más de una clase, y al pie cómo se reparte ("deuda · $X"), "Queda pendiente $X" o "Queda saldado" y qué pasará en el presupuesto. La categoría se pone sola y su fila dice "por el pago".
 - **Presupuesto**: título + mes + "Editar"; segmentado Resumen/Gráficas.
   - Resumen: "Te quedan" grande + por día, barra apilada, y secciones agrupadas: Cuánto puedes gastar (Ingresos planeados, − Ahorro, = Puedes gastar), Lo que llevas (Gastaste, − Te reembolsaron, = Te costó, = Te quedan en acento), Gastos fijos (cada fijo con estado "Ya cargado" / "Por cargar" / "Cargado y reembolsado", = Libre para lo demás), En qué se fue (todas las categorías con barrita gris proporcional y, si hubo reembolso, "Gastaste $X · te reembolsaron $Y"), Ahorro del mes.
   - Resumen termina con la línea "En {año} llevas $X ahorrado · meta $Y", que lleva a Gráficas.
-  - Gráficas: chips Te costó / Gastaste / Reembolsos; barras horizontales por categoría en dos tonos (te costó en gris oscuro, reembolsado en gris claro); tendencia de 6 meses (ingresos en acento, te costó en gris); ahorro del año (barras en acento desde una línea de cero, la meta de cada mes como marca punteada en color de texto sobre una franja del color de la superficie, el mes en curso rayado a 45°; leyenda Ahorro / Meta / En curso; el mes elegido con fondo gris y su detalle abajo).
+  - Gráficas: control segmentado Te costó / Gastaste / Reembolsos; barras horizontales por categoría en dos tonos (te costó en gris oscuro, reembolsado en gris claro); tendencia de 6 meses (ingresos en acento, te costó en gris); ahorro del año (barras en acento desde una línea de cero, la meta de cada mes como marca punteada en color de texto sobre una franja del color de la superficie, el mes en curso rayado a 45°; leyenda Ahorro / Meta / En curso; el mes elegido con fondo gris y su detalle abajo).
 - **Por revisar**: ya no es pestaña; se entra desde la tarjeta de Inicio o desde Más, y el regreso vuelve a donde se abrió. Mismo estilo de lista agrupada, "Confirmar todos (N)" en el encabezado de la sección.
 - **Más** (antes Ajustes): lista agrupada con Gmail (Por revisar y Correos de Gmail, con contador), Ajustes (Cuentas, Categorías, Presupuesto del mes), Cuentas con personas (Personas, con "Te deben $X" y "Le debes $Y" a la derecha), Próximamente y Sesión.
 - **Personas** (`/mas/personas`, "‹ Más"): "Nueva persona", la sección "En total" (Te deben, Le debes), las personas activas con su saldo debajo del nombre y chevron, y "Archivadas" aparte.

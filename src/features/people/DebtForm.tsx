@@ -127,7 +127,6 @@ export function DebtForm({
           </p>
         ) : (
           <SegmentedControl
-            radio
             label="Quién le debe a quién"
             options={DIRECTIONS}
             value={direction}
@@ -175,7 +174,6 @@ export function DebtForm({
               </div>
             ) : (
               <SegmentedControl
-                radio
                 label="¿Qué fue?"
                 options={KINDS}
                 value={kind ?? ('' as IOweKind)}

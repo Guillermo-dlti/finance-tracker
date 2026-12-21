@@ -76,7 +76,7 @@ describe('TransactionsScreen type filter', () => {
 
   it('shows every kind by default', () => {
     setup()
-    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'Todos' })).toHaveAttribute('aria-checked', 'true')
     expect(lastFilters().kind).toBeUndefined()
   })
 
@@ -87,14 +87,14 @@ describe('TransactionsScreen type filter', () => {
     ['Transferencias', 'transfer', undefined],
   ])('filters by %s', async (label, kind, refundIds) => {
     const user = setup()
-    await user.click(screen.getByRole('button', { name: label }))
-    expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('radio', { name: label }))
+    expect(screen.getByRole('radio', { name: label })).toHaveAttribute('aria-checked', 'true')
     expect(lastFilters()).toMatchObject({ month: '2026-12', kind, refundCategoryIds: refundIds })
   })
 
   it('reads the kind from the link', () => {
     setup('/movimientos?mes=2026-12&tipo=reembolsos')
-    expect(screen.getByRole('button', { name: 'Reembolsos' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'Reembolsos' })).toHaveAttribute('aria-checked', 'true')
     expect(lastFilters().kind).toBe('refund')
   })
 

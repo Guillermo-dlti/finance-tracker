@@ -47,6 +47,7 @@ export function IncomeBudgetFields({
           </span>
           <SegmentedControl
             className="field-row__segmented"
+            size="small"
             label="Cuenta para"
             options={options.map((m) => ({ value: m, label: monthLabel(m) }))}
             value={selected}

@@ -15,7 +15,7 @@ Mismo método que las fases anteriores: un commit por etapa, cada uno marca su c
 - [x] **1. Plan.** Este documento.
 - [x] **2. Inicio: el anillo sobre el fondo.** Ver "Inicio".
 - [x] **3. Componente `SegmentedControl` (lente de vidrio).** Ver "Control segmentado". Componente, CSS, funciones puras con pruebas y documentación en `docs/diseno.md`. Como reemplaza al `SegmentedControl` de antes con el mismo nombre, sus siete usos ya lo toman aquí (y sus pruebas pasan de `group`/`button` a `radiogroup`/`radio`). De paso, el carrusel de Inicio aísla su `z-index` (sus tarjetas llegan a 100 y se encimaban a la hoja de registro, que usa 20).
-- [ ] **4. Reemplazar los selectores.** Los dos `ChipGroup` (modo de Gráficas y tipo en Movimientos) pasan al componente; "Cuenta para" usa `size="small"`; se quita la prop `radio`, se ajustan las pruebas y se borran `ChipGroup`, `radioKeyDown` y los estilos que queden sin uso.
+- [x] **4. Reemplazar los selectores.** Los dos `ChipGroup` (modo de Gráficas y tipo en Movimientos) pasan al componente; "Cuenta para" usa `size="small"`; se quita la prop `radio`, se ajustan las pruebas y se borran `ChipGroup`, `radioKeyDown` y los estilos que queden sin uso.
 - [ ] **5. Compartir lo que te debe una persona.** Ver "Compartir".
 - [ ] **6. Cierre.** `npm test`, `npm run build`, revisión de datos personales y push a `main`.
 
@@ -65,7 +65,7 @@ Todos pasan a `role="radiogroup"` con `role="radio"`: elegir una vista o un filt
 - Teclado: flechas izquierda/derecha (y arriba/abajo) eligen la anterior/siguiente; solo la elegida está en el orden de Tab; foco visible con anillo acento de 2 px.
 - `prefers-reduced-motion`: sin resorte ni crecimiento; la lente aparece en su lugar. `prefers-reduced-transparency` (o sin `backdrop-filter`): pista `--fill` sólida y lente `--surface` sólida.
 - Sin opción elegida ("¿Qué fue?" al abrir): no hay lente.
-- Variantes: `size="small"` (32 px, para "Cuenta para" en una fila) y `fit` (cada opción mide lo que su texto, para Movimientos con cinco opciones).
+- Variantes: `size="small"` (32 px, para "Cuenta para" en una fila) y `fit` (cada opción mide lo que su texto, para Movimientos con cinco opciones). Medido en el navegador: a 14 px las cinco no caben en 350 px, así que `fit` va a 13 px con 4 px de padding (lo que sobra se reparte) y a 12 px en pantallas de 375 px o menos.
 - Funciones puras con pruebas (`segmented.ts`): `indexAt(x, segments)` (la opción bajo el dedo, o la más cercana si sale del control) y `nextIndex(index, key, count)` para las flechas.
 
 ## Compartir

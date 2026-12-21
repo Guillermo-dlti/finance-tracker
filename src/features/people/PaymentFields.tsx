@@ -96,7 +96,6 @@ export function PaymentFields({
       </div>
       {choice && options.length > 1 && (
         <SegmentedControl
-          radio
           className="payment-class"
           label="Qué deudas paga"
           options={options.map((o) => ({ value: o.cls, label: CLASS_LABELS[o.cls] }))}

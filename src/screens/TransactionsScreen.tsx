@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { CategorySheet } from '../components/CategoryPicker'
-import { ChipGroup } from '../components/ChipGroup'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { GroupedSection } from '../components/GroupedSection'
 import { LargeTitle } from '../components/LargeTitle'
 import { MonthPill, PillButton, PillSelect } from '../components/PillSelect'
@@ -154,12 +154,12 @@ export function TransactionsScreen() {
         onChange={(id) => setParam('categoria', id ?? '')}
       />
 
-      <ChipGroup
+      <SegmentedControl
         label="Tipo de movimiento"
         options={KIND_OPTIONS}
         value={kindParam}
         onChange={(value) => setParam('tipo', value)}
-        scroll
+        fit
       />
 
       {transactions.isPending || transactions.error ? (

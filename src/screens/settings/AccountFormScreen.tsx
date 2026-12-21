@@ -132,7 +132,6 @@ function AccountForm({ account }: { account?: Account }) {
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
       <SegmentedControl
-        radio
         label="Tipo de cuenta"
         options={TYPES.map((t) => ({ value: t, label: ACCOUNT_TYPE_LABELS[t] }))}
         value={type}

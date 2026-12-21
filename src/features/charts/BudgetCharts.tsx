@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChipGroup } from '../../components/ChipGroup'
+import { SegmentedControl } from '../../components/SegmentedControl'
 import { GroupedSection, TitledSection } from '../../components/GroupedSection'
 import { MonthPill, PillSelect } from '../../components/PillSelect'
 import { QueryState } from '../../components/QueryState'
@@ -63,7 +63,7 @@ export function BudgetCharts() {
         </PillSelect>
       </div>
 
-      <ChipGroup label="Qué mostrar" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+      <SegmentedControl label="Qué mostrar" options={MODE_OPTIONS} value={mode} onChange={setMode} />
 
       {totals.isPending || totals.error ? (
         <QueryState skeleton="chart" error={totals.error} onRetry={() => totals.refetch()} />
