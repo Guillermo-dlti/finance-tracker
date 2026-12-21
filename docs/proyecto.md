@@ -309,7 +309,7 @@ El registro rápido es una hoja que sube desde abajo, no una pantalla aparte; se
 
 ## Fases de desarrollo
 
-Son cinco fases en orden, más la Fase 6 (notificaciones) y la Fase 7 (cuentas con personas), que se agregaron después. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
+Son cinco fases en orden, más la Fase 6 (notificaciones), la Fase 7 (cuentas con personas) y la Fase 8 (pulido de interfaz), que se agregaron después. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
 
 1. **Fase 0: Base.** Repo en GitHub, proyecto Vite + React + TypeScript, Supabase conectado, login con correo, despliegue en Vercel y manifest PWA.
    - Listo cuando: la app abre desde el ícono en la pantalla de inicio del iPhone, en pantalla completa, y se puede iniciar sesión.
@@ -326,6 +326,8 @@ Son cinco fases en orden, más la Fase 6 (notificaciones) y la Fase 7 (cuentas c
    - Listo cuando: la notificación de prueba y la de una compra importada llegan al iPhone y abren la pantalla correcta.
 7. **Fase 7: Cuentas con personas.** Personas con su saldo, partes de un gasto que te deben, préstamos, deudas anotadas a mano en los dos sentidos, pagos parciales y la sugerencia "¿Es el pago de…?" en Por revisar (plan en `docs/fase7-plan.md`).
    - Listo cuando: una cena dividida, el SPEI con que te pagan tu parte ligado con un toque y una deuda tuya pagada dejan el presupuesto como dicen las reglas de cálculo.
+8. **Fase 8: Pulido de interfaz.** Inicio sin la tarjeta del anillo y con el encabezado "Cuentas", un control segmentado estilo iOS 26 para todos los selectores y compartir con una persona el resumen de lo que te debe (plan en `docs/fase8-plan.md`).
+   - Listo cuando: los selectores se usan con toque, scrub y teclado, y el resumen llega a WhatsApp desde el iPhone.
 
 Nota: el rediseño de interfaz (Fase 4, `docs/diseno.md`, con el modo oscuro) y la interacción y pulido visual (Fase 5, `docs/fase5-plan.md`) se hicieron antes del pulido técnico. Funcionar sin conexión y exportar a CSV siguen pendientes.
 
