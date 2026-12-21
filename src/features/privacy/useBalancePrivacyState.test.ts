@@ -128,18 +128,35 @@ describe('useBalancePrivacyState', () => {
     expect(result.current.fallback).toBeNull()
   })
 
-  it('offers the fallback after two cancels in a row (a deleted passkey looks the same)', async () => {
+  it('never reveals however many times Face ID is cancelled', async () => {
     localStorage.setItem(PASSKEY_KEY, JSON.stringify(PASSKEY))
-    const { result } = renderHook(() => useBalancePrivacyState(fakeApi({ verify: vi.fn(cancelled) })))
-    act(() => result.current.requestReveal())
-    await settle()
-    act(() => result.current.requestReveal())
-    await settle()
-    expect(result.current.fallback).toBe('missing')
-
-    act(() => result.current.confirmWithHold())
-    expect(result.current.hidden).toBe(false)
+    const verify = vi.fn(cancelled)
+    const { result } = renderHook(() => useBalancePrivacyState(fakeApi({ verify })))
+    for (let i = 0; i < 4; i++) {
+      act(() => result.current.requestReveal())
+      await settle()
+    }
+    expect(verify).toHaveBeenCalledTimes(4)
+    expect(result.current.hidden).toBe(true)
     expect(result.current.fallback).toBeNull()
+  })
+
+  it('does not reveal on a cancelled first registration either', async () => {
+    const register = vi.fn(async (): Promise<RegisterResult> => ({ ok: false, reason: 'cancelled' }))
+    const { result } = renderHook(() => useBalancePrivacyState(fakeApi({ register })))
+    act(() => result.current.requestReveal())
+    await settle()
+    expect(result.current.hidden).toBe(true)
+    expect(result.current.fallback).toBeNull()
+  })
+
+  it('shows the reason when registering fails', async () => {
+    const register = vi.fn(async (): Promise<RegisterResult> => ({ ok: false, reason: 'failed' }))
+    const { result } = renderHook(() => useBalancePrivacyState(fakeApi({ register })))
+    act(() => result.current.requestReveal())
+    await settle()
+    expect(result.current.hidden).toBe(true)
+    expect(result.current.fallback).toBe('failed')
   })
 
   it('offers the fallback when the passkey fails', async () => {
@@ -169,12 +186,16 @@ describe('useBalancePrivacyState', () => {
     expect(readPasskey()).toEqual(fresh)
   })
 
-  it('offers the fallback without WebAuthn', () => {
+  it('shows the balances and ignores the setting without WebAuthn', () => {
     const api = fakeApi({ available: vi.fn(() => false) })
     const { result } = renderHook(() => useBalancePrivacyState(api))
-    act(() => result.current.requestReveal())
-    expect(result.current.fallback).toBe('unavailable')
+    expect(result.current.supported).toBe(false)
+    expect(result.current.enabled).toBe(false)
+    expect(result.current.hidden).toBe(false)
+    act(() => result.current.setEnabled(true))
+    expect(result.current.enabled).toBe(false)
     expect(api.register).not.toHaveBeenCalled()
+    expect(localStorage.getItem(HIDE_BALANCES_KEY)).toBeNull()
   })
 
   it('registers when the setting is turned on', async () => {

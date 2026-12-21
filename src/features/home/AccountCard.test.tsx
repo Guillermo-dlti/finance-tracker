@@ -92,17 +92,30 @@ describe('AccountCard with "Ocultar saldos"', () => {
     expect(screen.queryByRole('button', { name: 'Mostrar saldos' })).toBeNull()
   })
 
-  it('offers the hold fallback when Face ID is not available', () => {
+  it('shows the balance, with no eye, when Face ID is not available', () => {
     render(
       <BalancePrivacyProvider passkeys={{ ...api(), available: () => false }}>
         <AccountCard account={account} balance={500} />
       </BalancePrivacyProvider>,
     )
+    expect(screen.getByText('$5.00')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mostrar saldos' })).toBeNull()
+  })
+
+  it('offers only "Configurar Face ID" when the passkey fails, with no way to show without it', async () => {
+    localStorage.setItem(PASSKEY_KEY, JSON.stringify({ id: 'Y3JlZC0x', userId: 'dXNlci0x' }))
+    const verify = vi.fn(async (): Promise<VerifyResult> => ({ ok: false, reason: 'failed' }))
+    render(
+      <BalancePrivacyProvider passkeys={api(verify)}>
+        <AccountCard account={account} balance={500} />
+      </BalancePrivacyProvider>,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar saldos' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Face ID no está disponible')
-    // The eye under the sheet, and the hold-to-show button in it.
-    const buttons = screen.getAllByRole('button', { name: 'Mostrar saldos' })
-    expect(buttons.some((b) => b.classList.contains('hold-button--accent'))).toBe(true)
+    await act(async () => {})
+    expect(screen.getByRole('alert')).toHaveTextContent('Face ID no respondió')
+    expect(screen.getByRole('button', { name: 'Configurar Face ID' })).toBeInTheDocument()
+    expect(document.querySelector('.hold-button')).toBeNull()
+    expect(screen.queryByText('$5.00')).toBeNull()
   })
 
   it('in the carousel, the eye asks for Face ID without opening the card', async () => {

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { HoldButton } from '../../components/HoldButton'
 import { Sheet } from '../../components/Sheet'
 import { BalancePrivacyContext } from './privacyContext'
 import {
@@ -10,13 +9,12 @@ import {
 import type { PasskeyApi } from './webauthn'
 
 const MESSAGES: Record<FallbackReason, string> = {
-  unavailable: 'Face ID no está disponible en este navegador.',
   failed: 'No se pudo configurar Face ID.',
   missing:
     'Face ID no respondió. Si borraste la llave de acceso de Stack, vuelve a configurarla.',
 }
 
-/** "Ocultar saldos" for the whole app, and its fallback sheet. */
+/** "Ocultar saldos" for the whole app, and the sheet for when Face ID fails. */
 export function BalancePrivacyProvider({
   children,
   passkeys,
@@ -40,7 +38,7 @@ export function BalancePrivacyProvider({
   )
 }
 
-/** Why Face ID did not work, setting it up again, and hold to show. */
+/** Why Face ID did not work, and setting it up again. */
 function RevealFallback({
   privacy,
   reason,
@@ -54,26 +52,15 @@ function RevealFallback({
         {MESSAGES[reason]}
       </p>
       <div className="quick-entry__actions">
-        {reason !== 'unavailable' && (
-          <button
-            type="button"
-            className="button button--secondary"
-            disabled={privacy.busy}
-            onClick={privacy.setupPasskey}
-          >
-            Configurar Face ID
-          </button>
-        )}
-        <HoldButton
-          label="Mostrar saldos"
-          className="hold-button--accent"
-          onConfirm={privacy.confirmWithHold}
-        />
+        <button
+          type="button"
+          className="button button--secondary"
+          disabled={privacy.busy}
+          onClick={privacy.setupPasskey}
+        >
+          Configurar Face ID
+        </button>
       </div>
-      <p className="section__footer">
-        Mantén presionado para mostrarlos sin Face ID. Se vuelven a ocultar a los 5 minutos o al
-        salir de la app.
-      </p>
     </div>
   )
 }

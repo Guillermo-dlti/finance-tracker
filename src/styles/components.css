@@ -1304,15 +1304,6 @@ button.section__action:disabled {
   transform-origin: left;
 }
 
-/* Not destructive (e.g. "Mostrar saldos"): fills with the accent. */
-.hold-button.hold-button--accent {
-  color: var(--accent);
-}
-
-.hold-button--accent::before {
-  background: var(--accent);
-}
-
 .privacy-fallback__message {
   margin: 0;
   font-size: 16px;

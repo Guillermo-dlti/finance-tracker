@@ -68,12 +68,14 @@ export function MoreScreen() {
         <SwitchRow
           title="Ocultar saldos"
           subtitle={
-            privacy.enabled && !privacy.hasPasskey
+            !privacy.supported
+              ? 'Este dispositivo no permite Face ID en la app'
+              : privacy.enabled && !privacy.hasPasskey
               ? 'Configura Face ID la primera vez que los muestres'
               : 'Pide Face ID para ver los saldos de tus tarjetas'
           }
           checked={privacy.enabled}
-          disabled={privacy.busy}
+          disabled={privacy.busy || !privacy.supported}
           onChange={privacy.setEnabled}
         />
       </GroupedSection>

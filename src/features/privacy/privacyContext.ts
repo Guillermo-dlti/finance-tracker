@@ -5,6 +5,7 @@ const noop = () => {}
 
 /** Outside the provider (tests, the login screen) balances simply show. */
 const SHOWING: BalancePrivacyState = {
+  supported: true,
   enabled: false,
   hidden: false,
   justRevealed: false,
@@ -15,7 +16,6 @@ const SHOWING: BalancePrivacyState = {
   hide: noop,
   setEnabled: noop,
   setupPasskey: noop,
-  confirmWithHold: noop,
   dismissFallback: noop,
 }
 

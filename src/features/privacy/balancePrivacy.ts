@@ -1,6 +1,6 @@
 // "Ocultar saldos": a privacy curtain over the account balances, against
 // glances, not real security. The balances still load as always; they are
-// only covered on screen until Face ID (or the hold-to-show fallback) says so.
+// only covered on screen until Face ID says so.
 
 /** Revealed balances hide again after this long (ms). */
 export const REVEAL_MS = 5 * 60_000
@@ -32,9 +32,6 @@ export function isRevealed(revealedAt: number | null, now: number): boolean {
 export function revealRemaining(revealedAt: number | null, now: number): number {
   return isRevealed(revealedAt, now) ? REVEAL_MS - (now - revealedAt!) : 0
 }
-
-/** Two cancels in a row: probably not a cancel but a passkey that is gone. */
-export const CANCELS_BEFORE_HELP = 2
 
 export function readHideBalances(): boolean {
   try {
