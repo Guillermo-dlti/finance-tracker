@@ -2409,3 +2409,34 @@ div.month-stepper__window {
   margin: 0 4px;
   font-variant-numeric: tabular-nums;
 }
+
+/* "Dinero libre" at the right of Home's "Cuentas" heading. */
+.free-money {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.free-money__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.free-money__amount {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.free-money__amount.is-over {
+  color: var(--over);
+}

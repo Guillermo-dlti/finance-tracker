@@ -6,6 +6,7 @@ import { QueryState } from '../components/QueryState'
 import { useAccountBalances } from '../data/accounts'
 import { useBudgetMonth } from '../data/budget'
 import { useLookups } from '../data/lookups'
+import { usePersonBalances } from '../data/people'
 import { useImportErrorCount, usePendingReviewCount } from '../data/review'
 import { recentTransactionsQuery, useRecentTransactions } from '../data/transactions'
 import { useMonthlyTotals } from '../data/totals'
@@ -13,6 +14,8 @@ import { fixedCategoryIds } from '../features/budget/budgetSummary'
 import { AccountCard, AddAccountCard } from '../features/home/AccountCard'
 import { CardCarousel, type CarouselCard } from '../features/home/CardCarousel'
 import { cardText, recentLabel } from '../features/home/homeText'
+import { FreeMoneyButton } from '../features/home/FreeMoneyButton'
+import { freeMoney } from '../features/home/freeMoney'
 import { MonthRingCard } from '../features/home/MonthRingCard'
 import { monthRing } from '../features/home/monthRing'
 import { useActiveCard } from '../features/home/useActiveCard'
@@ -230,11 +233,23 @@ function AccountCards({
     [activeAccounts, balances, hidden],
   )
 
+  // Same "Le debes" total as Personas; the button waits until everything is in.
+  const people = usePersonBalances()
+  const money =
+    accounts.data && balances && people.data
+      ? freeMoney(
+          accounts.data,
+          balances,
+          people.data.reduce((sum, b) => sum + b.i_owe_cents, 0),
+        )
+      : null
+
   const heading = (
     <div className="section__header">
       <h2 className="title-2" id="home-accounts-title">
         Cuentas
       </h2>
+      {money && <FreeMoneyButton money={money} />}
     </div>
   )
 
