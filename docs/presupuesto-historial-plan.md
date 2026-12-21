@@ -14,10 +14,10 @@
 - **Resultado final**: `monthRing` gana `result` (`Ahorraste` / `Te pasaste` en centavos, solo en meses pasados); su tercera mini tarjeta sale de ahí. El hero de Resumen en un mes pasado usa `result`: etiqueta, monto (coral si te pasaste) y "N% del presupuesto" (`centerDetail`). Sin puntito de ritmo, sin "por día", sin aviso de 80 %.
 - **Textos de mes pasado**: "Lo que llevas" → "Lo que gastaste", y su última línea es el resultado. Gastos fijos: "No se cargó" (nada cargado) o "Se cargó $X de $Y" (cargado en parte); "Ya cargado" y "Cargado y reembolsado" igual.
 - **Solo lectura**: en un mes pasado no hay "Editar" ni "Configurar presupuesto". Los enlaces de "En qué se fue" siguen abriendo Movimientos de ese mes.
-- **Sin presupuesto guardado** en un mes pasado: "No tenías presupuesto en septiembre 2026." y, si hubo movimientos, "Lo que te costó" (Gastaste − Te reembolsaron = Te costó) y "En qué se fue". Nunca se copia una configuración a un mes pasado (ya era así).
+- **Sin presupuesto guardado** en un mes pasado: "No tenías presupuesto en septiembre de 2026." y, si hubo movimientos, "Lo que te costó" (Gastaste − Te reembolsaron = Te costó) y "En qué se fue". Nunca se copia una configuración a un mes pasado (ya era así).
 - **Ahorro del año**: totales de enero a diciembre de ese año (o al mes actual si es el año en curso). "En 2026 llevas…" en el año en curso, "En 2025 ahorraste…" en uno pasado.
 
-## Etapas (un commit cada una)
+## Etapas (un commit cada una, hechas)
 
 1. **Plan**: este documento.
 2. **Límites del selector**: `useMonthRange()` en `src/data/totals.ts`; Movimientos y Gráficas pasan `min` / `max`.
