@@ -734,7 +734,7 @@ a.row:active {
 }
 
 .progress--over .progress__fill {
-  background: var(--danger);
+  background: var(--over);
 }
 
 

@@ -126,6 +126,11 @@ legend {
   color: var(--danger);
 }
 
+/* Past the budget (coral); red stays for destructive actions and errors. */
+.over {
+  color: var(--over);
+}
+
 .accent {
   color: var(--accent);
 }

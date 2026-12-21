@@ -140,7 +140,7 @@ function BudgetDetails({
     <div className="stack reveal">
         <div className="budget-hero">
           <p className="hero-label">{hero.label}</p>
-          <p className={`hero-number${hero.over ? ' danger' : ''}`}>{formatCents(hero.amountCents)}</p>
+          <p className={`hero-number${hero.over ? ' over' : ''}`}>{formatCents(hero.amountCents)}</p>
           {hero.detail && <p className="hero-sub">{hero.detail}</p>}
           {ticket.level === 'warning' && (
             <p className="hero-sub">
@@ -173,7 +173,7 @@ function BudgetDetails({
               { label: 'Te reembolsaron', cents: ticket.refundCents, op: '−' },
               { label: 'Te costó', cents: ticket.costCents, op: '=' },
               ticket.overCents > 0
-                ? { label: 'Te pasaste por', cents: ticket.overCents, op: '=', tone: 'danger' }
+                ? { label: 'Te pasaste por', cents: ticket.overCents, op: '=', tone: 'over' }
                 : ticket.leftCents < 0
                   ? { label: 'Con los fijos te faltan', cents: -ticket.leftCents, op: '=' }
                   : { label: 'Te quedan', cents: ticket.leftCents, op: '=', tone: 'accent' },
@@ -254,7 +254,7 @@ function BudgetDetails({
                     valueText={`${formatCents(spent)} de ${formatCents(limit.limitCents)}`}
                   />
                   {warning && (
-                    <p className={`limit-row__warning${spent > limit.limitCents ? ' danger' : ''}`}>
+                    <p className={`limit-row__warning${spent > limit.limitCents ? ' over' : ''}`}>
                       {warning}
                     </p>
                   )}

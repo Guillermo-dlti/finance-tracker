@@ -22,8 +22,8 @@
   --accent: #5a6b2e;
   --accent-soft: #e9ecdf;
   --on-accent: #ffffff;
-  --danger: #b3261e; /* destructive actions, "te pasaste" in Presupuesto */
-  --over: #bf4e36; /* coral: past the budget in the Home month ring */
+  --danger: #b3261e; /* destructive actions and errors */
+  --over: #bf4e36; /* coral: past the budget (Home ring, Presupuesto) */
 
   /* Categories by spending order, and the refunded part of a bar */
   --cat-1: #1c1c1e;

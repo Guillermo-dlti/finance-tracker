@@ -6,7 +6,8 @@ export interface TicketLine {
   cents: number
   /** "−" subtracts the line (gray, with the sign); "=" is a result: bold, under a rule. */
   op?: '−' | '='
-  tone?: 'accent' | 'danger'
+  /** over: coral, for "Te pasaste por". */
+  tone?: 'accent' | 'over'
 }
 
 /**

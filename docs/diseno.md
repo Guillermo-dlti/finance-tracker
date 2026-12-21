@@ -6,7 +6,7 @@ Dirección: minimalista tipo Apple (iOS 26), monocromática con un solo acento v
 
 - Grises + un acento. El acento solo marca lo activo, los ingresos/reembolsos y la acción principal. Nada de colores por categoría.
 - Sin emojis en ninguna parte. Íconos de línea (stroke 1.8, 24 px, esquinas redondeadas).
-- Gastos en el color de texto normal, sin rojo. Pasarse del presupuesto se marca en coral en el anillo de Inicio y en rojo en Presupuesto; el rojo también va en las acciones de borrar.
+- Gastos en el color de texto normal, sin rojo. Pasarse del presupuesto se marca en coral (Inicio y Presupuesto: montos, barras y avisos). El rojo queda para las acciones destructivas (borrar, cerrar sesión) y los errores.
 - El número que importa, grande: Inicio abre con el anillo del mes ("Te quedan" al centro) y Presupuesto con "Te quedan".
 - Listas agrupadas tipo Ajustes de iOS: tarjetas blancas redondeadas sobre fondo gris, encabezados de sección en mayúsculas pequeñas.
 - Se distingue por texto y tono, nunca solo por color.
@@ -24,8 +24,8 @@ Dirección: minimalista tipo Apple (iOS 26), monocromática con un solo acento v
 | Acento | `#5A6B2E` | `#A4B46A` |
 | Fondo suave del acento | `#E9ECDF` | `#2A2F1E` |
 | Texto sobre acento | `#FFFFFF` | `#15190A` |
-| Peligro (borrar, "te pasaste" en Presupuesto) | `#B3261E` | `#FF6961` |
-| Coral (`--over`, te pasaste en el anillo) | `#BF4E36` | `#F2806B` |
+| Peligro (borrar, cerrar sesión, errores) | `#B3261E` | `#FF6961` |
+| Coral (`--over`, te pasaste del presupuesto) | `#BF4E36` | `#F2806B` |
 
 Grises para categorías (de mayor a menor gasto): `#1C1C1E`, `#48484A`, `#8E8E93`, `#C2C2C7` en claro; invertidos en oscuro (`#F5F5F7`, `#AEAEB2`, `#636366`, `#48484A`). Reembolsado: `#D1D1D6` (claro) / `#3A3A3C` (oscuro).
 

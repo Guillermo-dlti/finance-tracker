@@ -1202,7 +1202,7 @@
   min-width: 4px;
   height: 6px;
   border-radius: 3px;
-  background: var(--danger);
+  background: var(--over);
 }
 
 .budget-bar__over--pending .budget-bar__over-fill {
@@ -1283,8 +1283,8 @@
   color: var(--accent);
 }
 
-.ticket__row--danger {
-  color: var(--danger);
+.ticket__row--over {
+  color: var(--over);
 }
 
 /* "= Libre para lo demás", "Total": a result row in a list. */
@@ -1441,8 +1441,8 @@ a.spending-row:active {
   color: var(--text-2);
 }
 
-.limit-row__warning.danger {
-  color: var(--danger);
+.limit-row__warning.over {
+  color: var(--over);
   font-weight: 600;
 }
 
