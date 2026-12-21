@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { GroupedSection, TitledSection } from '../../components/GroupedSection'
-import { PillSelect } from '../../components/PillSelect'
 import { QueryState } from '../../components/QueryState'
 import { useLookups } from '../../data/lookups'
 import { useBudgetYear } from '../../data/budget'
@@ -29,39 +28,27 @@ export function BudgetCharts({
   month,
   windowEnd,
   onSelectMonth,
+  accountIds,
 }: {
   month: string
   windowEnd: string
   onSelectMonth: (month: string) => void
+  /** Accounts to count; empty for all of them. */
+  accountIds: readonly string[]
 }) {
-  const [accountId, setAccountId] = useState('')
   const [mode, setMode] = useState<ChartMode>('cost')
-  const { accounts, accountsById, categoriesById } = useLookups()
+  const { categoriesById } = useLookups()
   const windowStart = addMonths(windowEnd, -(TREND_MONTHS - 1))
   const totals = useMonthlyTotals(windowStart, windowEnd)
 
-  const account = accountId || undefined
-  const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived || a.id === accountId)
-  const accountName = accountId ? accountsById.get(accountId)?.name : undefined
+  // Only the chosen accounts count, if any.
+  const rows =
+    accountIds.length === 0
+      ? (totals.data ?? [])
+      : (totals.data ?? []).filter((t) => accountIds.includes(t.accountId))
 
   return (
     <>
-      <div className="pill-row">
-        <PillSelect
-          label="Cuenta"
-          text={accountName ?? 'Todas las cuentas'}
-          value={accountId}
-          onChange={setAccountId}
-        >
-          <option value="">Todas las cuentas</option>
-          {activeAccounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </PillSelect>
-      </div>
-
       <SegmentedControl label="Qué mostrar" options={MODE_OPTIONS} value={mode} onChange={setMode} />
 
       {totals.isPending || totals.error ? (
@@ -71,7 +58,7 @@ export function BudgetCharts({
             <GroupedSection title="Por categoría" padded>
               <CategoryBars
                 mode={mode}
-                costs={categoryCosts(totals.data, month, account)}
+                costs={categoryCosts(rows, month)}
                 categoriesById={categoriesById}
               />
               {mode === 'cost' && (
@@ -82,11 +69,11 @@ export function BudgetCharts({
               )}
             </GroupedSection>
 
-            <MonthEquation sums={monthSums(totals.data, month, account)} />
+            <MonthEquation sums={monthSums(rows, month)} />
 
             <GroupedSection title={`Últimos ${TREND_MONTHS} meses`} padded>
               <TrendChart
-                data={trend(totals.data, windowEnd, TREND_MONTHS, account)}
+                data={trend(rows, windowEnd, TREND_MONTHS)}
                 selected={month}
                 onSelect={onSelectMonth}
               />

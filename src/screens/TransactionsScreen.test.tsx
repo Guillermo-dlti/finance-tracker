@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TransactionFilters } from '../data/transactions'
 import { TransactionSheetContext } from '../features/transactions/sheetContext'
-import type { Category, Transaction } from '../lib/types'
+import type { Account, Category, Transaction } from '../lib/types'
 import { fakeHoldTimers, holdFor } from '../test/hold'
 import { TransactionsScreen } from './TransactionsScreen'
 
@@ -14,6 +14,10 @@ const categories = [
   { id: 'cat-salary', name: 'Sueldo', kind: 'income', is_refund: false, archived: false },
   { id: 'cat-refund', name: 'Reembolso', kind: 'income', is_refund: true, archived: false },
 ] as Category[]
+const accounts = [
+  { id: 'acc-1', type: 'credit', name: 'Tarjeta Azul', archived: false, last_four: ['1111'] },
+  { id: 'acc-2', type: 'debit', name: 'Nómina', archived: false, last_four: [] },
+] as unknown as Account[]
 
 const tx = (id: string, extra: Partial<Transaction>): Transaction =>
   ({
@@ -52,9 +56,9 @@ vi.mock('../data/totals', () => ({
 
 vi.mock('../data/lookups', () => ({
   useLookups: () => ({
-    accounts: { data: [] },
+    accounts: { data: accounts },
     categories: { data: categories },
-    accountsById: new Map(),
+    accountsById: new Map(accounts.map((a) => [a.id, a])),
     categoriesById: new Map(categories.map((c) => [c.id, c])),
   }),
 }))
@@ -72,16 +76,26 @@ function setup(url = '/movimientos?mes=2026-12') {
 
 const lastFilters = () => useTransactions.mock.calls.at(-1)![0]
 
-describe('TransactionsScreen type filter', () => {
+async function openFilters(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getAllByRole('button', { name: /^Filtros/ })[0])
+  return screen.getByRole('dialog', { name: 'Filtros' })
+}
+
+describe('TransactionsScreen filters', () => {
   beforeEach(() => {
     rows = []
     useTransactions.mockClear()
   })
 
-  it('shows every kind by default', () => {
-    setup()
-    expect(screen.getByRole('radio', { name: 'Todos' })).toHaveAttribute('aria-checked', 'true')
+  it('shows every kind by default, without chips', async () => {
+    const user = setup()
+    expect(screen.queryByRole('group', { name: 'Filtros activos' })).toBeNull()
+    const sheet = await openFilters(user)
+    expect(within(sheet).getByRole('radio', { name: 'Todos' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(sheet).getByRole('button', { name: 'Limpiar' })).toBeDisabled()
     expect(lastFilters().kind).toBeUndefined()
+    // The kind is no longer on the screen itself.
+    expect(screen.getAllByRole('radiogroup', { name: 'Tipo de movimiento' })).toHaveLength(1)
   })
 
   it.each([
@@ -89,36 +103,69 @@ describe('TransactionsScreen type filter', () => {
     ['Ingresos', 'income', ['cat-refund']],
     ['Reembolsos', 'refund', ['cat-refund']],
     ['Transferencias', 'transfer', undefined],
-  ])('filters by %s', async (label, kind, refundIds) => {
+  ])('filters by %s live, with a chip', async (label, kind, refundIds) => {
     const user = setup()
-    await user.click(screen.getByRole('radio', { name: label }))
-    expect(screen.getByRole('radio', { name: label })).toHaveAttribute('aria-checked', 'true')
+    const sheet = await openFilters(user)
+    await user.click(within(sheet).getByRole('radio', { name: label }))
     expect(lastFilters()).toMatchObject({ month: '2026-12', kind, refundCategoryIds: refundIds })
+    await user.click(within(sheet).getByRole('button', { name: 'Listo' }))
+    expect(screen.getByRole('button', { name: `Quitar filtro: ${label}` })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Filtros, 1 activo' })[0]).toBeInTheDocument()
   })
 
-  it('reads the kind from the link', () => {
-    setup('/movimientos?mes=2026-12&tipo=reembolsos')
-    expect(screen.getByRole('radio', { name: 'Reembolsos' })).toHaveAttribute('aria-checked', 'true')
-    expect(lastFilters().kind).toBe('refund')
+  it('reads the kind and the account from the link', () => {
+    setup('/movimientos?mes=2026-12&tipo=reembolsos&cuenta=acc-1')
+    expect(lastFilters()).toMatchObject({ kind: 'refund', accountIds: ['acc-1'] })
+    const chips = screen.getByRole('group', { name: 'Filtros activos' })
+    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Crédito',
+      'Reembolsos',
+    ])
   })
 
-  it('filters with the month and category pills', async () => {
+  it('chooses several accounts and categories', async () => {
     const user = setup()
-    await user.click(screen.getByRole('button', { name: 'Categoría: Categoría' }))
-    const sheet = screen.getByRole('dialog', { name: 'Categoría' })
-    expect(within(sheet).getByRole('option', { name: 'Todas las categorías' })).toHaveAttribute(
-      'aria-selected',
+    const sheet = await openFilters(user)
+    await user.click(within(sheet).getByRole('button', { name: /Tarjeta Azul/ }))
+    await user.click(within(sheet).getByRole('button', { name: /Nómina/ }))
+    expect(within(sheet).getByRole('button', { name: /Tarjeta Azul/ })).toHaveAttribute(
+      'aria-pressed',
       'true',
     )
-    expect(within(within(sheet).getByRole('listbox', { name: 'Ingresos' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Reembolso', 'Sueldo'])
-    await user.click(within(sheet).getByRole('option', { name: 'Comida' }))
-    await user.click(screen.getByRole('button', { name: 'Mes anterior' }))
-    expect(lastFilters()).toMatchObject({ month: '2026-11', categoryId: 'cat-food' })
-    expect(screen.getByRole('button', { name: 'Categoría: Comida' })).toBeInTheDocument()
+    const income = within(sheet).getByRole('region', { name: 'Categorías de ingreso' })
+    expect(within(income).getAllByRole('checkbox').map((o) => o.textContent)).toEqual([
+      'Reembolso',
+      'Sueldo',
+    ])
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Comida' }))
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Sueldo' }))
+    expect(within(sheet).getByRole('checkbox', { name: 'Comida' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    expect(lastFilters()).toMatchObject({
+      accountIds: ['acc-1', 'acc-2'],
+      categoryIds: ['cat-food', 'cat-salary'],
+    })
 
-    await user.click(screen.getByRole('button', { name: 'Categoría: Comida' }))
-    await user.click(screen.getAllByRole('option', { name: 'Todas las categorías' })[0])
-    expect(lastFilters().categoryId).toBeUndefined()
+    await user.click(within(sheet).getByRole('button', { name: 'Limpiar' }))
+    expect(lastFilters()).toMatchObject({ accountIds: [], categoryIds: [] })
+  })
+
+  it('removes a filter from its chip and keeps the month', async () => {
+    const user = setup('/movimientos?mes=2026-12&categoria=cat-food,cat-salary')
+    await user.click(screen.getByRole('button', { name: 'Mes anterior' }))
+    await user.click(screen.getByRole('button', { name: 'Quitar filtro: Comida' }))
+    expect(lastFilters()).toMatchObject({ month: '2026-11', categoryIds: ['cat-salary'] })
+  })
+
+  it('offers to clear filters that leave nothing', async () => {
+    const user = setup('/movimientos?mes=2026-12&tipo=gastos')
+    expect(screen.getByText('Ningún movimiento con estos filtros')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(lastFilters().kind).toBeUndefined()
+    expect(screen.queryByRole('group', { name: 'Filtros activos' })).toBeNull()
+    expect(screen.getByText('No hay movimientos en este mes.')).toBeInTheDocument()
   })
 })
 

@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { CategorySheet } from '../components/CategoryPicker'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { GroupedSection } from '../components/GroupedSection'
 import { LargeTitle } from '../components/LargeTitle'
 import { MonthStepper } from '../components/MonthStepper'
-import { PillButton, PillSelect } from '../components/PillSelect'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
 import {
@@ -13,6 +11,25 @@ import {
   useTransactions,
   type TransactionKind,
 } from '../data/transactions'
+import {
+  activeCount,
+  filterChips,
+  filtersFromParams,
+  KIND_OPTIONS,
+  NO_FILTERS,
+  paramsWithFilters,
+  removeChip,
+  toggleId,
+  type Filters,
+} from '../features/filters/filters'
+import {
+  AccountChoices,
+  CategoryChecklist,
+  FilterButton,
+  FilterChips,
+  FilterSection,
+  FilterSheet,
+} from '../features/filters/FilterSheet'
 import { SelectionBar } from '../features/transactions/SelectionBar'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { groupByDay } from '../features/transactions/groupByDay'
@@ -22,13 +39,6 @@ import { currentMonth, formatDayHeading, todayLocal } from '../lib/dates'
 import type { Transaction } from '../lib/types'
 
 // URL value ("tipo") → filter; "" is every kind.
-const KIND_OPTIONS = [
-  { value: '', label: 'Todos' },
-  { value: 'gastos', label: 'Gastos' },
-  { value: 'ingresos', label: 'Ingresos' },
-  { value: 'reembolsos', label: 'Reembolsos' },
-  { value: 'transferencias', label: 'Transferencias' },
-]
 const KIND_BY_PARAM: Record<string, TransactionKind | undefined> = {
   gastos: 'expense',
   ingresos: 'income',
@@ -39,20 +49,18 @@ const KIND_BY_PARAM: Record<string, TransactionKind | undefined> = {
 export function TransactionsScreen() {
   const [params, setParams] = useSearchParams()
   const month = params.get('mes') || currentMonth()
-  const accountId = params.get('cuenta') || undefined
-  const categoryId = params.get('categoria') || undefined
-  const kindParam = params.get('tipo') ?? ''
-  const kind = KIND_BY_PARAM[kindParam]
+  const filters = filtersFromParams(params)
+  const kind = KIND_BY_PARAM[filters.kind]
 
   const { openTransactionSheet } = useTransactionSheet()
-  const [pickingCategory, setPickingCategory] = useState(false)
+  const [filtering, setFiltering] = useState(false)
   const recentCategoryIds = useRecentCategoryIds().data ?? []
   const { accounts, categories, accountsById, categoriesById } = useLookups()
   const refundCategoryIds = (categories.data ?? []).filter((c) => c.is_refund).map((c) => c.id)
   const transactions = useTransactions({
     month,
-    accountId,
-    categoryId,
+    accountIds: filters.accountIds,
+    categoryIds: filters.categoryIds,
     kind,
     refundCategoryIds: kind === 'income' || kind === 'refund' ? refundCategoryIds : undefined,
   })
@@ -83,18 +91,27 @@ export function TransactionsScreen() {
     if (failedIds.length === 0) setSelecting(false)
   }
 
-  function setParam(key: string, value: string) {
+  function setMonth(value: string) {
     const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
+    next.set('mes', value)
     setParams(next, { replace: true })
+  }
+
+  function setFilters(next: Filters) {
+    setParams(paramsWithFilters(params, next), { replace: true })
   }
 
   const expenseCategories = (categories.data ?? []).filter((c) => c.kind === 'expense')
   const incomeCategories = (categories.data ?? []).filter((c) => c.kind === 'income')
   const today = todayLocal()
-  const accountName = accountId ? accountsById.get(accountId)?.name : undefined
-  const categoryName = categoryId ? categoriesById.get(categoryId)?.name : undefined
+  // Archived accounts still have history: they go last.
+  const allAccounts = accounts.data ?? []
+  const accountChoices = [
+    ...allAccounts.filter((a) => !a.archived),
+    ...allAccounts.filter((a) => a.archived),
+  ]
+  const filterCount = activeCount(filters)
+  const chips = filterChips(filters, allAccounts, (id) => categoriesById.get(id)?.name)
 
   return (
     <main className="screen screen--movements">
@@ -109,60 +126,58 @@ export function TransactionsScreen() {
                 : `${selected.length} seleccionados`
         }
         action={
-          (selecting || shownTransactions.length > 0) && (
-            <button type="button" className="pill" onClick={toggleSelecting}>
-              {selecting ? 'Listo' : 'Seleccionar'}
-            </button>
-          )
+          <span className="title-actions">
+            {!selecting && <FilterButton count={filterCount} onClick={() => setFiltering(true)} />}
+            {(selecting || shownTransactions.length > 0) && (
+              <button type="button" className="pill" onClick={toggleSelecting}>
+                {selecting ? 'Listo' : 'Seleccionar'}
+              </button>
+            )}
+          </span>
         }
       />
 
-      <MonthStepper month={month} onChange={(value) => setParam('mes', value)} />
+      <MonthStepper month={month} onChange={setMonth} />
 
-      <div className="pill-row">
-        <PillSelect
-          label="Cuenta"
-          text={accountName ?? 'Todas las cuentas'}
-          value={accountId ?? ''}
-          onChange={(value) => setParam('cuenta', value)}
-        >
-          <option value="">Todas las cuentas</option>
-          {(accounts.data ?? []).map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-              {a.archived ? ' (archivada)' : ''}
-            </option>
-          ))}
-        </PillSelect>
-        <PillButton
-          label="Categoría"
-          text={categoryName ?? 'Categoría'}
-          onClick={() => setPickingCategory(true)}
+      <FilterChips chips={chips} onRemove={(chip) => setFilters(removeChip(filters, chip))} />
+
+      <FilterSheet
+        open={filtering}
+        onClose={() => setFiltering(false)}
+        onClear={() => setFilters(NO_FILTERS)}
+        canClear={filterCount > 0}
+      >
+        {accountChoices.length > 0 && (
+          <FilterSection title="Cuentas">
+            <AccountChoices
+              accounts={accountChoices}
+              selected={filters.accountIds}
+              onToggle={(id) =>
+                setFilters({ ...filters, accountIds: toggleId(filters.accountIds, id) })
+              }
+            />
+          </FilterSection>
+        )}
+        <FilterSection title="Tipo">
+          <SegmentedControl
+            label="Tipo de movimiento"
+            options={KIND_OPTIONS}
+            value={filters.kind}
+            onChange={(value) => setFilters({ ...filters, kind: value })}
+            fit
+          />
+        </FilterSection>
+        <CategoryChecklist
+          groups={[
+            { title: 'Categorías de gasto', options: expenseCategories },
+            { title: 'Categorías de ingreso', options: incomeCategories },
+          ]}
+          selected={filters.categoryIds}
+          onToggle={(id) =>
+            setFilters({ ...filters, categoryIds: toggleId(filters.categoryIds, id) })
+          }
         />
-      </div>
-
-      <CategorySheet
-        open={pickingCategory}
-        onClose={() => setPickingCategory(false)}
-        title="Categoría"
-        options={[...expenseCategories, ...incomeCategories]}
-        groups={[
-          { title: 'Gastos', options: expenseCategories },
-          { title: 'Ingresos', options: incomeCategories },
-        ]}
-        recentIds={recentCategoryIds}
-        noneLabel="Todas las categorías"
-        value={categoryId ?? null}
-        onChange={(id) => setParam('categoria', id ?? '')}
-      />
-
-      <SegmentedControl
-        label="Tipo de movimiento"
-        options={KIND_OPTIONS}
-        value={kindParam}
-        onChange={(value) => setParam('tipo', value)}
-        fit
-      />
+      </FilterSheet>
 
       {transactions.isPending || transactions.error ? (
         <QueryState
@@ -171,7 +186,16 @@ export function TransactionsScreen() {
           onRetry={() => transactions.refetch()}
         />
       ) : shownTransactions.length === 0 ? (
-        <p className="muted">No hay movimientos con estos filtros.</p>
+        filterCount > 0 ? (
+          <div className="filter-empty">
+            <p>Ningún movimiento con estos filtros</p>
+            <button type="button" className="pill" onClick={() => setFilters(NO_FILTERS)}>
+              Limpiar filtros
+            </button>
+          </div>
+        ) : (
+          <p className="muted">No hay movimientos en este mes.</p>
+        )
       ) : (
         <div className="stack reveal">
           {groupByDay(shownTransactions).map(([day, items]) => (

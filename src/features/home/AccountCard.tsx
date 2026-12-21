@@ -3,13 +3,13 @@ import type { Account } from '../../lib/types'
 import { cardText } from './homeText'
 
 /** The Stack symbol: three stacked cards (public/icon.svg, without its background). */
-function StackLogo() {
+export function StackLogo({ size = 27 }: { size?: number }) {
   return (
     <svg
       className="account-card__logo"
       viewBox="20 24 60 52"
-      width="27"
-      height="23"
+      width={size}
+      height={Math.round((size * 52) / 60)}
       aria-hidden="true"
     >
       <rect x="20" y="24" width="60" height="40" rx="9" fill="var(--card-logo-1)" />

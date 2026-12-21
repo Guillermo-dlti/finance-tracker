@@ -136,7 +136,7 @@ function AccountTransactions({
 }) {
   const { openTransactionSheet } = useTransactionSheet()
   const { accountsById, categoriesById } = useLookups()
-  const transactions = useTransactions({ month, accountId })
+  const transactions = useTransactions({ month, accountIds: [accountId] })
   const shownTransactions = useVisibleTransactions(transactions.data ?? [])
 
   return (

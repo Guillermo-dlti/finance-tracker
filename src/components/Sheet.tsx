@@ -8,6 +8,10 @@ interface SheetProps {
   children: ReactNode
   /** Extra class for the sheet, e.g. a shorter picker sheet. */
   className?: string
+  /** Header control on the left, in place of "Cancelar" (e.g. "Limpiar"). */
+  leading?: ReactNode
+  /** Header control on the right (e.g. "Listo"). */
+  trailing?: ReactNode
 }
 
 /** Pulled down past this (px), or flicked faster than FLICK_SPEED, the sheet closes. */
@@ -34,7 +38,15 @@ function lockPage() {
  * It can be pulled down from the handle or the header to close it, and
  * stacks over another sheet (the category picker over quick entry).
  */
-export function Sheet({ open, title, onClose, children, className }: SheetProps) {
+export function Sheet({
+  open,
+  title,
+  onClose,
+  children,
+  className,
+  leading,
+  trailing,
+}: SheetProps) {
   // Stays mounted while the exit animation plays.
   const [mounted, setMounted] = useState(open)
   const [prevOpen, setPrevOpen] = useState(open)
@@ -165,11 +177,13 @@ export function Sheet({ open, title, onClose, children, className }: SheetProps)
         >
           <div className="sheet__handle" aria-hidden="true" />
           <div className="sheet__header">
-            <button type="button" className="sheet__cancel" onClick={onClose}>
-              Cancelar
-            </button>
+            {leading ?? (
+              <button type="button" className="sheet__cancel" onClick={onClose}>
+                Cancelar
+              </button>
+            )}
             <h2 className="sheet__title">{title}</h2>
-            <span aria-hidden="true" />
+            {trailing ?? <span aria-hidden="true" />}
           </div>
         </div>
         <div className="sheet__body">{children}</div>

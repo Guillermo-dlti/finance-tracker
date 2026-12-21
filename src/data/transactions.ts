@@ -15,8 +15,10 @@ export type TransactionKind = 'expense' | 'income' | 'refund' | 'transfer'
 
 export interface TransactionFilters {
   month: string
-  accountId?: string
-  categoryId?: string
+  /** Either side of a transfer counts. Empty or missing: every account. */
+  accountIds?: readonly string[]
+  /** Empty or missing: every category. */
+  categoryIds?: readonly string[]
   kind?: TransactionKind
   /** Income categories marked as refund; needed by the income / refund kinds. */
   refundCategoryIds?: string[]
@@ -49,12 +51,13 @@ export function useTransactions(filters: TransactionFilters) {
         .lte('occurred_on', end)
         .order('occurred_on', { ascending: false })
         .order('created_at', { ascending: false })
-      if (filters.accountId) {
-        query = query.or(
-          `account_id.eq.${filters.accountId},to_account_id.eq.${filters.accountId}`,
-        )
+      const accountIds = filters.accountIds ?? []
+      if (accountIds.length > 0) {
+        const list = `(${accountIds.join(',')})`
+        query = query.or(`account_id.in.${list},to_account_id.in.${list}`)
       }
-      if (filters.categoryId) query = query.eq('category_id', filters.categoryId)
+      const categoryIds = filters.categoryIds ?? []
+      if (categoryIds.length > 0) query = query.in('category_id', categoryIds)
       const refundIds = filters.refundCategoryIds ?? []
       switch (filters.kind) {
         case 'expense':

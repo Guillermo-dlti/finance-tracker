@@ -6,6 +6,20 @@ import { ProgressBar } from '../components/ProgressBar'
 import { QueryState } from '../components/QueryState'
 import { LargeTitle } from '../components/LargeTitle'
 import { MonthStepper } from '../components/MonthStepper'
+import {
+  activeCount,
+  filterChips,
+  removeChip,
+  toggleId,
+  type Filters,
+} from '../features/filters/filters'
+import {
+  AccountChoices,
+  FilterButton,
+  FilterChips,
+  FilterSection,
+  FilterSheet,
+} from '../features/filters/FilterSheet'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { useBudgetMonth, useBudgetYear } from '../data/budget'
 import { useLookups } from '../data/lookups'
@@ -48,6 +62,15 @@ export function BudgetScreen() {
   // Gráficas can show any month; Resumen only the current one. The chart's
   // month lives here so the stepper under the title can move it.
   const [chart, setChart] = useState({ month, windowEnd: month })
+  // Gráficas' account filter (screen state, not the URL, as before).
+  const [accountIds, setAccountIds] = useState<readonly string[]>([])
+  const [filtering, setFiltering] = useState(false)
+  const { accounts, categoriesById } = useLookups()
+  const allAccounts = accounts.data ?? []
+  // Archived accounts only while they are chosen.
+  const accountChoices = allAccounts.filter((a) => !a.archived || accountIds.includes(a.id))
+  const filters: Filters = { accountIds, categoryIds: [], kind: '' }
+  const chips = filterChips(filters, allAccounts, (id) => categoriesById.get(id)?.name)
 
   function pickChartMonth(next: string) {
     setChart(({ windowEnd }) => {
@@ -62,17 +85,26 @@ export function BudgetScreen() {
       <LargeTitle
         title="Presupuesto"
         action={
-          view === 'resumen' &&
-          config.data && (
-            <Link to="/presupuesto/editar" className="pill">
-              Editar
-            </Link>
+          view === 'graficas' ? (
+            <FilterButton count={activeCount(filters)} onClick={() => setFiltering(true)} />
+          ) : (
+            config.data && (
+              <Link to="/presupuesto/editar" className="pill">
+                Editar
+              </Link>
+            )
           )
         }
       />
 
       {view === 'graficas' ? (
-        <MonthStepper month={chart.month} onChange={pickChartMonth} marks="budget" />
+        <>
+          <MonthStepper month={chart.month} onChange={pickChartMonth} marks="budget" />
+          <FilterChips
+            chips={chips}
+            onRemove={(chip) => setAccountIds(removeChip(filters, chip).accountIds)}
+          />
+        </>
       ) : (
         <MonthStepper month={month} onChange={() => {}} min={month} max={month} />
       )}
@@ -89,10 +121,26 @@ export function BudgetScreen() {
           month={chart.month}
           windowEnd={chart.windowEnd}
           onSelectMonth={(m) => setChart((c) => ({ ...c, month: m }))}
+          accountIds={accountIds}
         />
       ) : (
         <BudgetSummary today={today} />
       )}
+
+      <FilterSheet
+        open={filtering}
+        onClose={() => setFiltering(false)}
+        onClear={() => setAccountIds([])}
+        canClear={accountIds.length > 0}
+      >
+        <FilterSection title="Cuentas">
+          <AccountChoices
+            accounts={accountChoices}
+            selected={accountIds}
+            onToggle={(id) => setAccountIds(toggleId(accountIds, id))}
+          />
+        </FilterSection>
+      </FilterSheet>
     </main>
   )
 }
