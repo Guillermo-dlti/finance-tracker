@@ -13,17 +13,13 @@ export interface CategorySheetProps {
   onClose: () => void
   /** Sheet title, e.g. "Categoría". */
   title: string
-  /** Every choice. With `groups`, the groups take its place under "Recientes". */
+  /** Every choice. */
   options: PickerCategory[]
   /** Categories of the latest transactions, newest first. */
   recentIds: (string | null)[]
-  /** The chosen category; null when none (or "all", with `noneLabel`). */
+  /** The chosen category; null when none. */
   value: string | null
-  onChange: (id: string | null) => void
-  /** Choice for "no category" on top, e.g. "Todas las categorías" in filters. */
-  noneLabel?: string
-  /** Options split under headers (Gastos / Ingresos) instead of one "Todas". */
-  groups?: { title: string; options: PickerCategory[] }[]
+  onChange: (id: string) => void
 }
 
 /**
@@ -39,34 +35,24 @@ export function CategorySheet({
   recentIds,
   value,
   onChange,
-  noneLabel,
-  groups,
 }: CategorySheetProps) {
   // Recents only help when the full list is longer than them.
-  const all = groups?.flatMap((g) => g.options) ?? options
   const recent =
-    all.length > RECENT_CATEGORY_COUNT ? recentCategories(all, recentIds) : []
+    options.length > RECENT_CATEGORY_COUNT ? recentCategories(options, recentIds) : []
   const sections = [
     ...(recent.length > 0 ? [{ title: 'Recientes', options: recent }] : []),
-    ...(groups ?? [{ title: recent.length > 0 ? 'Todas' : '', options }])
-      .filter((g) => g.options.length > 0)
-      .map((g) => ({ ...g, options: byName(g.options) })),
+    ...(options.length > 0
+      ? [{ title: recent.length > 0 ? 'Todas' : '', options: byName(options) }]
+      : []),
   ]
 
-  function choose(id: string | null) {
+  function choose(id: string) {
     onChange(id)
     onClose()
   }
 
   return (
     <Sheet open={open} title={title} onClose={onClose} className="sheet--picker">
-      {noneLabel && (
-        <div className="section">
-          <div className="group" role="listbox" aria-label={title}>
-            <PickerOption label={noneLabel} selected={value === null} onSelect={() => choose(null)} />
-          </div>
-        </div>
-      )}
       {sections.map((section) => (
         <div className="section" key={section.title || 'all'}>
           {section.title && (
@@ -86,7 +72,7 @@ export function CategorySheet({
           </div>
         </div>
       ))}
-      {all.length === 0 && <p className="muted">No hay categorías de este tipo.</p>}
+      {options.length === 0 && <p className="muted">No hay categorías de este tipo.</p>}
     </Sheet>
   )
 }
@@ -164,7 +150,7 @@ export function CategoryRow({
         options={options}
         recentIds={recentIds}
         value={value}
-        onChange={(id) => id && onChange(id)}
+        onChange={onChange}
       />
     </>
   )

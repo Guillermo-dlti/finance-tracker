@@ -18,11 +18,12 @@ Ninguna otra pantalla usa `PillSelect`, `PillButton` ni `MonthPill`. "Cuenta par
 - **Un solo selector en Presupuesto**, bajo el título y arriba de Resumen / Gráficas. En Gráficas mueve el mes de las gráficas; en Resumen muestra el mes en curso. El mes de Gráficas pasa a vivir en `BudgetScreen` (sigue siendo estado, no URL) para que el selector del encabezado lo controle.
 - **Varias cuentas y varias categorías**: hoy cada filtro permite una. Con tarjetas que se marcan y una lista con palomitas, elegir varias es lo natural (p. ej. "Crédito + Débito" sin efectivo). Ninguna elegida = todas. En la URL de Movimientos van separadas por coma (`cuenta=a,b`), así que los enlaces de una sola cuenta o categoría (Inicio, detalle de cuenta, "En qué se fue") siguen funcionando igual.
 - **Cuentas en la hoja**: Movimientos muestra todas, las archivadas al final y atenuadas (hoy el `<select>` también las ofrece). Gráficas, las activas y las archivadas que ya estén elegidas (como hoy).
-- **Puntito de "hay movimientos"** en la hoja del mes: sale de `monthly_totals` (una consulta pequeña y agregada por año, solo con la hoja abierta). Cuenta por mes de presupuesto, así que un sueldo de los últimos 5 días marca el mes siguiente y un mes con solo transferencias no lleva puntito. En Gráficas es exacto; en Movimientos, una aproximación aceptable.
+- **Puntito de "hay movimientos"** en la hoja del mes: una consulta pequeña por año, solo con la hoja abierta. Gráficas lo saca de `monthly_totals` (mes de presupuesto, lo mismo que grafica). Movimientos, de la fecha de los movimientos confirmados (una sola columna): con `monthly_totals` un sueldo de los últimos 5 días marcaba el mes siguiente y su propio mes quedaba sin puntito.
+- **Ventana del mes de 184 px** (no 170): con "Septiembre 2026" a 17 px no quedaba lugar para que los vecinos se asomaran.
 - **Chips activos**: cuentas (con el nombre corto de Inicio: el tipo, o el nombre si dos cuentas comparten tipo), luego categorías, luego tipo. Tocar uno lo quita.
 - **Modo de selección** (Movimientos): mientras se seleccionan filas, el botón de filtros se oculta; solo queda "Listo".
 
-## Etapas (un commit cada una)
+## Etapas (un commit cada una, hechas)
 
 1. **Plan**: este documento.
 2. **Selector de mes** (`MonthStepper`):
