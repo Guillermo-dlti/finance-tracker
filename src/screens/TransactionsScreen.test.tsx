@@ -52,6 +52,7 @@ vi.mock('../data/transactions', () => ({
 
 vi.mock('../data/totals', () => ({
   useMonthsWithData: () => ({ data: undefined }),
+  useMonthRange: () => ({ min: '2026-10', max: '2026-12' }),
 }))
 
 vi.mock('../data/lookups', () => ({
@@ -237,5 +238,21 @@ describe('TransactionsScreen selection mode', () => {
     const bar = screen.getByRole('region', { name: 'Acciones de la selección' })
     expect(bar).toHaveTextContent('No se pudo borrar 1 movimiento')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('1 seleccionado')
+  })
+})
+
+describe('month limits', () => {
+  it('stops at the current month and at the oldest movement month', async () => {
+    rows = []
+    setup('/movimientos?mes=2026-12')
+    expect(screen.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeEnabled()
+  })
+
+  it('disables the previous arrow at the oldest month', () => {
+    rows = []
+    setup('/movimientos?mes=2026-10')
+    expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Mes siguiente' })).toBeEnabled()
   })
 })

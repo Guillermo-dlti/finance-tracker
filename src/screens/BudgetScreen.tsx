@@ -23,7 +23,7 @@ import {
 import { SegmentedControl } from '../components/SegmentedControl'
 import { useBudgetMonth, useBudgetYear } from '../data/budget'
 import { useLookups } from '../data/lookups'
-import { useMonthlyTotals } from '../data/totals'
+import { useMonthlyTotals, useMonthRange } from '../data/totals'
 import { BudgetCharts, TREND_MONTHS } from '../features/charts/BudgetCharts'
 import { SpendingList } from '../features/budget/SpendingList'
 import { StackedBudgetBar } from '../features/budget/StackedBudgetBar'
@@ -59,6 +59,7 @@ export function BudgetScreen() {
   const today = todayLocal()
   const month = monthOf(today)
   const config = useBudgetMonth(month)
+  const range = useMonthRange()
   // Gráficas can show any month; Resumen only the current one. The chart's
   // month lives here so the stepper under the title can move it.
   const [chart, setChart] = useState({ month, windowEnd: month })
@@ -99,7 +100,13 @@ export function BudgetScreen() {
 
       {view === 'graficas' ? (
         <>
-          <MonthStepper month={chart.month} onChange={pickChartMonth} marks="budget" />
+          <MonthStepper
+            month={chart.month}
+            onChange={pickChartMonth}
+            min={range.min}
+            max={range.max}
+            marks="budget"
+          />
           <FilterChips
             chips={chips}
             onRemove={(chip) => setAccountIds(removeChip(filters, chip).accountIds)}

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { MonthlyTotal } from '../lib/budget'
-import { monthOf } from '../lib/dates'
+import { currentMonth, monthOf } from '../lib/dates'
 import { supabase } from '../lib/supabase'
 
 // Under the transactions key so any transaction change refreshes the totals.
@@ -71,4 +71,55 @@ export function useMonthsWithData(year: number, source: MonthMarks, enabled: boo
       return new Set(data.map((row) => monthOf(row.occurred_on)))
     },
   })
+}
+
+/** Months the month steppers can show, "YYYY-MM"; `min` is undefined while it loads. */
+export interface MonthRange {
+  min?: string
+  max: string
+}
+
+/**
+ * The earliest of two months: of the oldest movement's date (any status) and
+ * of the oldest budget month in `monthly_totals` (a January refund can count
+ * for December). Null without movements.
+ */
+export function oldestMonth(oldestDate: string | null, oldestBudgetMonth: string | null): string | null {
+  const months = [oldestDate, oldestBudgetMonth].filter((m): m is string => !!m).map(monthOf)
+  return months.length ? months.reduce((a, b) => (a < b ? a : b)) : null
+}
+
+/**
+ * Range of the month steppers: from the user's oldest movement month to the
+ * current month (there are no future movements). The current month alone
+ * without any movement.
+ */
+export function useMonthRange(): MonthRange {
+  const max = currentMonth()
+  const query = useQuery({
+    queryKey: ['transactions', 'oldest-month'] as const,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<string | null> => {
+      const [byDate, byBudget] = await Promise.all([
+        supabase
+          .from('transactions')
+          .select('occurred_on')
+          .order('occurred_on', { ascending: true })
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from('monthly_totals')
+          .select('month')
+          .order('month', { ascending: true })
+          .limit(1)
+          .maybeSingle(),
+      ])
+      if (byDate.error) throw byDate.error
+      if (byBudget.error) throw byBudget.error
+      return oldestMonth(byDate.data?.occurred_on ?? null, byBudget.data?.month ?? null)
+    },
+  })
+  if (!query.isSuccess) return { max }
+  const min = query.data && query.data < max ? query.data : max
+  return { min, max }
 }

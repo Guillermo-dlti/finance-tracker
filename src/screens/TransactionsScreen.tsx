@@ -6,6 +6,7 @@ import { LargeTitle } from '../components/LargeTitle'
 import { MonthStepper } from '../components/MonthStepper'
 import { QueryState } from '../components/QueryState'
 import { useLookups } from '../data/lookups'
+import { useMonthRange } from '../data/totals'
 import {
   useRecentCategoryIds,
   useTransactions,
@@ -49,6 +50,7 @@ const KIND_BY_PARAM: Record<string, TransactionKind | undefined> = {
 export function TransactionsScreen() {
   const [params, setParams] = useSearchParams()
   const month = params.get('mes') || currentMonth()
+  const range = useMonthRange()
   const filters = filtersFromParams(params)
   const kind = KIND_BY_PARAM[filters.kind]
 
@@ -137,7 +139,7 @@ export function TransactionsScreen() {
         }
       />
 
-      <MonthStepper month={month} onChange={setMonth} />
+      <MonthStepper month={month} onChange={setMonth} min={range.min} max={range.max} />
 
       <FilterChips chips={chips} onRemove={(chip) => setFilters(removeChip(filters, chip))} />
 
