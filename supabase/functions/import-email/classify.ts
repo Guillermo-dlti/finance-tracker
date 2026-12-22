@@ -2,6 +2,9 @@
 // Pure function: no database access, so it can be tested with Vitest.
 
 import type { ParsedEmail } from './parsers/santander.ts'
+import { normalizeText } from '../_shared/text.ts'
+
+export { normalizeText }
 
 export interface AccountRef {
   id: string
@@ -24,13 +27,6 @@ export interface TransactionDraft {
 }
 
 export type ClassifyResult = { draft: TransactionDraft } | { error: 'no_account'; detail: string }
-
-const MAX_TEXT = 200
-
-/** Single spaces, trimmed, at most 200 characters. */
-export function normalizeText(text: string): string {
-  return text.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT)
-}
 
 function merchantOf(...parts: (string | null | undefined)[]): string | null {
   const text = normalizeText(parts.filter(Boolean).join(' '))

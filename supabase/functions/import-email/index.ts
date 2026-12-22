@@ -9,6 +9,11 @@
 // 'ignored': a Santander email that is not a transaction (promotion, notice);
 // only its subject and date are logged (see notMovement.ts).
 //
+// Cross-source dedupe: the movement is saved through ingest_transaction, so an
+// email for a payment that already arrived by Wallet (same type, amount and
+// account within ±2 days) is not created again: it answers 'duplicate' and
+// the email is logged as imported, linked to that movement.
+//
 // Idempotent: sending the same messageId again answers 'duplicate', so the
 // Apps Script can resend without creating duplicates. A message that failed
 // before (unrecognized / no_account) is processed again, so after fixing the
@@ -26,7 +31,7 @@ import { isNotMovement } from './notMovement.ts'
 import { toPlainText } from './htmlToText.ts'
 import { importNotice, type ImportNotice, type ImportStatus } from './notice.ts'
 import { parseSantander } from './parsers/santander.ts'
-import { firstSuggestSource, SUGGEST_LOOKBACK } from './suggestSource.ts'
+import { suggestCategory } from '../_shared/suggest.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined
 
@@ -35,11 +40,6 @@ interface EmailPayload {
   receivedAt: string | null
   subject: string
   body: string
-}
-
-interface RefundSplit {
-  category_id: string
-  amount_cents: number
 }
 
 const MAX_BODY = 100_000
@@ -67,16 +67,6 @@ function readPayload(data: unknown): EmailPayload | null {
     subject: (subject ?? '').slice(0, 500),
     body: body.slice(0, MAX_BODY),
   }
-}
-
-/** Escapes LIKE wildcards so ilike works as a case-insensitive equality. */
-function likeExact(text: string): string {
-  return text.replace(/[\\%_]/g, (c) => `\\${c}`)
-}
-
-interface Suggestion {
-  categoryId: string | null
-  refundSplits: RefundSplit[]
 }
 
 class Importer {
@@ -134,24 +124,23 @@ class Importer {
 
     const draft = result.draft
     const [suggestion, duplicateOf] = await Promise.all([
-      this.suggest(draft),
+      suggestCategory(this.db, this.userId, draft),
       this.findPossibleDuplicate(draft),
     ])
 
     const { data, error } = await this.db
-      .from('transactions')
-      .insert({
-        user_id: this.userId,
-        ...draft,
-        category_id: suggestion.categoryId,
-        refund_splits: suggestion.refundSplits,
-        possible_duplicate_of: duplicateOf,
-        status: 'pending_review',
-        source: 'gmail',
-        email_message_id: this.email.messageId,
+      .rpc('ingest_transaction', {
+        p_user_id: this.userId,
+        p_source: 'gmail',
+        p_tx: {
+          ...draft,
+          category_id: suggestion.categoryId,
+          refund_splits: suggestion.refundSplits,
+          possible_duplicate_of: duplicateOf,
+          email_message_id: this.email.messageId,
+        },
       })
-      .select('id')
-      .single()
+      .single<{ outcome: 'created' | 'duplicate'; transaction_id: string }>()
 
     if (error) {
       // A concurrent request inserted the same message first.
@@ -165,8 +154,11 @@ class Importer {
       throw error
     }
 
-    await this.logImported(data.id)
-    return { status: 'imported', transactionId: data.id, draft }
+    await this.logImported(data.transaction_id)
+    // The same payment already arrived by another source (Wallet): no new
+    // movement and no notification.
+    if (data.outcome === 'duplicate') return { status: 'duplicate', transactionId: data.transaction_id }
+    return { status: 'imported', transactionId: data.transaction_id, draft }
   }
 
   private async previousImport(): Promise<{ status: string } | null> {
@@ -198,94 +190,6 @@ class Importer {
       .eq('user_id', this.userId)
     if (error) throw error
     return data
-  }
-
-  /**
-   * Category (and, for refunds, how it was split) of the last
-   * confirmed transaction from the same merchant and payment concept; then
-   * from the same merchant; then a manual transaction whose description is
-   * the merchant name. For SPEI the merchant is the sender, so the concept
-   * tells apart different deposits from the same account. Transactions that
-   * paid someone's debt are skipped: the app suggests linking those. The
-   * budget month is left automatic.
-   */
-  private async suggest(draft: TransactionDraft): Promise<Suggestion> {
-    const none: Suggestion = { categoryId: null, refundSplits: [] }
-    if (draft.type === 'transfer' || !draft.merchant) return none
-
-    const base = () =>
-      this.db
-        .from('transactions')
-        .select('category_id, amount_cents, refund_splits, debt_payments(id)')
-        .eq('user_id', this.userId)
-        .eq('status', 'confirmed')
-        .eq('type', draft.type)
-        .not('category_id', 'is', null)
-        .order('occurred_on', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(SUGGEST_LOOKBACK)
-
-    const attempts = [
-      draft.concept
-        ? () =>
-            base()
-              .ilike('merchant', likeExact(draft.merchant!))
-              .ilike('concept', likeExact(draft.concept!))
-        : null,
-      () => base().ilike('merchant', likeExact(draft.merchant!)),
-      () => base().eq('source', 'manual').ilike('description', likeExact(draft.description)),
-    ]
-
-    for (const attempt of attempts) {
-      if (!attempt) continue
-      const { data, error } = await attempt()
-      if (error) throw error
-      const row = firstSuggestSource(data)
-      if (row) {
-        return {
-          categoryId: row.category_id,
-          refundSplits: await this.suggestSplits(
-            row.category_id,
-            row.amount_cents,
-            row.refund_splits as unknown as RefundSplit[],
-            draft.amount_cents,
-          ),
-        }
-      }
-    }
-    return none
-  }
-
-  /**
-   * The split of the previous refund, while its category is still a refund:
-   * the same split when the amount is the same (a recurring refund); the whole
-   * new amount when it went to a single category; otherwise none. Archived
-   * categories are dropped.
-   */
-  private async suggestSplits(
-    categoryId: string | null,
-    previousAmount: number | null,
-    previousSplits: RefundSplit[],
-    amount: number | null,
-  ): Promise<RefundSplit[]> {
-    if (!categoryId || amount === null || previousSplits.length === 0) return []
-    const ids = [categoryId, ...previousSplits.map((s) => s.category_id)]
-    const { data, error } = await this.db
-      .from('categories')
-      .select('id, is_refund, archived')
-      .eq('user_id', this.userId)
-      .in('id', ids)
-    if (error) throw error
-    const byId = new Map(data.map((c) => [c.id, c]))
-    if (!byId.get(categoryId)?.is_refund) return []
-    if (previousSplits.some((s) => !byId.get(s.category_id) || byId.get(s.category_id)!.archived)) {
-      return []
-    }
-    if (previousAmount === amount) return previousSplits
-    if (previousSplits.length === 1) {
-      return [{ category_id: previousSplits[0].category_id, amount_cents: amount }]
-    }
-    return []
   }
 
   /** A manual transaction with the same account, amount and date. */
