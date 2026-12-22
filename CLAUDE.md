@@ -17,6 +17,7 @@ La definición completa del proyecto está en `docs/proyecto.md`. Léela antes d
 - `supabase/migrations/` cambios de base de datos, siempre como migraciones SQL
 - `supabase/functions/import-email/` función que recibe correos del Apps Script
 - `supabase/functions/notify/` función que manda las notificaciones push
+- `supabase/functions/ingest-event/` función que recibe los movimientos de los Atajos de iPhone (un lector por fuente en `sources/`)
 - `supabase/functions/_shared/` código compartido por las funciones y la app (cálculos de presupuesto, fechas, montos, Web Push, textos de los avisos); `src/lib` lo reexporta
 - `supabase/functions/import-email/parsers/` un lector por banco (`santander.ts`) con sus pruebas
 - `apps-script/` código del Apps Script de Gmail
@@ -47,6 +48,7 @@ La definición completa del proyecto está en `docs/proyecto.md`. Léela antes d
 - `npx supabase db push --remote --dry-run` ver qué migraciones faltan por aplicar al proyecto enlazado
 - `npx supabase db push --remote` aplicar las migraciones pendientes (la CLI registra las aplicadas y no las repite)
 - `npx supabase functions deploy import-email --no-verify-jwt` publicar la función que recibe los correos (instalación completa en `docs/importacion-gmail.md`)
+- `npx supabase functions deploy ingest-event --no-verify-jwt` publicar la función que reciben los Atajos de iPhone (pasos del atajo en `docs/atajos.md`)
 - `npx supabase functions deploy notify --no-verify-jwt` publicar la función de notificaciones push (instalación en `docs/notificaciones.md`; el cron la llama cada hora)
 - `node scripts/generate-vapid-keys.mjs` generar las claves VAPID y el token del cron. Solo imprime; lo corre el usuario, nunca se versiona su salida
 - `npm run import:test -- <fixture> 1111=XXXX` mandar un fixture a la función publicada, cambiando en memoria las terminaciones inventadas por reales (lee `FUNCTION_URL` e `IMPORT_TOKEN` de `.env.local`)

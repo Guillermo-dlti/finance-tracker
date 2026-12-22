@@ -2,7 +2,7 @@
 
 ## Resumen
 
-**Stack** es una web app personal, instalable en el iPhone como PWA, para registrar gastos e ingresos, controlar un presupuesto mensual y ver a dónde se va el dinero. Las compras con Santander se importan solas desde los correos de notificación en Gmail.
+**Stack** es una web app personal, instalable en el iPhone como PWA, para registrar gastos e ingresos, controlar un presupuesto mensual y ver a dónde se va el dinero. Las compras con Santander se importan solas desde los correos de notificación en Gmail, y los pagos con Apple Pay llegan además desde una automatización de Atajos del iPhone, sin duplicarse.
 
 - **Usuario:** por ahora una sola persona (el autor); no se publica en tiendas. Todo se diseña por usuario (user_id + RLS) para poder sumar después a otra persona con su propia cuenta y datos separados.
 - **Objetivo:** saber cuánto gasto, en qué y con qué cuenta, sin capturar a mano cada compra con tarjeta.
@@ -18,12 +18,13 @@
 | Backend y datos | Supabase: login, base de datos Postgres y seguridad por usuario | Nube con login sin montar servidor propio; plan gratuito suficiente |
 | Hosting | Vercel (gratis), despliegue automático desde GitHub | Cada push publica la nueva versión |
 | Importación de correos | Google Apps Script en la cuenta de Gmail | Sin OAuth, sin dominio ni servidor de correo; solo lee correos etiquetados |
+| Segunda vía de entrada | Automatizaciones de Atajos del iPhone que llaman a la función `ingest-event` con un token personal | El pago con Apple Pay llega al instante; el correo lo confirma después sin duplicarlo |
 | Banco | Santander (primer y único banco del MVP) | Es el banco que se usa y ya envía correo por movimiento |
 | Equipo de desarrollo | Mac + VS Code + Claude Code | Este documento orienta a Claude Code |
 
 ## Alcance del MVP
 
-El MVP cubre cuatro funciones: cuentas, movimientos, presupuesto y gráficas, más la importación desde Gmail. La Fase 6 suma notificaciones push y la Fase 7, cuentas con personas.
+El MVP cubre cuatro funciones: cuentas, movimientos, presupuesto y gráficas, más la importación desde Gmail. La Fase 6 suma notificaciones push, la Fase 7 cuentas con personas y la Fase 9 los Atajos de iPhone como segunda vía de entrada.
 
 **1. Cuentas y tarjetas**
 
@@ -175,6 +176,15 @@ Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito 
 - **Remitente recordado:** al ligar a una persona un movimiento con remitente (con "Sí, ligar" o desde "Pago de deuda"), el interruptor "Recordar esta cuenta para {persona}" decide si se recuerda ese remitente para ella. Viene encendido, salvo que el remitente ya esté recordado para otra persona (encenderlo lo pasa a esta) o ya tenga movimientos confirmados que no son pagos de deudas, como una mesada; entonces viene apagado con una nota que lo explica. En Editar persona se puede olvidar.
 - **Borrar:** un gasto cuyas partes ya tienen pagos no se borra hasta quitar esos pagos; si no tienen, sus deudas se van con él. Borrar un pago reabre la deuda.
 
+**8. Atajos de iPhone**
+
+- Segunda vía de entrada, junto a los correos: automatizaciones de Atajos que mandan un JSON a la función `ingest-event`. La primera fuente es **Wallet** (la automatización "Transacción", al pagar con Apple Pay); **Notificación** (avisos de la app de Santander) se recibe y se guarda, pero no tiene lector todavía.
+- Cada automatización se autentica con un **token personal** que se crea en Más → Atajos de iPhone: se muestra una sola vez y se puede revocar.
+- **Tarjetas en Wallet:** el nombre de la tarjeta que manda el atajo se liga a una cuenta. Sin ese mapeo, el pago llega sin cuenta y se elige en Por revisar.
+- **Sin duplicados entre fuentes:** el mismo pago que llega por Wallet y por correo queda como un solo movimiento (regla en "Flujo desde Atajos de iPhone").
+- Por revisar dice por dónde llegó cada movimiento: "Correo", "Wallet" o "Notificación" (todas, si fueron varias).
+- Pasos para armar la automatización: `docs/atajos.md`.
+
 ## Arquitectura general
 
 ```
@@ -184,15 +194,17 @@ Vercel ──sirve──▶ PWA (iPhone, React + TS) ──login──▶ Supaba
                                                                                                    ▲
 Santander ──correo──▶ Gmail (etiqueta santander) ──▶ Apps Script (cada 10 min, con token) ─────────┘
 
+iPhone (Atajos: Wallet) ──JSON + token──▶ ingest-event (Edge Function) ──guarda en "Por revisar"──▶ Supabase Postgres
+
 pg_cron (cada hora) ──▶ notify (Edge Function) ──Web Push──▶ service worker de la PWA ──▶ notificación
 import-email ─────────────┘
 ```
 
-La PWA y el Apps Script nunca hablan entre sí: los dos escriben en la misma base de datos de Supabase, la app directamente y el correo a través de la función import-email. Las notificaciones salen de la función `notify`, que el programador de Supabase llama cada hora, y de `import-email` al importar.
+La PWA, el Apps Script y los Atajos nunca hablan entre sí: todos escriben en la misma base de datos de Supabase, la app directamente, el correo a través de la función import-email y los Atajos a través de ingest-event. Las dos funciones guardan los movimientos con la misma función SQL (`ingest_transaction`), que evita duplicados entre fuentes. Las notificaciones salen de la función `notify`, que el programador de Supabase llama cada hora, y de `import-email` al importar.
 
 ## Modelo de datos
 
-Catorce tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
+Diecisiete tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) para que solo el dueño lea y escriba sus datos.
 
 | Tabla | Campos principales | Notas |
 | --- | --- | --- |
@@ -210,6 +222,9 @@ Catorce tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS) p
 | `person_senders` | remitente (en minúsculas), persona | Remitentes recordados para sugerir pagos; uno por remitente |
 | `debts` | id, persona, dirección (te debe / le debes), monto, descripción, fecha, movimiento, tipo de lo que debes (`expense` / `borrowed`), categoría | Ver reglas abajo |
 | `debt_payments` | id, deuda, movimiento, monto | Lo que un movimiento confirmado paga de una deuda. Se borra con el movimiento |
+| `api_tokens` | id, etiqueta, hash del token, creado, último uso, revocado | Tokens personales de los Atajos. Solo se guarda el sha256; la app no puede leerlo ni crear filas directo (usa `create_api_token`), solo revocar. Revocar es definitivo |
+| `wallet_cards` | id, nombre de la tarjeta en Wallet, cuenta | Una por tarjeta, sin importar mayúsculas ni espacios de más |
+| `ingest_events` | id, token, fuente, recibido, fecha, monto, comercio, tarjeta, texto, estado (creado / duplicado / error), motivo, movimiento, JSON recibido | Registro de cada petición autenticada a `ingest-event`. El JSON solo se guarda si hubo error |
 
 Además:
 
@@ -222,6 +237,9 @@ Además:
 - La vista `debt_balances` da cada deuda con lo pagado y lo pendiente; `person_balances`, el saldo de cada persona (lo que te debe, lo que le debes y cuántas deudas abiertas). `monthly_totals` deja fuera las categorías `debt_settlement`.
 - `save_transaction(id, movimiento, partes, pagos, estado_desde, recordar_remitente)` guarda un movimiento con lo que la gente te debe de él y las deudas que paga en una sola escritura, y, si se le pide, recuerda el remitente para la persona que paga (en lugar de la que tuviera). Corre con los permisos del usuario (aplica RLS). La app la usa solo cuando el movimiento tiene o tuvo partes o pagos, y Por revisar al ligar un pago.
 - `sender_other_movements(remitente, excluir)` cuenta los movimientos confirmados de un remitente que no pagan deudas; decide si "Recordar esta cuenta" viene apagado.
+- `create_api_token(etiqueta)` crea un token (`stk_` + 64 caracteres hex), guarda su hash y lo devuelve en claro una sola vez. Máximo 20 activos por usuario.
+- `use_api_token(hash)` (solo `service_role`) devuelve el usuario del token activo con ese hash y anota su último uso.
+- `ingest_transaction(usuario, fuente, movimiento)` (solo `service_role`) guarda un movimiento automático en Por revisar o lo junta con uno que ya existía (regla en "Flujo desde Atajos de iPhone"). La usan `import-email` e `ingest-event`.
 
 Reglas de `debts` y `debt_payments` (las valida la base de datos; las sumas, con triggers diferidos para que bajar el monto y las partes en la misma escritura funcione):
 
@@ -236,10 +254,12 @@ Reglas de `transactions`:
 - **Monto** siempre positivo en centavos (entero); el tipo decide si suma o resta.
 - **Cuenta destino** solo en transferencias.
 - **Estado:** confirmada, por revisar o descartada (en la base de datos: `confirmed`, `pending_review`, `discarded`). Solo las confirmadas cuentan en saldos, presupuesto y gráficas.
-- **Origen:** `manual` o `gmail`.
+- **Origen** (`source`): `manual`, `gmail`, `wallet` o `notification`; la vía que lo creó.
+- **Fuentes** (`sources`): todas las vías automáticas por las que llegó (`gmail`, `wallet`, `notification`), en orden de llegada. Un manual empieza vacío; si después llega el correo del mismo pago, se agrega `gmail`.
+- **Cuenta:** puede quedar vacía solo en un gasto o ingreso por revisar o descartado (un pago de Wallet con tarjeta sin mapeo). Para confirmar hay que elegirla.
 - **Id del correo:** el ID del mensaje de Gmail, único. Evita duplicados si el script procesa un correo dos veces.
 - **Comercio** (`merchant`): el comercio o la contraparte como lo escribió el banco; sirve para sugerir la categoría.
-- **Posible duplicado** (`possible_duplicate_of`): el movimiento manual con la misma cuenta, monto y fecha que uno importado.
+- **Posible duplicado** (`possible_duplicate_of`): cuando un movimiento automático coincide igual de cerca con dos que ya existían, el más reciente de ellos; también el manual con la misma cuenta, monto y fecha que una transferencia importada.
 - El monto puede quedar vacío solo mientras está por revisar (pago de TDC, cuyo correo no trae monto).
 - **Mes de presupuesto** (`budget_month`): solo en ingresos y opcional. Vacío significa automático (se recalcula si cambia la fecha). Si tiene valor, es como mucho un mes antes o después del mes de la fecha.
 - **Reparto del reembolso** (`refund_splits`): lista `[{category_id, amount_cents}]`, vacía por defecto. Solo en reembolsos con monto; cada categoría es de gasto del mismo usuario, aparece una vez y con monto positivo, y la suma no pasa del monto del reembolso. Va en la misma fila para que guardar el movimiento y su reparto sea una sola escritura. Como no tiene llave foránea, un trigger impide borrar una categoría que aparezca en algún reparto (igual que una con movimientos: se archiva). Reemplazó a `covers_category_id`; los datos se migraron como reparto del monto completo.
@@ -254,7 +274,7 @@ El Apps Script solo mueve correos; toda la interpretación vive en una función 
 3. Cada 10 minutos, el Apps Script busca correos con `label:santander` de los últimos 3 días (nunca antes de la fecha de inicio configurada). Gmail agrupa en un hilo los correos con el mismo asunto y las etiquetas son por hilo, así que decide mensaje por mensaje con la lista de IDs ya enviados, no por etiqueta.
 4. Por cada correo, el script envía a la función `import-email` de Supabase el ID del mensaje, la fecha, el asunto y el cuerpo en texto. Se autentica con un token secreto guardado en las propiedades del script, nunca en el código.
 5. La función valida el token y pasa el correo por el lector de Santander, que extrae monto, comercio, fecha, últimos 4 dígitos y si es cargo o abono.
-6. Con los últimos 4 dígitos encuentra la cuenta y guarda el movimiento como `por_revisar`, con origen `gmail`. Si el ID del correo ya existe, no hace nada.
+6. Con los últimos 4 dígitos encuentra la cuenta y guarda el movimiento como `por_revisar`, con origen `gmail`. Si el ID del correo ya existe, no hace nada. Si el mismo pago ya llegó por otra vía (Wallet) o se registró a mano, no crea otro: lo junta con ese (regla en "Flujo desde Atajos de iPhone") y contesta `duplicate`.
 7. Sugiere la categoría (y, en reembolsos, el reparto): la del último movimiento confirmado con el mismo comercio y el mismo concepto de pago; si no hay, con el mismo comercio. El reparto se copia igual si el monto es el mismo (un reembolso que se repite); si el anterior iba a una sola categoría, se propone el monto completo a esa; si no, queda sin repartir. En SPEI el comercio es el remitente, así que el concepto distingue depósitos distintos que vienen de la misma cuenta. Los movimientos anteriores que pagaron deudas no cuentan para esto (su categoría y reparto salían de las deudas; la app sugiere ligar el pago). El mes de presupuesto queda automático.
 8. Si el lector no reconoce el correo y no es un movimiento (asunto de aviso conocido, como estado de cuenta o promoción, o texto sin ninguna terminación de cuenta o tarjeta), se registra como **ignorado**: no aparece en "Correos no reconocidos" y en Gmail queda como `procesado`. Un movimiento nuevo casi seguro trae terminación, así que sigue apareciendo como no reconocido. Detalle en `docs/importacion-gmail.md`.
 9. Si todo salió bien, el script le pone la etiqueta `procesado` al hilo. Si el lector no reconoció el formato, le pone `santander-error` (gana sobre `procesado`), para verlo en Gmail; el texto recibido se ve en la app para corregir el lector. Las etiquetas son solo referencia visual.
@@ -264,10 +284,53 @@ Reglas para que no se complique después:
 
 - **Un lector por banco**, en su propio archivo (`parsers/santander.ts`), con pruebas que usan correos reales de ejemplo con los datos sensibles tapados.
 - **Nada entra directo a las finanzas:** todo pasa por "Por revisar".
-- **Sin duplicados:** el ID del correo es único en la base de datos.
+- **Sin duplicados:** el ID del correo es único en la base de datos, y el mismo pago que llega por correo y por Wallet queda como uno solo.
 - **Los errores se ven:** un correo no reconocido queda marcado en Gmail, no se pierde.
 - **El código del Apps Script también vive en el repo** (`apps-script/`), aunque se pegue a mano en Google.
 - **Instalación paso a paso:** `docs/importacion-gmail.md`.
+
+## Flujo desde Atajos de iPhone
+
+1. Al pagar con Apple Pay, la automatización "Transacción" de Atajos corre en el iPhone y manda un `POST` a `ingest-event` con el header `Authorization: Bearer <token>` (pasos en `docs/atajos.md`).
+2. La función busca el sha256 del token en `api_tokens` (`use_api_token`). Sin token, inválido o revocado: `401` sin más detalle. Nunca registra en los logs el token ni el JSON.
+3. Valida y normaliza el JSON. El monto pasa a centavos; acepta número o texto como lo escribe el iPhone (`$1,234.56`, `1234.56`, `MX$1,234.56`, `1.234,56`, `12,50`). La fecha es la de Ciudad de México de `occurred_at`, o de la hora de llegada si no viene.
+4. Cada fuente tiene su lector en `supabase/functions/ingest-event/sources/`. **Wallet:** un gasto; la tarjeta se busca en `wallet_cards` y, sin mapeo (o con la cuenta archivada), llega sin cuenta. **Notificación:** sin lector todavía; el evento se guarda como error con su texto, para tener los ejemplos con qué escribirlo.
+5. Sugiere la categoría igual que el correo (mismo comercio) y guarda con `ingest_transaction`.
+6. Registra el evento en `ingest_events` con su resultado: `created`, `duplicate` o `error`.
+
+JSON que recibe:
+
+```json
+{
+  "source": "wallet",
+  "occurred_at": "2027-01-10T11:30:00-06:00",
+  "amount": "$89.90",
+  "merchant": "CAFETERIA EJEMPLO",
+  "card": "Tarjeta de Prueba",
+  "text": null
+}
+```
+
+| Campo | Obligatorio | Notas |
+| --- | --- | --- |
+| `source` | Sí | `wallet` o `notification` |
+| `occurred_at` | No | ISO 8601 con zona; no más de un día en el futuro |
+| `amount` | En `wallet` | Número (pesos) o texto; positivo |
+| `merchant` | No | Comercio; también es la descripción (o "Pago con Wallet") |
+| `card` | No | Nombre de la tarjeta en Wallet, para el mapeo a cuenta |
+| `text` | No | Texto de la notificación (hasta 2,000 caracteres) |
+
+Respuestas: `200 {status: "created" | "duplicate", transactionId}`, `400 {error: "bad_request", detail}`, `401`, `405`, `413` (más de 16 KB), `422 {error: "unsupported_source"}` y `500`.
+
+**Regla de deduplicación** (`ingest_transaction`, la misma para correo y Atajos; pruebas en `supabase/tests/database/ingest_dedupe.test.sql`):
+
+- Solo aplica a gastos e ingresos con monto. Transferencias y pagos de TDC sin monto se crean como siempre.
+- **Candidatos:** movimientos que no estén descartados, de la misma dirección (gasto o ingreso), el mismo monto, con fecha a ±2 días y de la misma cuenta; si alguno de los dos no tiene cuenta, la cuenta no se compara. Pueden estar por revisar o confirmados, y ser manuales.
+- **Un candidato no puede haber llegado ya por la misma fuente**: una fuente nunca reporta dos veces el mismo pago (el correo tiene su ID; Wallet corre una vez por pago). Así, dos pagos iguales en días seguidos siguen siendo dos.
+- **Un solo candidato más cercano en fecha:** no se crea otro. Se agrega la fuente a `sources`, se llena la cuenta y el comercio si faltaban y, si llegó por correo, se guarda el ID del mensaje en ese movimiento (para que reenviar el correo siga siendo duplicado). Un movimiento confirmado sigue confirmado.
+- **Empate en la distancia más corta:** se crea en Por revisar con "Posible duplicado" del más reciente de los empatados, en lugar de juntarlo a ciegas.
+- **Sin candidatos:** se crea en Por revisar.
+- Un candado por usuario evita que dos peticiones al mismo tiempo creen dos movimientos.
 
 ### Correos de Santander
 
@@ -298,18 +361,19 @@ La app tiene cuatro pestañas abajo (Inicio, Movimientos, Presupuesto y Más) y 
 | Detalle de cuenta | Saldo; en crédito, "Al corte" y "Periodo actual"; movimientos de la cuenta por día | Editar y borrar movimientos |
 | Movimientos | Lista por día; selector de mes bajo el título; hoja de filtros con cuentas y categorías (varias a la vez) y tipo (Todos, Gastos, Ingresos, Reembolsos, Transferencias), con los filtros activos como chips | Editar; deslizar para borrar con deshacer; seleccionar varios para cambiar categoría o borrar |
 | Presupuesto | Selector de mes (del movimiento más antiguo al mes actual) y segmentado Resumen / Gráficas. Resumen: Puedes gastar, gastos fijos, lo que llevas (Gastaste − Te reembolsaron = Te costó), te quedan o te pasaste, barra apilada, en qué se fue, ahorro del mes contra meta, límites y la línea del ahorro del año; un mes pasado es de solo lectura y muestra cómo terminó. Gráficas: por categoría del mes (Te costó, Gastaste o Reembolsos), tendencia de 6 meses y ahorro del año contra la meta | Editar fuentes de ingreso, % de ahorro, gastos fijos y límites; tocar un segmento de la barra; cambiar mes; en Gráficas, cuentas (varias a la vez) y modo |
-| Por revisar | Movimientos importados de Gmail; se abre desde la tarjeta de Inicio o desde Más. Si uno parece el pago de una deuda, "¿Es el pago de {nombre}? · $X de $Y pendientes" | Confirmar, cambiar categoría, descartar (también deslizando); Confirmar todos; "Sí, ligar" o "No" |
-| Más | Lista agrupada: Por revisar y Correos de Gmail con contador, Cuentas, Categorías, Presupuesto del mes, Notificaciones, Personas (con "Te deben $X" y "Le debes $Y"), un espacio para funciones futuras y la sesión | Cerrar sesión |
+| Por revisar | Movimientos importados (de Gmail o de los Atajos) con la vía por la que llegaron ("Correo", "Wallet", "Notificación"); se abre desde la tarjeta de Inicio o desde Más. Si uno parece el pago de una deuda, "¿Es el pago de {nombre}? · $X de $Y pendientes" | Confirmar, cambiar categoría, elegir la cuenta si llegó sin ella, descartar (también deslizando); Confirmar todos; "Sí, ligar" o "No" |
+| Más | Lista agrupada: Por revisar y Correos de Gmail con contador, Cuentas, Categorías, Presupuesto del mes, Notificaciones, Atajos de iPhone, Personas (con "Te deben $X" y "Le debes $Y"), un espacio para funciones futuras y la sesión | Cerrar sesión |
 | Personas | "En total": te deben y le debes; las personas activas con su saldo; las archivadas aparte | Nueva persona; tocar una abre su detalle |
 | Detalle de persona | Saldo grande; "Te debe" y "Le debes" con cada deuda abierta, lo pendiente y "Pagado $X de $Y" con barra; "Saldadas" plegada | Anotar deuda, Le presté, Te pagó, Le pagaste; tocar una deuda muestra sus pagos y el gasto original; editar o borrar las anotadas a mano; Editar persona (nombre, remitentes recordados, archivar) |
 | Correos de Gmail | Correos no reconocidos (con su contador) y los últimos ignorados | Marcar como resuelto |
+| Atajos de iPhone | Tokens activos (creado y último uso), tarjetas de Wallet con su cuenta (y las que llegaron sin cuenta) y la dirección del atajo | Crear token (se muestra una vez, con Copiar), revocar (mantener presionado), agregar, cambiar o quitar una tarjeta, copiar la dirección |
 | Notificaciones | Si el dispositivo no puede recibirlas, por qué (agregar a la pantalla de inicio, iOS viejo, bloqueadas); si no, un interruptor por aviso y "Ocultar montos" | Activar notificaciones, enviar notificación de prueba, desactivar en este dispositivo |
 
 El registro rápido es una hoja que sube desde abajo, no una pantalla aparte; se cierra arrastrándola hacia abajo. Inicio, Movimientos, Presupuesto y Más se recargan al jalar hacia abajo desde arriba. Al final de cualquier pantalla, el contenido rebota con la misma elasticidad, sin recargar.
 
 ## Fases de desarrollo
 
-Son cinco fases en orden, más la Fase 6 (notificaciones), la Fase 7 (cuentas con personas) y la Fase 8 (pulido de interfaz), que se agregaron después. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
+Son cinco fases en orden, más la Fase 6 (notificaciones), la Fase 7 (cuentas con personas), la Fase 8 (pulido de interfaz) y la Fase 9 (Atajos de iPhone), que se agregaron después. Excepción: la Fase 3 se hizo antes que la Fase 2, para dejar de capturar a mano las compras con tarjeta lo antes posible. Cada una termina con algo que ya se puede usar en el iPhone, y no se empieza la siguiente hasta cumplir su criterio de "listo".
 
 1. **Fase 0: Base.** Repo en GitHub, proyecto Vite + React + TypeScript, Supabase conectado, login con correo, despliegue en Vercel y manifest PWA.
    - Listo cuando: la app abre desde el ícono en la pantalla de inicio del iPhone, en pantalla completa, y se puede iniciar sesión.
@@ -328,6 +392,8 @@ Son cinco fases en orden, más la Fase 6 (notificaciones), la Fase 7 (cuentas co
    - Listo cuando: una cena dividida, el SPEI con que te pagan tu parte ligado con un toque y una deuda tuya pagada dejan el presupuesto como dicen las reglas de cálculo.
 8. **Fase 8: Pulido de interfaz.** Inicio sin la tarjeta del anillo y con el encabezado "Cuentas", un control segmentado estilo iOS 26 para todos los selectores y compartir con una persona el resumen de lo que te debe (plan en `docs/fase8-plan.md`).
    - Listo cuando: los selectores se usan con toque, scrub y teclado, y el resumen llega a WhatsApp desde el iPhone.
+9. **Fase 9: Atajos de iPhone.** Función `ingest-event`, tokens personales, mapeo de tarjetas de Wallet, registro de eventos y deduplicación entre fuentes, también para los correos (plan en `docs/fuentes-plan.md`). La fuente de notificaciones de Santander queda para cuando haya ejemplos.
+   - Listo cuando: un pago con Apple Pay aparece en Por revisar en segundos y, al llegar su correo, sigue siendo un solo movimiento que dice "Wallet · Correo".
 
 Nota: el rediseño de interfaz (Fase 4, `docs/diseno.md`, con el modo oscuro) y la interacción y pulido visual (Fase 5, `docs/fase5-plan.md`) se hicieron antes del pulido técnico. Funcionar sin conexión y exportar a CSV siguen pendientes.
 
@@ -346,3 +412,4 @@ Esto no entra en el MVP, para que el proyecto se pueda terminar:
 
 - [ ] El 5 de enero, al pagar la TDC, revisar si llega un correo de cargo en débito con el monto. Si llega, se agrega al lector y el pago se importa completo.
 - [ ] Ejemplo de retiro en cajero, cuando haya uno.
+- [ ] Ejemplos de notificaciones de la app de Santander (quedan en `ingest_events` al mandarlas con `source: "notification"`), para escribir su lector.
