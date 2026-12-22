@@ -79,6 +79,37 @@ export type Database = {
         }
         Relationships: []
       }
+      api_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          last_used_at: string | null
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       budget_category_limits: {
         Row: {
           category_id: string
@@ -423,6 +454,73 @@ export type Database = {
           },
         ]
       }
+      ingest_events: {
+        Row: {
+          amount_cents: number | null
+          card: string | null
+          error: string | null
+          id: string
+          merchant: string | null
+          occurred_at: string | null
+          raw: Json | null
+          received_at: string
+          source: string | null
+          status: string
+          text: string | null
+          token_id: string | null
+          transaction_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number | null
+          card?: string | null
+          error?: string | null
+          id?: string
+          merchant?: string | null
+          occurred_at?: string | null
+          raw?: Json | null
+          received_at?: string
+          source?: string | null
+          status: string
+          text?: string | null
+          token_id?: string | null
+          transaction_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number | null
+          card?: string | null
+          error?: string | null
+          id?: string
+          merchant?: string | null
+          occurred_at?: string | null
+          raw?: Json | null
+          received_at?: string
+          source?: string | null
+          status?: string
+          text?: string | null
+          token_id?: string | null
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ingest_events_token_fk"
+            columns: ["token_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "api_tokens"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "ingest_events_transaction_fk"
+            columns: ["transaction_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       notification_log: {
         Row: {
           id: string
@@ -589,7 +687,7 @@ export type Database = {
       }
       transactions: {
         Row: {
-          account_id: string
+          account_id: string | null
           amount_cents: number | null
           budget_month: string | null
           category_id: string | null
@@ -604,6 +702,7 @@ export type Database = {
           possible_duplicate_of: string | null
           refund_splits: NonNullable<Json>
           source: string
+          sources: string[]
           status: string
           to_account_id: string | null
           type: string
@@ -612,7 +711,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          account_id: string
+          account_id?: string | null
           amount_cents?: number | null
           budget_month?: string | null
           category_id?: string | null
@@ -627,6 +726,7 @@ export type Database = {
           possible_duplicate_of?: string | null
           refund_splits?: NonNullable<Json>
           source?: string
+          sources?: string[]
           status?: string
           to_account_id?: string | null
           type: string
@@ -634,7 +734,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
-          account_id?: string
+          account_id?: string | null
           amount_cents?: number | null
           budget_month?: string | null
           category_id?: string | null
@@ -649,6 +749,7 @@ export type Database = {
           possible_duplicate_of?: string | null
           refund_splits?: NonNullable<Json>
           source?: string
+          sources?: string[]
           status?: string
           to_account_id?: string | null
           type?: string
@@ -694,6 +795,52 @@ export type Database = {
           {
             foreignKeyName: "transactions_to_account_fk"
             columns: ["to_account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      wallet_cards: {
+        Row: {
+          account_id: string
+          card_key: string | null
+          card_name: string
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          card_key?: never
+          card_name: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          account_id?: string
+          card_key?: never
+          card_name?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_cards_account_fk"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "account_balances"
+            referencedColumns: ["account_id", "user_id"]
+          },
+          {
+            foreignKeyName: "wallet_cards_account_fk"
+            columns: ["account_id", "user_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id", "user_id"]
@@ -799,6 +946,7 @@ export type Database = {
         Args: { p_transaction_id: string }
         Returns: undefined
       }
+      create_api_token: { Args: { p_label: string }; Returns: string }
       create_default_categories: {
         Args: { p_user_id: string }
         Returns: undefined
@@ -820,6 +968,14 @@ export type Database = {
       ensure_system_categories: {
         Args: { p_user_id: string }
         Returns: undefined
+      }
+      ingest_transaction: {
+        Args: { p_source: string; p_tx: Json; p_user_id: string }
+        Returns: {
+          outcome: string
+          possible_duplicate_of: string
+          transaction_id: string
+        }[]
       }
       notify_hourly: { Args: Record<PropertyKey, never>; Returns: undefined }
       save_budget_month: {
@@ -845,6 +1001,13 @@ export type Database = {
       sender_other_movements: {
         Args: { p_exclude?: string; p_sender_key: string }
         Returns: number
+      }
+      use_api_token: {
+        Args: { p_hash: string }
+        Returns: {
+          token_id: string
+          user_id: string
+        }[]
       }
     }
     Enums: {

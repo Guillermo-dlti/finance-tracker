@@ -203,7 +203,7 @@ function ReviewItem({
     ? senderMemory(transaction.merchant, suggestion.person, senders, people, otherMovements)
     : null
 
-  const account = accountsById.get(transaction.account_id)
+  const account = transaction.account_id ? accountsById.get(transaction.account_id) : undefined
   const toAccount = transaction.to_account_id
     ? accountsById.get(transaction.to_account_id)
     : undefined

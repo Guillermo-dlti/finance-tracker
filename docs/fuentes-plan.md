@@ -11,7 +11,7 @@ Mismo método que las fases anteriores: un commit por etapa que marca su casilla
 ## Etapas
 
 - [x] **1. Plan.** Este documento.
-- [ ] **2. Base de datos.** Migración `ingest_sources`: tokens, mapeo de tarjetas de Wallet, eventos, cambios a `transactions` y la función de deduplicación `ingest_transaction`. Pruebas pgTAP. `db push --dry-run`, `db push`, tipos regenerados y pgTAP corrido contra el proyecto (con rollback forzado).
+- [x] **2. Base de datos.** Migración `ingest_sources`: tokens, mapeo de tarjetas de Wallet, eventos, cambios a `transactions` y la función de deduplicación `ingest_transaction`. Pruebas pgTAP. `db push --dry-run`, `db push`, tipos regenerados y pgTAP corrido contra el proyecto (con rollback forzado).
 - [ ] **3. import-email usa la regla nueva.** El insert pasa por `ingest_transaction`. La sugerencia de categoría y el normalizado de texto pasan a `_shared` para que los use también `ingest-event`. La dedupe por ID de Gmail no cambia.
 - [ ] **4. Función `ingest-event`.** Token Bearer, validación y normalizado del JSON, fuente Wallet, fuente Notificación como pendiente, registro de cada evento. Pruebas Vitest. Despliegue con `--no-verify-jwt`.
 - [ ] **5. App.** Más → Ajustes → "Atajos de iPhone" (tokens y tarjetas de Wallet) y Por revisar (de dónde vino cada movimiento y elegir cuenta cuando no se conoce).

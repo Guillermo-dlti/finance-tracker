@@ -20,6 +20,7 @@ const tx = (extra: Partial<Transaction> = {}): Transaction => ({
   status: 'confirmed',
   source: 'manual',
   email_message_id: null,
+  sources: [],
   possible_duplicate_of: null,
   budget_month: null,
   refund_splits: [],

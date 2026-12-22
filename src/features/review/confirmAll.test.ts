@@ -38,6 +38,7 @@ const item = (id: string, extra: Partial<ReviewTransaction> = {}): ReviewTransac
   status: 'pending_review',
   source: 'gmail',
   email_message_id: null,
+  sources: [],
   possible_duplicate_of: null,
   budget_month: null,
   refund_splits: [],

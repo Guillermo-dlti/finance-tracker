@@ -59,6 +59,7 @@ const imported = (extra: Partial<ReviewTransaction> = {}): ReviewTransaction => 
   status: 'pending_review',
   source: 'gmail',
   email_message_id: 'msg-1',
+  sources: ['gmail'],
   possible_duplicate_of: null,
   budget_month: null,
   refund_splits: [],

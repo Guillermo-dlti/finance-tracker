@@ -7,6 +7,8 @@ export type CategoryKind = 'expense' | 'income'
 export type TransactionType = 'expense' | 'income' | 'transfer'
 export type TransactionStatus = 'confirmed' | 'pending_review' | 'discarded'
 export type EmailImportStatus = 'imported' | 'unrecognized' | 'no_account' | 'ignored'
+/** Automatic ways a movement arrives (transactions.sources). */
+export type TransactionSource = 'gmail' | 'wallet' | 'notification'
 /** System categories: "Préstamos" (loans) and "Cobro / Pago de deuda" (debt_settlement). */
 export type CategoryRole = 'loans' | 'debt_settlement'
 /** owed_to_me: the person owes you. i_owe: you owe the person. */
@@ -31,18 +33,23 @@ export type Category = Omit<Tables['categories']['Row'], 'kind' | 'role'> & {
 }
 /**
  * Any transaction row. Only pending_review rows may lack an amount (a card
- * payment imported from Gmail gets its amount on review).
+ * payment imported from Gmail gets its amount on review) or an account (a
+ * Wallet payment whose card has no mapping).
  */
 export type ReviewTransaction = Omit<
   Tables['transactions']['Row'],
-  'type' | 'status' | 'refund_splits'
+  'type' | 'status' | 'refund_splits' | 'sources'
 > & {
   type: TransactionType
   status: TransactionStatus
   refund_splits: RefundSplit[]
+  sources: TransactionSource[]
 }
-/** A confirmed or manually entered transaction: it always has an amount. */
-export type Transaction = Omit<ReviewTransaction, 'amount_cents'> & { amount_cents: number }
+/** A confirmed or manually entered transaction: it always has an amount and an account. */
+export type Transaction = Omit<ReviewTransaction, 'amount_cents' | 'account_id'> & {
+  amount_cents: number
+  account_id: string
+}
 export type EmailImport = Omit<Tables['email_imports']['Row'], 'status'> & {
   status: EmailImportStatus
 }
