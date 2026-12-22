@@ -13,6 +13,7 @@ import { AccountsScreen } from './screens/settings/AccountsScreen'
 import { CategoriesScreen } from './screens/settings/CategoriesScreen'
 import { MoreScreen } from './screens/settings/MoreScreen'
 import { NotificationsScreen } from './screens/settings/NotificationsScreen'
+import { ShortcutsScreen } from './screens/settings/ShortcutsScreen'
 import { PeopleScreen } from './screens/people/PeopleScreen'
 import { PersonFormScreen } from './screens/people/PersonFormScreen'
 import { PersonScreen } from './screens/people/PersonScreen'
@@ -36,6 +37,7 @@ export const appRoutes = (
       <Route path="mas/cuentas/:accountId" element={<AccountFormScreen />} />
       <Route path="mas/categorias" element={<CategoriesScreen />} />
       <Route path="mas/notificaciones" element={<NotificationsScreen />} />
+      <Route path="mas/atajos" element={<ShortcutsScreen />} />
       <Route path="mas/personas" element={<PeopleScreen />} />
       <Route path="mas/personas/nueva" element={<PersonFormScreen />} />
       <Route path="mas/personas/:personId" element={<PersonScreen />} />

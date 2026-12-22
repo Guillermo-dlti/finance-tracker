@@ -2,7 +2,9 @@ import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } fr
 import { CategoryRow } from '../../components/CategoryPicker'
 import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
+import { SelectRow } from '../../components/FormRows'
 import { reviewFields, type ReviewFields } from './confirmAll'
+import { sourcesText } from './sources'
 import { suggestionText } from './debtLink'
 import type { PaymentSuggestion } from '../people/debts'
 import { RememberSenderRow } from '../people/RememberSenderRow'
@@ -29,6 +31,8 @@ export interface ReviewCardProps {
   transaction: ReviewTransaction
   account?: Account
   toAccount?: Account
+  /** Choices for "Cuenta" when the movement arrived without one. */
+  accounts?: Account[]
   categories: Category[]
   /** Categories of the latest transactions, newest first: the picker's recents. */
   recentCategoryIds?: (string | null)[]
@@ -61,6 +65,7 @@ export function ReviewCard({
   transaction: t,
   account,
   toAccount,
+  accounts = [],
   categories,
   recentCategoryIds = [],
   duplicate,
@@ -82,6 +87,10 @@ export function ReviewCard({
   const [budgetMonth, setBudgetMonth] = useState<string | null>(budgetMonthFromDb(t.budget_month))
   const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(t.refund_splits))
   const [validationError, setValidationError] = useState<string | null>(null)
+  // Only used when the movement arrived without account.
+  const [accountId, setAccountId] = useState('')
+  const needsAccount = !t.account_id
+  const chosenAccount = needsAccount ? accounts.find((a) => a.id === accountId) : account
   // null = untouched: the switch follows its default.
   const [rememberChoice, setRememberChoice] = useState<boolean | null>(null)
   const remember = senderMemory ? (rememberChoice ?? senderMemory.defaultOn) : false
@@ -97,7 +106,8 @@ export function ReviewCard({
   const title = t.description || t.merchant || TRANSACTION_TYPE_LABELS[t.type]
   const where = isTransfer
     ? `${account?.name ?? '?'} → ${toAccount?.name ?? '?'}`
-    : (account?.name ?? '?')
+    : (chosenAccount?.name ?? (needsAccount ? 'Sin cuenta' : '?'))
+  const arrivedBy = sourcesText(t)
   const sign = t.type === 'expense' ? '−' : t.type === 'income' ? '+' : ''
   const amountId = `review-amount-${t.id}`
 
@@ -106,7 +116,11 @@ export function ReviewCard({
     return false
   }
 
-  const current = reviewFields(t, { amount, categoryId, budgetMonth, splitRows }, category)
+  const current = reviewFields(
+    t,
+    { amount, categoryId, budgetMonth, splitRows, accountId },
+    category,
+  )
   // A string, so the report below runs only when the values really change.
   const readyKey = JSON.stringify('fields' in current ? current.fields : null)
 
@@ -139,6 +153,11 @@ export function ReviewCard({
             <span className="review-card__subtitle">
               {TRANSACTION_TYPE_LABELS[t.type]} · {where} · {formatShortDate(t.occurred_on)}
             </span>
+            {arrivedBy && (
+              <span className="review-card__sources" aria-label={`Llegó por: ${arrivedBy}`}>
+                {arrivedBy}
+              </span>
+            )}
           </div>
           {t.amount_cents !== null && (
             <span className={`review-card__amount review-card__amount--${t.type}`}>
@@ -162,7 +181,8 @@ export function ReviewCard({
 
         {duplicate && (
           <p className="review-card__warning" role="note">
-            Posible duplicado de: {duplicate.description || 'movimiento manual'} ·{' '}
+            Posible duplicado de:{' '}
+            {duplicate.description || duplicate.merchant || 'otro movimiento'} ·{' '}
             {formatCents(duplicate.amount_cents)} · {formatShortDate(duplicate.occurred_on)}
           </p>
         )}
@@ -184,6 +204,17 @@ export function ReviewCard({
                 onChange={(e) => setEditedAmount(e.target.value)}
               />
             </label>
+            {needsAccount && (
+              <SelectRow
+                label="Cuenta"
+                value={accountId}
+                onChange={setAccountId}
+                placeholder="Elige una cuenta"
+                options={accounts
+                  .filter((a) => !a.archived)
+                  .map((a) => ({ value: a.id, label: a.name }))}
+              />
+            )}
             {!isTransfer && (
               <CategoryRow
                 note={t.category_id && categoryId === t.category_id ? 'sugerida' : undefined}

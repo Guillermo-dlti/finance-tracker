@@ -19,7 +19,8 @@ export async function shareOrCopy(text: string): Promise<ShareOutcome> {
   return (await copyText(text)) ? 'copied' : 'failed'
 }
 
-async function copyText(text: string): Promise<boolean> {
+/** Copies `text` to the clipboard; false if it could not. */
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
     return true

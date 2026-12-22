@@ -74,6 +74,20 @@ describe('reviewFields', () => {
     })
   })
 
+  it('needs an account for a movement that arrived without one, and saves it', () => {
+    const wallet = item('w', { account_id: null, source: 'wallet', sources: ['wallet'] })
+    expect(reviewFields(wallet, values(), food)).toEqual({ error: 'Elige una cuenta.' })
+    expect(reviewFields(wallet, values({ accountId: 'acc-2' }), food)).toEqual({
+      fields: {
+        amount_cents: 10000,
+        category_id: 'food',
+        budget_month: null,
+        refund_splits: [],
+        account_id: 'acc-2',
+      },
+    })
+  })
+
   it('confirms transfers without a category', () => {
     const transfer = item('t', { type: 'transfer', category_id: null, to_account_id: 'acc-2' })
     expect(reviewFields(transfer, values({ categoryId: '' }), undefined)).toEqual({

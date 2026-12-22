@@ -28,6 +28,8 @@ const item = (id: string, extra: Partial<ReviewTransaction> = {}) =>
     possible_duplicate_of: null,
     budget_month: null,
     refund_splits: [],
+    source: 'gmail',
+    sources: ['gmail'],
     ...extra,
   }) as ReviewTransaction
 
@@ -91,6 +93,7 @@ vi.mock('../data/transactions', () => ({
 
 vi.mock('../data/lookups', () => ({
   useLookups: () => ({
+    accounts: { data: accounts },
     categories: { data: categories },
     accountsById: new Map(accounts.map((a) => [a.id, a])),
     categoriesById: new Map(categories.map((c) => [c.id, c])),

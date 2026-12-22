@@ -276,4 +276,41 @@ describe('ReviewCard', () => {
       }),
     )
   })
+
+  it('says where the movement arrived from', () => {
+    setup({ transaction: imported({ source: 'wallet', sources: ['wallet', 'gmail'] }) })
+    expect(screen.getByLabelText('Llegó por: Wallet · Correo')).toHaveTextContent('Wallet · Correo')
+  })
+
+  it('asks for the account of a Wallet payment that arrived without one', async () => {
+    const { onConfirm, user } = setup({
+      transaction: imported({ account_id: null, category_id: 'cat-food', source: 'wallet', sources: ['wallet'] }),
+      account: undefined,
+      accounts: [debit, credit, account('acc-old', 'Vieja', { archived: true })],
+    })
+
+    expect(screen.getByText(/Sin cuenta/)).toBeInTheDocument()
+    const picker = screen.getByRole('combobox', { name: 'Cuenta' })
+    expect(screen.queryByRole('option', { name: 'Vieja' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige una cuenta.')
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    await user.selectOptions(picker, 'acc-debit')
+    expect(screen.getByText(/Débito/, { selector: '.review-card__subtitle' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(onConfirm).toHaveBeenCalledWith({
+      amount_cents: 123450,
+      category_id: 'cat-food',
+      budget_month: null,
+      refund_splits: [],
+      account_id: 'acc-debit',
+    })
+  })
+
+  it('does not offer the account picker when the account is known', () => {
+    setup({ accounts: [debit, credit] })
+    expect(screen.queryByRole('combobox', { name: 'Cuenta' })).not.toBeInTheDocument()
+  })
 })

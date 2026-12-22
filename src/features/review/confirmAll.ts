@@ -13,6 +13,8 @@ export interface ReviewValues {
   categoryId: string
   budgetMonth: string | null
   splitRows: SplitRow[]
+  /** The account chosen on the card, when the movement arrived without one. */
+  accountId?: string
 }
 
 /**
@@ -27,6 +29,7 @@ export function reviewFields(
   const cents = parseAmountToCents(values.amount)
   if (!cents || cents <= 0) return { error: 'Escribe un monto mayor a cero.' }
   const isTransfer = t.type === 'transfer'
+  if (!t.account_id && !values.accountId) return { error: 'Elige una cuenta.' }
   if (!isTransfer && !values.categoryId) return { error: 'Elige una categoría.' }
   const isRefund = t.type === 'income' && Boolean(category?.is_refund)
   const split = isRefund ? splitsToDb(values.splitRows, cents) : { splits: [] }
@@ -38,6 +41,7 @@ export function reviewFields(
       budget_month:
         t.type === 'income' ? resolveBudgetMonth(t.occurred_on, isRefund, values.budgetMonth) : null,
       refund_splits: split.splits,
+      ...(t.account_id ? {} : { account_id: values.accountId }),
     },
   }
 }

@@ -65,6 +65,7 @@ export function MoreScreen() {
         <ListRow title="Categorías" to="/mas/categorias" />
         <ListRow title="Presupuesto del mes" to="/presupuesto/editar" />
         <ListRow title="Notificaciones" to="/mas/notificaciones" />
+        <ListRow title="Atajos de iPhone" to="/mas/atajos" />
         <SwitchRow
           title="Ocultar saldos"
           subtitle={

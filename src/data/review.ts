@@ -133,6 +133,8 @@ export interface ConfirmReviewInput {
   category_id: string | null
   budget_month: string | null
   refund_splits: RefundSplit[]
+  /** Only for a movement that arrived without account (Wallet without mapping). */
+  account_id?: string
 }
 
 export function useConfirmReview() {

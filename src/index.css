@@ -781,6 +781,25 @@
   overflow-wrap: anywhere;
 }
 
+/* ---------- Atajos de iPhone ---------- */
+
+/* A token or the endpoint URL: selectable, wraps anywhere. */
+.shortcut-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+/* Where a review card's movement arrived from: "Correo · Wallet". */
+.review-card__sources {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
 /* ---------- Charts (Presupuesto · Gráficas) ---------- */
 
 .category-bars {

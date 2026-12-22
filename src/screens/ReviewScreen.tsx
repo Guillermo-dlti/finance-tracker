@@ -42,7 +42,7 @@ import type {
 const ORIGINS: Record<string, string> = { '/': 'Inicio', '/mas': 'Más' }
 
 export function ReviewScreen() {
-  const { categories, accountsById } = useLookups()
+  const { accounts, categories, accountsById } = useLookups()
   const pending = usePendingReview()
   const recentCategoryIds = useRecentCategoryIds().data ?? []
   const emailErrorCount = useImportErrorCount().data ?? 0
@@ -103,7 +103,7 @@ export function ReviewScreen() {
         <QueryState error={pending.error} onRetry={() => pending.refetch()} />
       ) : items.length > 0 ? (
         <TitledSection
-          title={`Importados de Gmail · ${items.length}`}
+          title={`Importados · ${items.length}`}
           action={
             confirmable.length > 0 && (
               <button
@@ -132,6 +132,7 @@ export function ReviewScreen() {
                 key={t.id}
                 transaction={t}
                 accountsById={accountsById}
+                accounts={accounts.data ?? []}
                 categories={categories.data ?? []}
                 recentCategoryIds={recentCategoryIds}
                 onReadyChange={reportReady}
@@ -165,6 +166,7 @@ export function ReviewScreen() {
 function ReviewItem({
   transaction,
   accountsById,
+  accounts,
   categories,
   recentCategoryIds,
   onReadyChange,
@@ -177,6 +179,7 @@ function ReviewItem({
 }: {
   transaction: ReviewTransaction
   accountsById: Map<string, Account>
+  accounts: Account[]
   categories: Category[]
   recentCategoryIds: (string | null)[]
   onReadyChange: (id: string, fields: ReviewFields | null) => void
@@ -265,6 +268,7 @@ function ReviewItem({
         transaction={transaction}
         account={account}
         toAccount={toAccount}
+        accounts={accounts}
         categories={categories}
         recentCategoryIds={recentCategoryIds}
         duplicate={duplicate}

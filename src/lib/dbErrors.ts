@@ -18,6 +18,7 @@ export function dbErrorMessage(error: unknown): string {
     if (/last_four/.test(text)) return 'Esa terminación ya está en otra cuenta.'
     if (/categories_user_kind_name/.test(text)) return 'Ya tienes una categoría con ese nombre.'
     if (/people_user_name_key/.test(text)) return 'Ya tienes una persona con ese nombre.'
+    if (/wallet_cards_user_card_key/.test(text)) return 'Esa tarjeta ya tiene una cuenta.'
     return 'Ese registro ya existe.'
   }
   if (e.code === '23503') {
@@ -28,6 +29,11 @@ export function dbErrorMessage(error: unknown): string {
     return 'No se puede borrar porque tiene movimientos. Archívalo en su lugar.'
   }
   if (e.code === '23514') {
+    if (/api_tokens_active_limit|too many active tokens/.test(text)) {
+      return 'Ya tienes 20 tokens activos. Revoca alguno antes de crear otro.'
+    }
+    if (/api_tokens_label_length|wallet_cards_name_length/.test(text)) return 'Escribe un nombre.'
+    if (/transactions_account_required/.test(text)) return 'Elige una cuenta.'
     if (/budget_category_limits_category_kind|budget limits require/.test(text)) {
       return 'Los límites solo van en categorías de gasto.'
     }
