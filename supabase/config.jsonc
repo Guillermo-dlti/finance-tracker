@@ -470,6 +470,11 @@
     // token (x-import-token header), not with a Supabase JWT.
     "import-email": {
       "verify_jwt": false
+    },
+    // Called by iPhone Shortcuts automations, which authenticate with a
+    // personal token (Authorization: Bearer stk_…), not with a Supabase JWT.
+    "ingest-event": {
+      "verify_jwt": false
     }
   },
 
