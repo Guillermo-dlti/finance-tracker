@@ -21,6 +21,8 @@ export interface CategoryRow extends FixedCategoryLike {
 
 export interface TxRow extends ChargeLike {
   category_id: string | null
+  /** Parts of an income that count in another category, never a refund. */
+  income_parts?: { amount_cents: number }[]
 }
 
 export interface NotifyData {
@@ -128,7 +130,7 @@ export function supabaseNotifyData(db: SupabaseClient): NotifyData {
     async confirmedTransactions(userId, from, to, accountId) {
       let query = db
         .from('transactions')
-        .select('type, amount_cents, status, account_id, occurred_on, category_id')
+        .select('type, amount_cents, status, account_id, occurred_on, category_id, income_parts')
         .eq('user_id', userId)
         .eq('status', 'confirmed')
         .gte('occurred_on', from)

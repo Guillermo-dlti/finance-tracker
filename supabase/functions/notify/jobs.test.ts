@@ -284,6 +284,22 @@ describe('rangeCost', () => {
 })
 
 describe('debts', () => {
+  it('only takes the refund out of a payment with parts', async () => {
+    const data = {
+      categories: async () => categories,
+      confirmedTransactions: async () => [
+        tx({ amount_cents: 90_000 }),
+        tx({
+          type: 'income',
+          amount_cents: 75_000,
+          category_id: 'refund',
+          income_parts: [{ amount_cents: 40_000 }, { amount_cents: 5_000 }],
+        }),
+      ],
+    } as unknown as NotifyData
+    expect(await rangeCost(data, USER, '2026-12-01', '2026-12-31')).toBe(60_000)
+  })
+
   it('leaves paying and collecting debts out of the week', async () => {
     const data = {
       categories: async () => categories,

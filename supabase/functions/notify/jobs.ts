@@ -46,7 +46,8 @@ export async function monthTicket(
 /**
  * Te costó of a date range: confirmed expenses minus confirmed refunds.
  * Paying a debt without a movement ("Pago de deuda") does not count, like in
- * monthly_totals.
+ * monthly_totals. Of a payment with parts (docs/pagos-plan.md) only the refund
+ * lowers the cost: neither what is left over nor its "Cobro de deuda" does.
  */
 export async function rangeCost(
   data: NotifyData,
@@ -65,7 +66,8 @@ export async function rangeCost(
     if (t.category_id && outsideIds.has(t.category_id)) continue
     if (t.type === 'expense') cost += t.amount_cents ?? 0
     else if (t.type === 'income' && t.category_id && refundIds.has(t.category_id)) {
-      cost -= t.amount_cents ?? 0
+      const parts = (t.income_parts ?? []).reduce((sum, p) => sum + p.amount_cents, 0)
+      cost -= (t.amount_cents ?? 0) - parts
     }
   }
   return cost

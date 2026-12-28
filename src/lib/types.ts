@@ -25,6 +25,18 @@ export type RefundSplit = {
   amount_cents: number
 }
 
+/**
+ * Part of an income that counts in another income category than its own
+ * (transactions.income_parts): the "Cobro de deuda" of a payment that also pays
+ * shared expenses, or what is left over after paying the debts.
+ */
+export type IncomePart = {
+  category_id: string
+  amount_cents: number
+  /** "YYYY-MM-01"; missing or null is automatic. */
+  budget_month?: string | null
+}
+
 // The generated types use `string` for text columns; narrow them here.
 export type Account = Omit<Tables['accounts']['Row'], 'type'> & { type: AccountType }
 export type Category = Omit<Tables['categories']['Row'], 'kind' | 'role'> & {
@@ -38,11 +50,13 @@ export type Category = Omit<Tables['categories']['Row'], 'kind' | 'role'> & {
  */
 export type ReviewTransaction = Omit<
   Tables['transactions']['Row'],
-  'type' | 'status' | 'refund_splits' | 'sources'
+  'type' | 'status' | 'refund_splits' | 'income_parts' | 'sources'
 > & {
   type: TransactionType
   status: TransactionStatus
   refund_splits: RefundSplit[]
+  /** Missing is the same as none. */
+  income_parts?: IncomePart[]
   sources: TransactionSource[]
 }
 /** A confirmed or manually entered transaction: it always has an amount and an account. */

@@ -696,6 +696,7 @@ export type Database = {
           description: string | null
           email_message_id: string | null
           id: string
+          income_parts: NonNullable<Json>
           merchant: string | null
           note: string | null
           occurred_on: string
@@ -720,6 +721,7 @@ export type Database = {
           description?: string | null
           email_message_id?: string | null
           id?: string
+          income_parts?: NonNullable<Json>
           merchant?: string | null
           note?: string | null
           occurred_on?: string
@@ -743,6 +745,7 @@ export type Database = {
           description?: string | null
           email_message_id?: string | null
           id?: string
+          income_parts?: NonNullable<Json>
           merchant?: string | null
           note?: string | null
           occurred_on?: string
@@ -969,6 +972,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: undefined
       }
+      income_parts_total: { Args: { p_parts: Json }; Returns: number }
       ingest_transaction: {
         Args: { p_source: string; p_tx: Json; p_user_id: string }
         Returns: {
@@ -991,6 +995,7 @@ export type Database = {
         Args: {
           p_from_status?: string
           p_id: string
+          p_income_parts?: Json
           p_payments?: Json
           p_remember_sender?: boolean
           p_shares?: Json

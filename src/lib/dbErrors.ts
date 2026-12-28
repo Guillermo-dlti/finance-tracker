@@ -11,6 +11,11 @@ export function dbErrorMessage(error: unknown): string {
   const e = (error ?? {}) as PostgrestErrorLike
   const text = `${e.message ?? ''} ${e.details ?? ''}`
 
+  // The app is newer than the database: save_transaction does not take parts yet.
+  if (e.code === 'PGRST202' && /save_transaction/.test(text)) {
+    return 'No se guardó: falta actualizar la base de datos para separar este pago en partes.'
+  }
+
   const debt = debtErrorMessage(e.code, text)
   if (debt) return debt
 
@@ -22,6 +27,9 @@ export function dbErrorMessage(error: unknown): string {
     return 'Ese registro ya existe.'
   }
   if (e.code === '23503') {
+    if (/used in an income part/.test(text)) {
+      return 'No se puede borrar porque está en el sobrante de un pago. Archívala en su lugar.'
+    }
     if (/used in a refund split/.test(text)) {
       return 'No se puede borrar porque está en el reparto de un reembolso. Archívala en su lugar.'
     }
@@ -37,8 +45,11 @@ export function dbErrorMessage(error: unknown): string {
     if (/budget_category_limits_category_kind|budget limits require/.test(text)) {
       return 'Los límites solo van en categorías de gasto.'
     }
-    if (/transactions_budget_month_check/.test(text)) {
+    if (/transactions_budget_month_check|budget month of an income part/.test(text)) {
       return 'El mes de presupuesto debe ser el de la fecha o uno junto a él.'
+    }
+    if (/income part/.test(text)) {
+      return 'Revisa el sobrante: necesita una categoría de ingreso y un monto menor al del pago.'
     }
     if (/refund_splits_requires_refund|only refunds can be split/.test(text)) {
       return 'Solo un reembolso se puede repartir entre categorías.'
@@ -98,6 +109,9 @@ function debtErrorMessage(code: string | undefined, text: string): string | null
   if (/people owe more/.test(text)) return 'Lo que te deben pasa del monto del gasto.'
   if (/debt is paid more/.test(text)) {
     return 'Una deuda no puede quedar por debajo de lo ya pagado ni pagarse de más.'
+  }
+  if (/parts of the payment do not match/.test(text)) {
+    return 'Las partes del pago no cuadran con las deudas que paga. Ábrelo y revisa el reparto.'
   }
   if (/movement pays more/.test(text)) return 'El pago de deudas pasa del monto del movimiento.'
   if (/kind of debt it pays|keeps its type and status/.test(text)) {
