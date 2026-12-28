@@ -29,7 +29,7 @@ Lo que faltaba: mezclar clases, elegir la categoría del sobrante (se quedaba co
 
 - [x] **1. Plan.** Este documento.
 - [x] **2. Base de datos.** Migración `income_parts`, pgTAP y resumen semanal de `notify`.
-- [ ] **3. Cálculo del reparto.** Funciones puras con pruebas.
+- [x] **3. Cálculo del reparto.** Funciones puras con pruebas.
 - [ ] **4. "Te pagó".** Reparto editable y sobrante en el registro.
 - [ ] **5. Por revisar.** "Es un pago de una persona" y la sugerencia.
 - [ ] **6. Documentación.**
