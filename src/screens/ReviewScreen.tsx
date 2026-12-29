@@ -4,6 +4,7 @@ import { BackHeader } from '../components/BackHeader'
 import { GroupedSection, TitledSection } from '../components/GroupedSection'
 import { ListRow } from '../components/ListRow'
 import { QueryState } from '../components/QueryState'
+import { Sheet } from '../components/Sheet'
 import { useLookups } from '../data/lookups'
 import {
   useOpenDebts,
@@ -17,9 +18,11 @@ import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/trans
 import { SwipeRow } from '../components/SwipeRow'
 import { AllCaughtUp } from '../features/review/AllCaughtUp'
 import { confirmableReviews, type ReviewFields } from '../features/review/confirmAll'
-import { ReviewCard, type ReviewCardHandle } from '../features/review/ReviewCard'
-import { linkInput } from '../features/review/debtLink'
+import { PersonPaymentForm } from '../features/review/PersonPaymentForm'
+import { ReviewCard, type PaymentStart, type ReviewCardHandle } from '../features/review/ReviewCard'
+import { likelyPayer, linkInput, openingDraft } from '../features/review/debtLink'
 import { paymentSuggestion, senderKey, type PaymentSuggestion } from '../features/people/debts'
+import { debtsOwedBy, type PersonPaymentDraft } from '../features/people/personPayment'
 import { senderMemory } from '../features/people/senderMemory'
 import {
   isCardPaymentWithoutAmount,
@@ -195,11 +198,20 @@ function ReviewItem({
   const link = useSaveTransactionWithDebts()
   const [linkError, setLinkError] = useState<string | null>(null)
   const cardRef = useRef<ReviewCardHandle>(null)
+  // "Es un pago de una persona": what the sheet starts with; kept while it closes.
+  const [payment, setPayment] = useState<
+    (PaymentStart & { draft: PersonPaymentDraft | null; key: number }) | null
+  >(null)
+  const [paymentOpen, setPaymentOpen] = useState(false)
+  const closePayment = useCallback(() => setPaymentOpen(false), [])
+  const canBePayment =
+    transaction.type === 'income' &&
+    people.some((p) => debtsOwedBy(openDebts, p.id).length > 0)
 
   // "Recordar esta cuenta": starts off if the sender pays for someone else or
   // has movements that are not debt payments.
   const otherMovements = useSenderOtherMovements(
-    suggestion ? senderKey(transaction.merchant) : null,
+    suggestion || paymentOpen ? senderKey(transaction.merchant) : null,
     transaction.id,
   ).data
   const memory = suggestion
@@ -246,44 +258,83 @@ function ReviewItem({
     setLinkError(null)
     link.mutate(built.input)
   }
+
+  function openPayment(start: PaymentStart) {
+    link.reset()
+    setLinkError(null)
+    const payer = likelyPayer(transaction.merchant, suggestion, senders, openDebts)
+    setPayment((prev) => ({
+      ...start,
+      draft: payer
+        ? openingDraft(payer, start.amountCents, suggestion, openDebts, start.budgetMonth)
+        : null,
+      key: (prev?.key ?? 0) + 1,
+    }))
+    setPaymentOpen(true)
+  }
+
   const saved = (p: Promise<unknown>) => p.then(() => true, () => false)
 
   return (
-    <SwipeRow
-      className="swipe-row--page"
-      disabled={busy}
-      leading={{
-        label: 'Confirmar',
-        tone: 'accent',
-        onAction: () => cardRef.current?.confirm() ?? false,
-      }}
-      trailing={{
-        label: 'Descartar',
-        tone: 'neutral',
-        onAction: () => saved(discard.mutateAsync(transaction.id)),
-      }}
-    >
-      <ReviewCard
-        ref={cardRef}
-        transaction={transaction}
-        account={account}
-        toAccount={toAccount}
-        accounts={accounts}
-        categories={categories}
-        recentCategoryIds={recentCategoryIds}
-        duplicate={duplicate}
-        suggestedCents={suggestedCents}
-        suggestionNote={suggestionNote}
-        busy={busy}
-        error={linkError ?? (mutationError ? dbErrorMessage(mutationError) : null)}
-        onConfirm={(input) => saved(confirm.mutateAsync({ id: transaction.id, ...input }))}
-        onDiscard={() => discard.mutate(transaction.id)}
-        onReadyChange={onReadyChange}
-        debtSuggestion={suggestion}
-        senderMemory={memory}
-        onLink={handleLink}
-        onDismissSuggestion={() => onDismissSuggestion(transaction.id)}
-      />
-    </SwipeRow>
+    <>
+      <SwipeRow
+        className="swipe-row--page"
+        disabled={busy}
+        leading={{
+          label: 'Confirmar',
+          tone: 'accent',
+          onAction: () => cardRef.current?.confirm() ?? false,
+        }}
+        trailing={{
+          label: 'Descartar',
+          tone: 'neutral',
+          onAction: () => saved(discard.mutateAsync(transaction.id)),
+        }}
+      >
+        <ReviewCard
+          ref={cardRef}
+          transaction={transaction}
+          account={account}
+          toAccount={toAccount}
+          accounts={accounts}
+          categories={categories}
+          recentCategoryIds={recentCategoryIds}
+          duplicate={duplicate}
+          suggestedCents={suggestedCents}
+          suggestionNote={suggestionNote}
+          busy={busy}
+          error={linkError ?? (mutationError ? dbErrorMessage(mutationError) : null)}
+          onConfirm={(input) => saved(confirm.mutateAsync({ id: transaction.id, ...input }))}
+          onDiscard={() => discard.mutate(transaction.id)}
+          onReadyChange={onReadyChange}
+          debtSuggestion={suggestion}
+          senderMemory={memory}
+          onLink={handleLink}
+          onOpenPayment={canBePayment ? openPayment : undefined}
+          onDismissSuggestion={() => onDismissSuggestion(transaction.id)}
+        />
+      </SwipeRow>
+      <Sheet open={paymentOpen} title="Pago de una persona" onClose={closePayment}>
+        {payment && (
+          <PersonPaymentForm
+            key={payment.key}
+            transaction={transaction}
+            amountCents={payment.amountCents}
+            initialAccountId={payment.accountId}
+            initialDraft={payment.draft}
+            accounts={accounts}
+            categories={categories}
+            recentCategoryIds={recentCategoryIds}
+            people={people}
+            openDebts={openDebts}
+            senders={senders}
+            otherMovements={otherMovements}
+            busy={busy}
+            error={link.error ? dbErrorMessage(link.error) : null}
+            onSubmit={(input) => link.mutate(input, { onSuccess: closePayment })}
+          />
+        )}
+      </Sheet>
+    </>
   )
 }

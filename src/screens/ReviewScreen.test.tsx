@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +8,8 @@ import { ReviewScreen } from './ReviewScreen'
 // Fake test data only.
 const categories = [
   { id: 'cat-food', name: 'Comida', kind: 'expense', is_refund: false, archived: false, role: null },
+  { id: 'cat-other', name: 'Otros ingresos', kind: 'income', is_refund: false, archived: false, role: null },
+  { id: 'cat-collect', name: 'Cobro de deuda', kind: 'income', is_refund: false, archived: false, role: 'debt_settlement' },
   { id: 'cat-refund', name: 'Reembolso', kind: 'income', is_refund: true, archived: false, role: null },
 ] as Category[]
 const accounts = [{ id: 'acc-1', name: 'Débito', type: 'debit', archived: false }] as Account[]
@@ -62,7 +64,7 @@ vi.mock('../data/people', () => ({
     historyCalls(key, exclude)
     return { data: key ? otherMovements : undefined }
   },
-  useSaveTransactionWithDebts: () => ({ mutate: saveWithDebts, isPending: false, error: null }),
+  useSaveTransactionWithDebts: () => ({ mutate: saveWithDebts, reset: vi.fn(), isPending: false, error: null }),
 }))
 
 /** Persona Uno owes 300.00 of a 900.00 dinner (fake). */
@@ -275,6 +277,65 @@ describe('ReviewScreen payment suggestion', () => {
     setup()
     expect(screen.getAllByText('¿Es el pago de Persona Uno?')).toHaveLength(2)
     expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  describe('Es un pago de una persona', () => {
+    const noted = { ...share, id: 'debt-2', transaction_id: null, transaction_description: null, transaction_category_id: null, description: 'Anotada', occurred_on: '2026-12-02', amount_cents: 10000, pending_cents: 10000 } as DebtBalance
+    const other = { ...share, id: 'debt-3', person_id: 'beto', transaction_id: 'tx-b' } as DebtBalance
+    const option = { name: /Es un pago de una persona/ }
+
+    it('spreads a deposit over mixed debts and keeps what is left over', async () => {
+      openDebts = [share, noted, other]
+      items = [spei('a', { amount_cents: 45000, category_id: 'cat-refund' })]
+      const user = setup()
+      expect(screen.queryByText(/¿Es el pago de/)).toBeNull()
+      await user.click(screen.getByRole('button', option))
+      const sheet = within(screen.getByRole('dialog', { name: 'Pago de una persona' }))
+      await user.click(sheet.getByRole('button', { name: 'Ligar y confirmar' }))
+      expect(sheet.getByRole('alert')).toHaveTextContent('Elige quién te pagó.')
+      await user.selectOptions(sheet.getByRole('combobox', { name: 'Te pagó' }), 'ana')
+      await user.click(sheet.getByRole('button', { name: 'Ligar y confirmar' }))
+      expect(saveWithDebts.mock.calls[0][0]).toEqual({
+        id: 'a',
+        fromStatus: 'pending_review',
+        fields: {
+          status: 'confirmed',
+          amount_cents: 45000,
+          category_id: 'cat-refund',
+          budget_month: null,
+          refund_splits: [{ category_id: 'cat-food', amount_cents: 30000 }],
+        },
+        payments: [
+          { debt_id: 'debt-1', amount_cents: 30000 },
+          { debt_id: 'debt-2', amount_cents: 10000 },
+        ],
+        incomeParts: [
+          { category_id: 'cat-collect', amount_cents: 10000 },
+          { category_id: 'cat-other', amount_cents: 5000 },
+        ],
+        rememberSender: true,
+      })
+      expect(confirmReview).not.toHaveBeenCalled()
+    })
+
+    it('a remembered sender with money left over opens the spread with them chosen', async () => {
+      openDebts = [share, other]
+      senders = [{ user_id: 'u', sender_key: 'remitente de prueba', person_id: 'ana', created_at: '' }]
+      items = [spei('a', { amount_cents: 35000 })]
+      const user = setup()
+      expect(screen.getByText('$300.00 de $300.00 pendientes · sobran $50.00')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Sí, ligar' })).toBeNull()
+      await user.click(screen.getByRole('button', { name: 'Sí, ver reparto' }))
+      expect(screen.getByRole('combobox', { name: 'Te pagó' })).toHaveValue('ana')
+      expect(screen.getByRole('heading', { name: 'Sobrante' })).toBeInTheDocument()
+    })
+
+    it('is only for incomes, while someone owes you', () => {
+      openDebts = [share]
+      items = [item('a')]
+      setup()
+      expect(screen.queryByRole('button', option)).toBeNull()
+    })
   })
 
   it('does not ask without open debts or a match', () => {

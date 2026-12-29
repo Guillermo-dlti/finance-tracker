@@ -3,9 +3,10 @@ import { CategoryRow } from '../../components/CategoryPicker'
 import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import { SelectRow } from '../../components/FormRows'
+import { ListRow } from '../../components/ListRow'
 import { reviewFields, type ReviewFields } from './confirmAll'
 import { sourcesText } from './sources'
-import { suggestionText } from './debtLink'
+import { needsSpread, suggestionText } from './debtLink'
 import type { PaymentSuggestion } from '../people/debts'
 import { RememberSenderRow } from '../people/RememberSenderRow'
 import type { SenderMemory } from '../people/senderMemory'
@@ -24,6 +25,13 @@ import {
 export interface ReviewCardHandle {
   /** False when something is missing (the card shows what); else the save's outcome. */
   confirm: () => boolean | Promise<boolean>
+}
+
+/** What the card shows when "Es un pago de una persona" opens from it. */
+export interface PaymentStart {
+  amountCents: number
+  accountId: string
+  budgetMonth: string | null
 }
 
 export interface ReviewCardProps {
@@ -47,6 +55,8 @@ export interface ReviewCardProps {
   senderMemory?: SenderMemory | null
   /** "Sí, ligar": confirms as that payment; gets the card's budget month and the switch. */
   onLink?: (budgetMonth: string | null, rememberSender: boolean) => void
+  /** Opens "Es un pago de una persona"; missing when nobody owes you (or it is no income). */
+  onOpenPayment?: (start: PaymentStart) => void
   /** "No": hides the suggestion. */
   onDismissSuggestion?: () => void
   busy?: boolean
@@ -74,6 +84,7 @@ export function ReviewCard({
   debtSuggestion,
   senderMemory,
   onLink,
+  onOpenPayment,
   onDismissSuggestion,
   busy = false,
   error,
@@ -142,6 +153,13 @@ export function ReviewCard({
     void confirm()
   }
 
+  function openPayment() {
+    const amountCents = parseAmountToCents(amount)
+    if (!amountCents) return fail('Escribe un monto mayor a cero.')
+    setValidationError(null)
+    onOpenPayment?.({ amountCents, accountId, budgetMonth })
+  }
+
   const shownError = validationError ?? error
 
   return (
@@ -175,8 +193,20 @@ export function ReviewCard({
             onRememberChange={setRememberChoice}
             busy={busy}
             onLink={() => onLink?.(budgetMonth, remember)}
+            onOpen={onOpenPayment && openPayment}
             onDismiss={() => onDismissSuggestion?.()}
           />
+        )}
+
+        {onOpenPayment && !debtSuggestion && (
+          <div className="group">
+            <ListRow
+              title="Es un pago de una persona"
+              subtitle="Lígalo a lo que te debe"
+              chevron
+              onClick={openPayment}
+            />
+          </div>
         )}
 
         {duplicate && (
@@ -277,6 +307,7 @@ function DebtSuggestion({
   onRememberChange,
   busy,
   onLink,
+  onOpen,
   onDismiss,
 }: {
   suggestion: PaymentSuggestion
@@ -285,16 +316,19 @@ function DebtSuggestion({
   onRememberChange: (remember: boolean) => void
   busy: boolean
   onLink: () => void
+  onOpen?: () => void
   onDismiss: () => void
 }) {
   const { title, detail } = suggestionText(suggestion)
+  // What is left over needs a category: it goes through the spread.
+  const spread = needsSpread(suggestion)
   return (
     <div className="review-card__suggestion" role="group" aria-label={title}>
       <div className="review-card__suggestion-text">
         <span className="review-card__suggestion-title">{title}</span>
         <span className="review-card__suggestion-detail">{detail}</span>
       </div>
-      {memory && (
+      {memory && !spread && (
         <div className="group">
           <RememberSenderRow
             memory={memory}
@@ -305,9 +339,20 @@ function DebtSuggestion({
         </div>
       )}
       <div className="review-card__suggestion-actions">
-        <button type="button" className="button button--primary" disabled={busy} onClick={onLink}>
-          Sí, ligar
-        </button>
+        {spread ? (
+          <button type="button" className="button button--primary" disabled={busy} onClick={onOpen}>
+            Sí, ver reparto
+          </button>
+        ) : (
+          <button type="button" className="button button--primary" disabled={busy} onClick={onLink}>
+            Sí, ligar
+          </button>
+        )}
+        {!spread && suggestion.kind === 'owed' && onOpen && (
+          <button type="button" className="button button--link" disabled={busy} onClick={onOpen}>
+            Ajustar reparto
+          </button>
+        )}
         <button type="button" className="button button--link" disabled={busy} onClick={onDismiss}>
           No
         </button>
