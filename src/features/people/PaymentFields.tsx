@@ -4,30 +4,27 @@ import { formatCents } from '../../lib/money'
 import type { Category, DebtBalance, Person } from '../../lib/types'
 import type { PaymentChoice, PaymentPlan } from './debtEntry'
 import { debtTitle } from './debtText'
-import { directionFor, paymentOptions, type DebtClass } from './debts'
+import { paymentOptions, type PaymentKind } from './debts'
 import { RememberSenderRow } from './RememberSenderRow'
 import type { SenderMemory } from './senderMemory'
 
-const CLASS_LABELS: Record<DebtClass, string> = {
-  refund: 'Gastos compartidos',
-  settlement: 'Sin movimiento',
+type ExpenseKind = Exclude<PaymentKind, 'owed'>
+
+const KIND_LABELS: Record<ExpenseKind, string> = {
   i_owe_expense: 'Gastos tuyos',
   i_owe_borrowed: 'Te prestó',
 }
 
-const CLASS_NOTES: Record<DebtClass, string> = {
-  refund: 'Entra como reembolso a la categoría de cada gasto: baja lo que te costó en el mes del pago.',
-  settlement: 'Va a "Cobro de deuda": no cuenta como ingreso.',
+const KIND_NOTES: Record<ExpenseKind, string> = {
   i_owe_expense: 'Cuenta como gasto en su categoría.',
   i_owe_borrowed: 'Va a "Pago de deuda": no cuenta en tu presupuesto.',
 }
 
 /**
- * "Pago de deuda": the movement pays debts of a person, oldest first. An
- * income collects what someone owes you; an expense pays what you owe.
+ * "Pago de deuda" in an expense: it pays what you owe a person, oldest first.
+ * What someone pays you is in PersonPaymentFields.
  */
 export function PaymentFields({
-  type,
   people,
   candidates,
   categoriesById,
@@ -38,7 +35,6 @@ export function PaymentFields({
   rememberSender = false,
   onRememberSenderChange,
 }: {
-  type: 'income' | 'expense'
   people: Person[]
   /** Debts the movement can pay (open ones, plus the ones it already pays). */
   candidates: DebtBalance[]
@@ -51,20 +47,19 @@ export function PaymentFields({
   rememberSender?: boolean
   onRememberSenderChange?: (remember: boolean) => void
 }) {
-  const direction = directionFor(type)
   const withDebts = new Set(
-    candidates.filter((d) => d.direction === direction && d.pending_cents > 0).map((d) => d.person_id),
+    candidates.filter((d) => d.direction === 'i_owe' && d.pending_cents > 0).map((d) => d.person_id),
   )
   const choices = people.filter((p) => withDebts.has(p.id) || p.id === choice?.personId)
-  const options = choice ? paymentOptions(candidates, choice.personId, type) : []
+  const options = choice ? paymentOptions(candidates, choice.personId, 'expense') : []
   const debtsById = new Map(candidates.map((d) => [d.id, d]))
 
   if (choices.length === 0) return null
 
   function choosePerson(personId: string) {
     if (!personId) return onChange(null)
-    const [first] = paymentOptions(candidates, personId, type)
-    onChange(first ? { personId, cls: first.cls } : null)
+    const [first] = paymentOptions(candidates, personId, 'expense')
+    onChange(first ? { personId, kind: first.kind } : null)
   }
 
   const pendingAfter = plan
@@ -80,7 +75,7 @@ export function PaymentFields({
       </div>
       <div className="group">
         <SelectRow
-          label={type === 'income' ? 'Te pagó' : 'Le pagas a'}
+          label="Le pagas a"
           value={choice?.personId ?? ''}
           placeholder="Nadie"
           onChange={choosePerson}
@@ -98,9 +93,9 @@ export function PaymentFields({
         <SegmentedControl
           className="payment-class"
           label="Qué deudas paga"
-          options={options.map((o) => ({ value: o.cls, label: CLASS_LABELS[o.cls] }))}
-          value={choice.cls}
-          onChange={(cls) => onChange({ ...choice, cls })}
+          options={options.map((o) => ({ value: o.kind, label: KIND_LABELS[o.kind as ExpenseKind] }))}
+          value={choice.kind}
+          onChange={(kind) => onChange({ ...choice, kind })}
         />
       )}
       {plan && (
@@ -125,7 +120,7 @@ export function PaymentFields({
           {plan.leftCents > 0 && plan.allocations.length > 0 && (
             <p>Sobran {formatCents(plan.leftCents)} que no pagan ninguna deuda.</p>
           )}
-          <p>{CLASS_NOTES[plan.option.cls]}</p>
+          <p>{KIND_NOTES[plan.option.kind as ExpenseKind]}</p>
         </div>
       )}
     </section>

@@ -136,16 +136,15 @@ describe('paymentOptions', () => {
     debt('done', { paid_cents: 10000 }),
   ]
 
-  it('groups a person’s open debts by class, the oldest class first', () => {
+  it('puts together everything a person owes you, oldest first', () => {
     const options = paymentOptions(debts, 'ana', 'income')
-    expect(options.map((o) => [o.cls, o.pendingCents, o.debts.map((d) => d.id)])).toEqual([
-      ['settlement', 40000, ['noted']],
-      ['refund', 10000, ['share']],
+    expect(options.map((o) => [o.kind, o.pendingCents, o.debts.map((d) => d.id)])).toEqual([
+      ['owed', 50000, ['noted', 'share']],
     ])
   })
 
   it('expenses pay what you owe', () => {
-    expect(paymentOptions(debts, 'ana', 'expense').map((o) => o.cls)).toEqual(['i_owe_expense'])
+    expect(paymentOptions(debts, 'ana', 'expense').map((o) => o.kind)).toEqual(['i_owe_expense'])
   })
 })
 
@@ -266,7 +265,7 @@ describe('paymentSuggestion', () => {
 
   it('suggests the person a remembered sender belongs to, whatever the amount', () => {
     const s = paymentSuggestion(income(25000, '  Remitente UNO '), open, senders, people)
-    expect(s).toMatchObject({ reason: 'sender', cls: 'refund', pendingCents: 35000 })
+    expect(s).toMatchObject({ reason: 'sender', kind: 'owed', pendingCents: 35000, leftCents: 0 })
     expect(s?.person.name).toBe('Persona Uno')
     expect(s?.allocations).toEqual([
       { debtId: 'ana-dinner', amountCents: 20000 },
@@ -276,26 +275,34 @@ describe('paymentSuggestion', () => {
 
   it('suggests the debt whose pending amount matches exactly', () => {
     const s = paymentSuggestion(income(15000), open, [], people)
-    expect(s).toMatchObject({ reason: 'amount', cls: 'refund' })
+    expect(s).toMatchObject({ reason: 'amount', kind: 'owed' })
     expect(s?.allocations).toEqual([{ debtId: 'ana-lunch', amountCents: 15000 }])
   })
 
-  it('suggests a person whose total in one class matches', () => {
+  it('suggests a person whose total matches, of one class or of everything', () => {
     const s = paymentSuggestion(income(35000), open, [], people)
     expect(s?.person.id).toBe('ana')
     expect(s?.allocations).toHaveLength(2)
+    expect(paymentSuggestion(income(107000), open, [], people)).toMatchObject({
+      person: { id: 'beto' },
+      allocations: [{ amountCents: 100000 }, { amountCents: 7000 }],
+    })
   })
 
-  it('keeps each payment in one class', () => {
+  it('says what a remembered sender paid on top of their debts', () => {
+    expect(paymentSuggestion(income(40000, 'remitente uno'), open, senders, people)?.leftCents).toBe(5000)
+  })
+
+  it('matches a debt without a movement by its exact amount', () => {
     expect(paymentSuggestion(income(7000), open, [], people)).toMatchObject({
-      cls: 'settlement',
+      kind: 'owed',
       allocations: [{ debtId: 'beto-old', amountCents: 7000 }],
     })
   })
 
   it('matches expenses against what you owe', () => {
     const s = paymentSuggestion({ type: 'expense', amount_cents: 25000, merchant: null }, open, [], people)
-    expect(s).toMatchObject({ cls: 'i_owe_expense', allocations: [{ debtId: 'i-owe-ana' }] })
+    expect(s).toMatchObject({ kind: 'i_owe_expense', allocations: [{ debtId: 'i-owe-ana' }] })
   })
 
   it('suggests nothing without a match, for transfers or without an amount', () => {

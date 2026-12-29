@@ -1677,6 +1677,49 @@ input.edit-row__name::placeholder {
   margin-top: 2px;
 }
 
+/* How a payment spreads: a mark and the debt on the left, its amount on the right. */
+.spread-row {
+  gap: 8px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.spread-row__label {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+/* The native checkbox lies invisible over the label; the mark shows its state. */
+.spread-row__check {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+.spread-row__check:focus-visible + .select-mark {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.surplus-amount {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-sheet__header {
+  text-align: center;
+}
+
 /* ---------- Share what a person owes you ---------- */
 
 /* Two controls at the right of a header: share and "Editar". */

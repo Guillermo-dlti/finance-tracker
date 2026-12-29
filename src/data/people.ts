@@ -6,6 +6,7 @@ import type {
   DebtBalance,
   DebtDirection,
   DebtPayment,
+  IncomePart,
   IOweKind,
   Person,
   PersonBalance,
@@ -351,6 +352,8 @@ export interface SaveWithDebtsInput {
   shares?: ShareInput[]
   /** Replaces the debts the movement pays; undefined leaves them as they are. */
   payments?: PaymentInput[]
+  /** Replaces the parts of the income that count in another category; undefined leaves them. */
+  incomeParts?: IncomePart[]
   /** Only update while the movement has this status (confirming from review). */
   fromStatus?: 'pending_review'
   /** Remember the movement's sender for the person it pays ("Recordar esta cuenta"). */
@@ -369,6 +372,7 @@ export function useSaveTransactionWithDebts() {
       fields,
       shares,
       payments,
+      incomeParts,
       fromStatus,
       rememberSender = false,
     }: SaveWithDebtsInput) => {
@@ -380,6 +384,8 @@ export function useSaveTransactionWithDebts() {
         p_payments: payments,
         p_from_status: fromStatus,
         p_remember_sender: rememberSender,
+        // Undefined is not sent, so a payment without parts needs nothing new.
+        p_income_parts: incomeParts,
       })
       if (error) throw error
       if (!id && fields.account_id) localStorage.setItem(LAST_ACCOUNT_KEY, fields.account_id)

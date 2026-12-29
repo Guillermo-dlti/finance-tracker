@@ -6,11 +6,11 @@ import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import type { Category, DebtBalance, DebtPayment } from '../../lib/types'
 import {
   allocatePayment,
-  debtClass,
   paymentCategoryId,
+  paymentKind,
   paymentOptions,
   type AllocationResult,
-  type DebtClass,
+  type PaymentKind,
   type PaymentOption,
 } from './debts'
 
@@ -92,7 +92,7 @@ export function candidateDebts(
 /** Who and which kind of debt a movement pays. */
 export interface PaymentChoice {
   personId: string
-  cls: DebtClass
+  kind: PaymentKind
 }
 
 /** The choice a movement being edited already has (its first paid debt). */
@@ -101,14 +101,14 @@ export function paymentChoiceFromDb(
   ownPayments: DebtPayment[],
 ): PaymentChoice | null {
   const debt = ownPaidDebts.find((d) => ownPayments.some((p) => p.debt_id === d.id))
-  return debt ? { personId: debt.person_id, cls: debtClass(debt) } : null
+  return debt ? { personId: debt.person_id, kind: paymentKind(debt) } : null
 }
 
 export interface PaymentPlan extends AllocationResult {
   option: PaymentOption
 }
 
-/** How the movement's amount pays the chosen person's debts of the chosen class. */
+/** How an amount pays the chosen person's debts of the chosen kind, oldest first. */
 export function paymentPlan(
   choice: PaymentChoice | null,
   candidates: DebtBalance[],
@@ -116,12 +116,12 @@ export function paymentPlan(
   amountCents: number | null,
 ): PaymentPlan | null {
   if (!choice) return null
-  const option = paymentOptions(candidates, choice.personId, type).find((o) => o.cls === choice.cls)
+  const option = paymentOptions(candidates, choice.personId, type).find((o) => o.kind === choice.kind)
   if (!option) return null
   return { option, ...allocatePayment(amountCents ?? 0, option.debts) }
 }
 
-export function paymentsToDb(plan: PaymentPlan): PaymentInput[] {
+export function paymentsToDb(plan: Pick<PaymentPlan, 'allocations'>): PaymentInput[] {
   return plan.allocations.map((a) => ({ debt_id: a.debtId, amount_cents: a.amountCents }))
 }
 
@@ -169,8 +169,10 @@ export function resolvePrefill(
   const [first] = paymentOptions(openDebts, prefill.personId, prefill.type)
   return {
     type: prefill.type,
-    categoryId: first ? paymentCategoryId(first.cls, first.debts, categories) : null,
+    // What an income pays decides its category (incomePaymentFields).
+    categoryId:
+      first && first.kind !== 'owed' ? paymentCategoryId(first.kind, first.debts, categories) : null,
     shares: [],
-    payment: first ? { personId: prefill.personId, cls: first.cls } : null,
+    payment: first ? { personId: prefill.personId, kind: first.kind } : null,
   }
 }

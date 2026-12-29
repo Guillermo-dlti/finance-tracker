@@ -32,6 +32,7 @@ const categories = [
   category('cat-loans', 'Préstamos', 'expense', { role: 'loans' }),
   category('cat-pay', 'Pago de deuda', 'expense', { role: 'debt_settlement' }),
   category('cat-salary', 'Sueldo', 'income'),
+  category('cat-other', 'Otros ingresos', 'income'),
   category('cat-refund', 'Reembolso', 'income', { is_refund: true }),
   category('cat-collect', 'Cobro de deuda', 'income', { role: 'debt_settlement' }),
 ]
@@ -276,9 +277,10 @@ describe('Pago de deuda', () => {
     await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
     await typeAmount(user, '250')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'ana')
-    expect(screen.getByRole('button', { name: /Categoría \(por el pago\): Reembolso/ })).toBeInTheDocument()
-    expect(screen.getByText('Cena de prueba · $200.00')).toBeInTheDocument()
-    expect(screen.getByText('Comida de prueba · $50.00')).toBeInTheDocument()
+    // The debts decide the category: there is none to choose.
+    expect(screen.queryByRole('button', { name: /^Categoría/ })).toBeNull()
+    expect(paid('Cena de prueba')).toHaveValue('200.00')
+    expect(paid('Comida de prueba')).toHaveValue('50.00')
     expect(screen.getByText('Queda pendiente $100.00')).toBeInTheDocument()
     await save(user)
     expect(onSubmit).toHaveBeenCalledWith(
@@ -297,6 +299,123 @@ describe('Pago de deuda', () => {
         ],
       },
     )
+  })
+
+  const paid = (title: string) =>
+    screen.getByRole('textbox', { name: new RegExp(`^Cuánto va a ${title}`) })
+
+  // Persona Uno owes 200.00 of the dinner, 150.00 of the lunch and this one.
+  const mixedDebts = [
+    ...openDebts,
+    debt('ana-noted', { transaction_id: null, amount_cents: 40000, occurred_on: '2026-12-03', description: 'Anotada' }),
+  ]
+  async function payAs(user: ReturnType<typeof userEvent.setup>, amount: string) {
+    await user.click(screen.getByRole('radio', { name: 'Ingreso' }))
+    await typeAmount(user, amount)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), 'ana')
+  }
+
+  it('two debts of expenses with money left over: income by default, or the category you choose', async () => {
+    const { onSubmit, user } = setup({ openDebts })
+    await payAs(user, '400')
+    expect(screen.getByRole('heading', { name: 'Sobrante' })).toBeInTheDocument()
+    expect(screen.getByText('$50.00')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Categoría del sobrante: Otros ingresos' })).toBeInTheDocument()
+    await save(user)
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        amount_cents: 40000,
+        category_id: 'cat-refund',
+        refund_splits: [
+          { category_id: 'cat-food', amount_cents: 20000 },
+          { category_id: 'cat-fun', amount_cents: 15000 },
+        ],
+      }),
+      {
+        payments: [
+          { debt_id: 'dinner', amount_cents: 20000 },
+          { debt_id: 'lunch', amount_cents: 15000 },
+        ],
+        incomeParts: [{ category_id: 'cat-other', amount_cents: 5000 }],
+      },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Categoría del sobrante: Otros ingresos' }))
+    await user.click(screen.getByRole('option', { name: 'Sueldo' }))
+    await save(user)
+    expect(onSubmit.mock.lastCall?.[1].incomeParts).toEqual([{ category_id: 'cat-salary', amount_cents: 5000 }])
+  })
+
+  it('mixed debts: the one without a movement stays out of the refund', async () => {
+    const { onSubmit, user } = setup({ openDebts: mixedDebts })
+    await payAs(user, '750')
+    expect(screen.getByText('Queda saldado')).toBeInTheDocument()
+    await save(user)
+    const [input, debts] = onSubmit.mock.calls[0]
+    expect(input.refund_splits).toEqual([
+      { category_id: 'cat-food', amount_cents: 20000 },
+      { category_id: 'cat-fun', amount_cents: 15000 },
+    ])
+    expect(debts.incomeParts).toEqual([{ category_id: 'cat-collect', amount_cents: 40000 }])
+  })
+
+  it('the spread can be changed by hand, and always adds up', async () => {
+    const { onSubmit, user } = setup({ openDebts: mixedDebts })
+    await payAs(user, '300')
+    expect(paid('Anotada')).toHaveValue('')
+    // Unmarking the dinner sends its money to the next debts.
+    await user.click(screen.getByRole('checkbox', { name: /Cena de prueba/ }))
+    expect(paid('Comida de prueba')).toHaveValue('150.00')
+    expect(paid('Anotada')).toHaveValue('150.00')
+    await user.clear(paid('Anotada'))
+    await user.type(paid('Anotada'), '100')
+    expect(screen.getByText('$50.00')).toBeInTheDocument()
+    await save(user)
+    expect(onSubmit.mock.calls[0][1]).toEqual({
+      payments: [
+        { debt_id: 'lunch', amount_cents: 15000 },
+        { debt_id: 'ana-noted', amount_cents: 10000 },
+      ],
+      incomeParts: [
+        { category_id: 'cat-collect', amount_cents: 10000 },
+        { category_id: 'cat-other', amount_cents: 5000 },
+      ],
+    })
+    await user.click(screen.getByRole('button', { name: 'Reparto automático' }))
+    expect(paid('Cena de prueba')).toHaveValue('200.00')
+  })
+
+  it('does not save more on a debt than it has pending', async () => {
+    const { onSubmit, user } = setup({ openDebts })
+    await payAs(user, '400')
+    await user.clear(paid('Cena de prueba'))
+    await user.type(paid('Cena de prueba'), '250')
+    await save(user)
+    expect(screen.getByRole('alert')).toHaveTextContent('solo le faltan $200.00')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('unlinking a payment takes its parts away', async () => {
+    const initial = {
+      id: 'tx-pay', type: 'income', amount_cents: 25000, occurred_on: '2026-12-10', account_id: 'acc-debit',
+      to_account_id: null, category_id: 'cat-refund', description: null, merchant: null, note: null,
+      budget_month: null,
+      refund_splits: [{ category_id: 'cat-food', amount_cents: 20000 }],
+      income_parts: [{ category_id: 'cat-salary', amount_cents: 5000 }],
+    } as unknown as Transaction
+    const paidDinner = debt('dinner', { amount_cents: 20000, paid_cents: 20000 })
+    const { onSubmit, user } = setup({
+      initial,
+      initialDebts: {
+        shares: [],
+        payments: [{ id: 'p', user_id: 'u', debt_id: 'dinner', transaction_id: 'tx-pay', amount_cents: 20000, created_at: NOW }],
+        paidDebts: [paidDinner],
+      },
+    })
+    expect(screen.getByRole('button', { name: 'Categoría del sobrante: Sueldo' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), '')
+    await save(user)
+    expect(onSubmit.mock.calls[0][1]).toEqual({ payments: [], incomeParts: [] })
   })
 
   it('a payment of a debt noted without a movement goes to "Cobro de deuda"', async () => {
@@ -367,8 +486,9 @@ describe('Pago de deuda', () => {
     expect(screen.getByRole('combobox', { name: 'Te pagó' })).toHaveValue('ana')
     // It already paid her: the sender was settled when it was linked.
     expect(screen.queryByRole('switch')).toBeNull()
-    // The 30000 pays the dinner's 30000 pending (20000 back from this payment + 10000).
-    expect(screen.getByText('Cena de prueba · $300.00')).toBeInTheDocument()
+    // It opens as it was saved: 200.00 to the dinner, the rest still a refund.
+    expect(paid('Cena de prueba')).toHaveValue('200.00')
+    expect(screen.getByRole('button', { name: 'Categoría del sobrante: Reembolso' })).toBeInTheDocument()
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Te pagó' }), '')
     await save(user)

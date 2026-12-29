@@ -7,6 +7,15 @@ import type { PaymentInput, ShareInput, TransactionDebts } from '../../data/peop
 import { formatDayHeading } from '../../lib/dates'
 import { centsToInput, parseAmountToCents } from '../../lib/money'
 import { PaymentFields } from '../people/PaymentFields'
+import { PersonPaymentFields } from '../people/PersonPaymentFields'
+import {
+  debtsOwedBy,
+  editsFor,
+  newPaymentDraft,
+  planPersonPayment,
+  surplusFromDb,
+  type PersonPaymentDraft,
+} from '../people/personPayment'
 import { ShareFields } from '../people/ShareFields'
 import { senderMemory } from '../people/senderMemory'
 import {
@@ -21,12 +30,12 @@ import {
   type ShareRow,
 } from '../people/debtEntry'
 import {
-  addSplits,
   categoryFitsClass,
   debtSplits,
   paymentCategoryId,
   paymentOptions,
   removeSplits,
+  type PaymentKind,
 } from '../people/debts'
 import { AmountReadout } from './AmountReadout'
 import { keyFromKeyboard, pressKey, type PadKey } from './keypad'
@@ -40,8 +49,10 @@ import {
   type Account,
   type Category,
   type DebtBalance,
+  type IncomePart,
   type Person,
   type PersonSender,
+  type RefundSplit,
   type Transaction,
   type TransactionInput,
   type TransactionType,
@@ -56,6 +67,8 @@ export interface DebtChanges {
   shares?: ShareInput[]
   /** The debts the movement pays; replaces what was there. */
   payments?: PaymentInput[]
+  /** Parts of the payment that count in another category; replaces what was there. */
+  incomeParts?: IncomePart[]
   /** Remember the movement's sender for the person it pays. */
   rememberSender?: boolean
 }
@@ -142,8 +155,12 @@ export function TransactionForm({
       ? [...shareRowsFromDb(initialDebts.shares), ...(prefill?.shares ?? [])]
       : (prefill?.shares ?? []),
   )
-  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice | null>(() =>
+  const [initialChoice] = useState<PaymentChoice | null>(() =>
     initialDebts ? paymentChoiceFromDb(ownPaidDebts, ownPayments) : (prefill?.payment ?? null),
+  )
+  // What you pay someone (expenses)…
+  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice | null>(
+    initialChoice?.kind === 'owed' ? null : initialChoice,
   )
   // The "Recordar esta cuenta" switch, once touched, for that person.
   const [rememberChoice, setRememberChoice] = useState<{ personId: string; on: boolean } | null>(
@@ -157,6 +174,26 @@ export function TransactionForm({
       ownPaidDebts,
     )
     return splitRowsFromDb(removeSplits(saved, fromPayments))
+  })
+
+  // …and what someone pays you (incomes): a saved one opens as it was spread.
+  const [personPayment, setPersonPayment] = useState<PersonPaymentDraft | null>(() => {
+    if (initialChoice?.kind !== 'owed') return null
+    const draft = newPaymentDraft(initialChoice.personId)
+    if (!initial) return draft
+    const surplus = surplusFromDb(initial, ownPayments, categories)
+    return {
+      ...draft,
+      edits: editsFor(
+        initial.amount_cents,
+        debtsOwedBy(candidates, draft.personId),
+        ownPayments.map((p) => ({ debtId: p.debt_id, amountCents: p.amount_cents })),
+      ),
+      surplusCategoryId: surplus?.categoryId ?? undefined,
+      surplusMonth: surplus?.budgetMonth ?? null,
+      refundMonth: budgetMonth,
+      splitRows,
+    }
   })
 
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -207,12 +244,22 @@ export function TransactionForm({
   const accountId = selectedAccountId ?? resolvedDefault
 
   const cents = parseAmountToCents(amount)
-  const payType = type === 'transfer' ? null : type
-  const plan = payType ? paymentPlan(paymentChoice, candidates, payType, cents) : null
+  // A payment from a person decides the category by itself (personPlan).
+  const personPlan =
+    type === 'income' && personPayment
+      ? planPersonPayment(personPayment, {
+          amountCents: cents,
+          date: occurredOn || today,
+          candidates,
+          categories,
+          refundCategoryId: categoryId,
+        })
+      : null
+  const plan = type === 'expense' ? paymentPlan(paymentChoice, candidates, 'expense', cents) : null
+  const payingId = personPlan ? personPayment?.personId : plan ? paymentChoice?.personId : undefined
   // "Recordar esta cuenta": only when an imported movement starts paying a
   // person; changing the payments of one that already paid keeps the choice.
-  const payingPerson =
-    plan && !hadPayments ? people.find((p) => p.id === paymentChoice?.personId) : undefined
+  const payingPerson = hadPayments ? undefined : people.find((p) => p.id === payingId)
   const memory = payingPerson
     ? senderMemory(initial?.merchant, payingPerson, senders, people, senderOtherMovements)
     : null
@@ -221,9 +268,6 @@ export function TransactionForm({
       ? rememberChoice.on
       : memory.defaultOn
     : false
-  const fromPayments =
-    plan?.option.cls === 'refund' ? debtSplits(plan.allocations, candidates) : []
-  const fromPaymentsCents = fromPayments.reduce((sum, s) => sum + s.amount_cents, 0)
   const category = categories.find((c) => c.id === categoryId)
   const isLoan = type === 'expense' && category?.role === 'loans'
   const showShares = type === 'expense' && !plan
@@ -240,7 +284,7 @@ export function TransactionForm({
           .filter(keep(categoryId))
           .filter((c) =>
             plan
-              ? categoryFitsClass(plan.option.cls, c)
+              ? categoryFitsClass(planClass(plan.option.kind), c)
               : c.role !== 'debt_settlement' || c.id === categoryId,
           )
   const isRefund = type === 'income' && Boolean(category?.is_refund)
@@ -248,7 +292,10 @@ export function TransactionForm({
   function changeType(next: TransactionType) {
     setType(next)
     setValidationError(null)
-    if (next !== type) setPaymentChoice(null)
+    if (next !== type) {
+      setPaymentChoice(null)
+      setPersonPayment(null)
+    }
     if (next === 'transfer' || categories.find((c) => c.id === categoryId)?.kind !== next) {
       setCategoryId(null)
     }
@@ -257,12 +304,27 @@ export function TransactionForm({
   function choosePayment(choice: PaymentChoice | null) {
     setPaymentChoice(choice)
     setValidationError(null)
-    if (!choice || !payType) return
-    if (categoryFitsClass(choice.cls, category)) return
-    const option = paymentOptions(candidates, choice.personId, payType).find(
-      (o) => o.cls === choice.cls,
+    if (!choice) return
+    const cls = planClass(choice.kind)
+    if (categoryFitsClass(cls, category)) return
+    const option = paymentOptions(candidates, choice.personId, 'expense').find(
+      (o) => o.kind === choice.kind,
     )
-    setCategoryId(paymentCategoryId(choice.cls, option?.debts ?? [], categories))
+    setCategoryId(paymentCategoryId(cls, option?.debts ?? [], categories))
+  }
+
+  function changePersonPayment(draft: PersonPaymentDraft | null) {
+    setPersonPayment(draft)
+    setValidationError(null)
+    // "Cobro de deuda" is only for payments: without one, choose again.
+    if (!draft && category?.role === 'debt_settlement') setCategoryId(null)
+  }
+
+  const remembering = {
+    senderMemory: memory,
+    rememberSender: remember,
+    onRememberSenderChange: (on: boolean) =>
+      payingPerson && setRememberChoice({ personId: payingPerson.id, on }),
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -278,7 +340,7 @@ export function TransactionForm({
       if (toAccountId === accountId) {
         return setValidationError('La cuenta destino debe ser distinta.')
       }
-    } else if (!categoryId) {
+    } else if (!categoryId && !personPlan) {
       return setValidationError('Elige una categoría.')
     }
     if (!occurredOn) return setValidationError('Elige una fecha.')
@@ -295,21 +357,34 @@ export function TransactionForm({
 
     if (plan) {
       if (plan.allocations.length === 0) return setValidationError('Escribe el monto del pago.')
-      if (!categoryFitsClass(plan.option.cls, category)) {
+      if (!categoryFitsClass(planClass(plan.option.kind), category)) {
         return setValidationError('La categoría no corresponde a la deuda que pagas.')
       }
       debts.payments = paymentsToDb(plan)
+      if (remember) debts.rememberSender = true
+    } else if (personPlan) {
+      if ('error' in personPlan.result) return setValidationError(personPlan.result.error)
+      debts.payments = paymentsToDb(personPlan.result)
       if (remember) debts.rememberSender = true
     } else if (hadPayments) {
       debts.payments = []
     }
 
-    let refundSplits = isRefund ? fromPayments : []
-    if (isRefund) {
-      const split = splitsToDb(splitRows, cents - fromPaymentsCents)
-      if ('error' in split) return setValidationError(split.error)
-      refundSplits = addSplits(split.splits, fromPayments)
+    let budget = {
+      category_id: type === 'transfer' ? null : categoryId,
+      budget_month: type === 'income' ? resolveBudgetMonth(occurredOn, isRefund, budgetMonth) : null,
+      refund_splits: [] as RefundSplit[],
     }
+    let parts: IncomePart[] = []
+    if (personPlan && 'fields' in personPlan.result) {
+      budget = personPlan.result.fields
+      parts = personPlan.result.parts
+    } else if (isRefund) {
+      const split = splitsToDb(splitRows, cents)
+      if ('error' in split) return setValidationError(split.error)
+      budget.refund_splits = split.splits
+    }
+    if (parts.length > 0 || (initial?.income_parts?.length ?? 0) > 0) debts.incomeParts = parts
 
     setValidationError(null)
     onSubmit(
@@ -319,11 +394,9 @@ export function TransactionForm({
         occurred_on: occurredOn,
         account_id: accountId,
         to_account_id: type === 'transfer' ? toAccountId : null,
-        category_id: type === 'transfer' ? null : categoryId,
         description: description.trim() || null,
         note: note.trim() || null,
-        budget_month: type === 'income' ? resolveBudgetMonth(occurredOn, isRefund, budgetMonth) : null,
-        refund_splits: refundSplits,
+        ...budget,
       },
       debts,
     )
@@ -365,7 +438,7 @@ export function TransactionForm({
 
       <div className="quick-entry__scroll" {...pad.rowsProps}>
         <div className="group">
-          {type !== 'transfer' && (
+          {type !== 'transfer' && !personPlan && (
             <CategoryRow
               note={plan ? 'por el pago' : undefined}
               options={categoryOptions}
@@ -418,24 +491,33 @@ export function TransactionForm({
           />
         )}
 
-        {payType && !(type === 'expense' && shareRows.length > 0) && (
+        {type === 'expense' && shareRows.length === 0 && (
           <PaymentFields
-            type={payType}
             people={people}
             candidates={candidates}
             categoriesById={categoriesById}
             choice={paymentChoice}
             plan={plan}
             onChange={choosePayment}
-            senderMemory={memory}
-            rememberSender={remember}
-            onRememberSenderChange={(on) =>
-              payingPerson && setRememberChoice({ personId: payingPerson.id, on })
-            }
+            {...remembering}
           />
         )}
 
-        {type === 'income' && categoryId && (
+        {type === 'income' && (
+          <PersonPaymentFields
+            people={people}
+            candidates={candidates}
+            categories={categories}
+            recentCategoryIds={recentCategoryIds}
+            date={occurredOn || today}
+            draft={personPayment}
+            plan={personPlan}
+            onChange={changePersonPayment}
+            {...remembering}
+          />
+        )}
+
+        {type === 'income' && categoryId && !personPlan && (
           <IncomeBudgetFields
             idPrefix="tx"
             date={occurredOn || today}
@@ -443,7 +525,7 @@ export function TransactionForm({
             budgetMonth={budgetMonth}
             onBudgetMonthChange={setBudgetMonth}
             categories={categories}
-            refundCents={cents === null ? null : cents - fromPaymentsCents}
+            refundCents={cents}
             splits={splitRows}
             onSplitsChange={setSplitRows}
           />
@@ -474,6 +556,9 @@ export function TransactionForm({
     </form>
   )
 }
+
+/** The class behind a kind of expense payment (what you owe). */
+const planClass = (kind: PaymentKind) => (kind === 'i_owe_borrowed' ? kind : 'i_owe_expense')
 
 /** "Hoy", "Ayer", "Jueves 10 dic"; with the year when it is not this one. */
 function dateText(date: string, today: string): string {

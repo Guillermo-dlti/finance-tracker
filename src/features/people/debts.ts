@@ -11,7 +11,8 @@
 //   i_owe_expense   you owe "un gasto mío": an expense in its category
 //   i_owe_borrowed  you owe "me prestaron dinero": an expense in "Pago de
 //                   deuda", which does not count in the budget
-// A payment covers debts of one class only.
+// An income may pay debts of both of its classes at once, each part by its own
+// rule (see personPayment.ts); an expense pays debts of one class only.
 
 import { formatCents } from '../../lib/money'
 import type {
@@ -34,9 +35,12 @@ export function debtClass(debt: ClassFields): DebtClass {
   return debt.i_owe_kind === 'borrowed' ? 'i_owe_borrowed' : 'i_owe_expense'
 }
 
-/** The movement type that pays a class: incomes collect, expenses pay. */
-export function paymentType(cls: DebtClass): 'income' | 'expense' {
-  return cls === 'refund' || cls === 'settlement' ? 'income' : 'expense'
+/** The debts one movement can pay together: everything owed to you, or one class of what you owe. */
+export type PaymentKind = 'owed' | 'i_owe_expense' | 'i_owe_borrowed'
+
+export function paymentKind(debt: ClassFields): PaymentKind {
+  const cls = debtClass(debt)
+  return cls === 'refund' || cls === 'settlement' ? 'owed' : cls
 }
 
 /** The debt direction a movement type can pay. */
@@ -62,7 +66,7 @@ export interface AllocationResult {
 
 /**
  * Spreads a payment over debts, oldest first, without paying any debt more
- * than what is pending. The debts should share a class.
+ * than what is pending. The debts should share a kind.
  */
 export function allocatePayment(amountCents: number, debts: DebtBalance[]): AllocationResult {
   let left = Math.max(0, amountCents)
@@ -78,15 +82,15 @@ export function allocatePayment(amountCents: number, debts: DebtBalance[]): Allo
 }
 
 export interface PaymentOption {
-  cls: DebtClass
-  /** Open debts of the person in this class, oldest first. */
+  kind: PaymentKind
+  /** Open debts of the person of this kind, oldest first. */
   debts: DebtBalance[]
   pendingCents: number
 }
 
 /**
- * What a movement of this type could pay to a person: one option per class
- * with open debts, the class of the oldest open debt first.
+ * What a movement of this type could pay to a person: one option per kind
+ * with open debts, the kind of the oldest open debt first.
  */
 export function paymentOptions(
   debts: DebtBalance[],
@@ -97,13 +101,13 @@ export function paymentOptions(
   const open = debts
     .filter((d) => d.person_id === personId && d.direction === direction && d.pending_cents > 0)
     .sort(byAge)
-  const options = new Map<DebtClass, PaymentOption>()
+  const options = new Map<PaymentKind, PaymentOption>()
   for (const debt of open) {
-    const cls = debtClass(debt)
-    const option = options.get(cls) ?? { cls, debts: [], pendingCents: 0 }
+    const kind = paymentKind(debt)
+    const option = options.get(kind) ?? { kind, debts: [], pendingCents: 0 }
     option.debts.push(debt)
     option.pendingCents += debt.pending_cents
-    options.set(cls, option)
+    options.set(kind, option)
   }
   return [...options.values()]
 }
@@ -216,20 +220,30 @@ export function senderKey(merchant: string | null | undefined): string | null {
   return key ? key : null
 }
 
+const pendingTotal = (debts: DebtBalance[]) => debts.reduce((sum, d) => sum + d.pending_cents, 0)
+
+function byClass(debts: DebtBalance[]): DebtBalance[][] {
+  const groups = new Map<DebtClass, DebtBalance[]>()
+  for (const d of debts) groups.set(debtClass(d), [...(groups.get(debtClass(d)) ?? []), d])
+  return [...groups.values()]
+}
+
 export interface PaymentSuggestion {
   person: Person
-  cls: DebtClass
+  kind: PaymentKind
   allocations: Allocation[]
-  /** What the person owes in that class before this payment. */
+  /** What the person owes (or you owe them) of that kind before this payment. */
   pendingCents: number
+  /** What the movement brings on top of those debts. */
+  leftCents: number
   reason: 'sender' | 'amount'
 }
 
 /**
  * "¿Es el pago de {nombre}?": a movement in review that looks like the payment of
  * an open debt, because its sender is remembered for a person with open debts
- * (any amount), or because its amount is exactly what one debt, or everything
- * a person owes in one class, still has pending.
+ * (any amount), or because its amount is exactly what one debt, everything a
+ * person owes, or everything of one class, still has pending.
  */
 export function paymentSuggestion(
   tx: Pick<ReviewTransaction, 'type' | 'amount_cents' | 'merchant'>,
@@ -248,7 +262,15 @@ export function paymentSuggestion(
   ): PaymentSuggestion | null => {
     const person = peopleById.get(personId)
     if (!person) return null
-    return { person, cls: option.cls, allocations, pendingCents: option.pendingCents, reason }
+    const paid = allocations.reduce((sum, a) => sum + a.amountCents, 0)
+    return {
+      person,
+      kind: option.kind,
+      allocations,
+      pendingCents: option.pendingCents,
+      leftCents: amount - paid,
+      reason,
+    }
   }
 
   const key = senderKey(tx.merchant)
@@ -266,7 +288,7 @@ export function paymentSuggestion(
   const exact = open.find((d) => d.pending_cents === amount)
   if (exact) {
     const option = paymentOptions(openDebts, exact.person_id, tx.type).find(
-      (o) => o.cls === debtClass(exact),
+      (o) => o.kind === paymentKind(exact),
     )
     if (option) {
       return suggest(exact.person_id, option, 'amount', [{ debtId: exact.id, amountCents: amount }])
@@ -274,10 +296,13 @@ export function paymentSuggestion(
   }
 
   for (const personId of new Set(open.map((d) => d.person_id))) {
-    const option = paymentOptions(openDebts, personId, tx.type).find(
-      (o) => o.pendingCents === amount,
-    )
-    if (option) return suggest(personId, option, 'amount')
+    for (const option of paymentOptions(openDebts, personId, tx.type)) {
+      const groups = [option.debts, ...byClass(option.debts)]
+      const group = groups.find((debts) => pendingTotal(debts) === amount)
+      if (group) {
+        return suggest(personId, option, 'amount', allocatePayment(amount, group).allocations)
+      }
+    }
   }
 
   return null

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Category, DebtBalance, Person, ReviewTransaction } from '../../lib/types'
 import type { PaymentSuggestion } from '../people/debts'
-import { linkInput, suggestionText } from './debtLink'
+import { likelyPayer, linkInput, needsSpread, suggestionText } from './debtLink'
 
 // Fake test data only.
 const category = (id: string, fields: Partial<Category>): Category =>
@@ -43,27 +43,51 @@ const tx = (fields: Partial<ReviewTransaction>): ReviewTransaction =>
     ...fields,
   }) as ReviewTransaction
 
-const suggestion = (cls: PaymentSuggestion['cls'], debtId: string, cents = 20000): PaymentSuggestion => ({
+const suggestion = (kind: PaymentSuggestion['kind'], debtId: string, cents = 20000): PaymentSuggestion => ({
   person,
-  cls,
+  kind,
   allocations: [{ debtId, amountCents: cents }],
   pendingCents: 30000,
+  leftCents: 0,
   reason: 'amount',
 })
 
 describe('suggestionText', () => {
   it('says what the movement pays of what is pending', () => {
-    expect(suggestionText(suggestion('refund', 'd1'))).toEqual({
+    expect(suggestionText(suggestion('owed', 'd1'))).toEqual({
       title: '¿Es el pago de Persona Uno?',
       detail: '$200.00 de $300.00 pendientes',
     })
   })
 })
 
+describe('money left over', () => {
+  const debts = [debt('d1', { transaction_id: 'tx-dinner', transaction_category_id: 'food' })]
+  const over: PaymentSuggestion = { ...suggestion('owed', 'd1', 30000), leftCents: 5000 }
+
+  it('is said, and goes through the spread to choose its category', () => {
+    expect(suggestionText(over).detail).toBe('$300.00 de $300.00 pendientes · sobran $50.00')
+    expect(needsSpread(over)).toBe(true)
+    expect(linkInput(tx({ amount_cents: 35000 }), over, categories, debts, null)).toHaveProperty('error')
+  })
+})
+
+describe('likelyPayer', () => {
+  const senders = [{ user_id: 'u', sender_key: 'remitente', person_id: 'p1', created_at: '' }]
+  const both = [debt('d1', {}), debt('d2', { person_id: 'p2' })]
+
+  it('is the remembered sender, or the only person who owes you', () => {
+    expect(likelyPayer(' Remitente ', undefined, senders, both)).toBe('p1')
+    expect(likelyPayer('Otro', undefined, senders, both)).toBeNull()
+    expect(likelyPayer('Otro', undefined, senders, [both[1]])).toBe('p2')
+    expect(likelyPayer('Remitente', undefined, senders, [])).toBeNull()
+  })
+})
+
 describe('linkInput', () => {
   it('pays a share back as a refund split to the expense category', () => {
     const debts = [debt('d1', { transaction_id: 'tx-dinner', transaction_category_id: 'food' })]
-    const result = linkInput(tx({}), suggestion('refund', 'd1'), categories, debts, null)
+    const result = linkInput(tx({}), suggestion('owed', 'd1'), categories, debts, null)
     expect(result).toEqual({
       input: {
         id: 'tx-1',
@@ -83,18 +107,18 @@ describe('linkInput', () => {
 
   it('passes on the "Recordar esta cuenta" switch', () => {
     const debts = [debt('d1', { transaction_id: 'tx-dinner', transaction_category_id: 'food' })]
-    const result = linkInput(tx({}), suggestion('refund', 'd1'), categories, debts, null, true)
+    const result = linkInput(tx({}), suggestion('owed', 'd1'), categories, debts, null, true)
     expect(result).toMatchObject({ input: { rememberSender: true } })
   })
 
   it('keeps the card budget month for a refund', () => {
     const debts = [debt('d1', { transaction_id: 'tx-dinner', transaction_category_id: 'food' })]
-    const result = linkInput(tx({}), suggestion('refund', 'd1'), categories, debts, '2026-11')
+    const result = linkInput(tx({}), suggestion('owed', 'd1'), categories, debts, '2026-11')
     expect(result).toMatchObject({ input: { fields: { budget_month: '2026-11-01' } } })
   })
 
   it('collects a debt without a movement in "Cobro de deuda", without splits', () => {
-    const result = linkInput(tx({}), suggestion('settlement', 'd1'), categories, [debt('d1', {})], null)
+    const result = linkInput(tx({}), suggestion('owed', 'd1'), categories, [debt('d1', {})], null)
     expect(result).toMatchObject({ input: { fields: { category_id: 'settle-in', refund_splits: [] } } })
   })
 
@@ -111,7 +135,7 @@ describe('linkInput', () => {
   })
 
   it('says so when the system category is missing', () => {
-    const result = linkInput(tx({}), suggestion('settlement', 'd1'), [categories[0]], [debt('d1', {})], null)
+    const result = linkInput(tx({}), suggestion('owed', 'd1'), [categories[0]], [debt('d1', {})], null)
     expect(result).toHaveProperty('error')
   })
 })

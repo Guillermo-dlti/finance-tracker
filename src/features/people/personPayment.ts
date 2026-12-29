@@ -9,6 +9,7 @@
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import type { Category, DebtBalance, DebtPayment, IncomePart, RefundSplit, Transaction } from '../../lib/types'
 import { resolveBudgetMonth } from '../transactions/budgetMonth'
+import { splitsToDb, type SplitRow } from '../transactions/refundSplits'
 import {
   addSplits,
   allocatePayment,
@@ -262,4 +263,82 @@ export function incomePaymentFields(
     },
     parts,
   }
+}
+
+// ---------------------------------------------------------------------------
+// What the screens edit
+// ---------------------------------------------------------------------------
+
+/** Everything chosen about a payment, apart from its amount and date. */
+export interface PersonPaymentDraft {
+  personId: string
+  edits: DebtEdits
+  /** Category of what is left over; undefined is the default one. */
+  surplusCategoryId?: string
+  surplusMonth: string | null
+  /** "Cuenta para" of the refund. */
+  refundMonth: string | null
+  /** Split by hand of what is left over, when it is a refund. */
+  splitRows: SplitRow[]
+}
+
+export const newPaymentDraft = (personId: string): PersonPaymentDraft => ({
+  personId,
+  edits: {},
+  surplusMonth: null,
+  refundMonth: null,
+  splitRows: [],
+})
+
+export interface PersonPaymentPlan {
+  /** What the person owes, oldest first. */
+  debts: DebtBalance[]
+  spread: Spread
+  surplusCategory: Category | undefined
+  result:
+    | { fields: IncomePaymentFields; parts: IncomePart[]; allocations: Allocation[] }
+    | { error: string }
+}
+
+/** Debts a person has pending with you. */
+export function debtsOwedBy(debts: DebtBalance[], personId: string): DebtBalance[] {
+  return debts
+    .filter((d) => d.person_id === personId && d.direction === 'owed_to_me' && d.pending_cents > 0)
+    .sort(byAge)
+}
+
+/** What a draft means right now: the spread to show and what would be saved. */
+export function planPersonPayment(
+  draft: PersonPaymentDraft,
+  context: {
+    amountCents: number | null
+    date: string
+    candidates: DebtBalance[]
+    categories: Category[]
+    refundCategoryId?: string | null
+  },
+): PersonPaymentPlan {
+  const { amountCents, date, categories } = context
+  const debts = debtsOwedBy(context.candidates, draft.personId)
+  const spread = spreadPayment(amountCents, debts, draft.edits)
+  const surplusId = draft.surplusCategoryId ?? defaultSurplusCategoryId(categories)
+  const surplusCategory = categories.find((c) => c.id === surplusId)
+  const plan = { debts, spread, surplusCategory }
+  if (spread.error) return { ...plan, result: { error: spread.error } }
+
+  const splitByHand = spread.leftCents > 0 && Boolean(surplusCategory?.is_refund)
+  const split = splitByHand ? splitsToDb(draft.splitRows, spread.leftCents) : { splits: [] }
+  if ('error' in split) return { ...plan, result: split }
+  const built = incomePaymentFields({
+    amountCents: amountCents ?? 0,
+    date,
+    allocations: spread.allocations,
+    debts,
+    categories,
+    refundCategoryId: context.refundCategoryId,
+    budgetMonth: draft.refundMonth,
+    surplus: { categoryId: surplusCategory?.id ?? null, budgetMonth: draft.surplusMonth },
+    surplusSplits: split.splits,
+  })
+  return { ...plan, result: 'error' in built ? built : { ...built, allocations: spread.allocations } }
 }

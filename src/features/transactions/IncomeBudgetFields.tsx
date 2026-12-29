@@ -34,26 +34,15 @@ export function IncomeBudgetFields({
   splits: SplitRow[]
   onSplitsChange: (rows: SplitRow[]) => void
 }) {
-  const options = budgetMonthOptions(date, isRefund)
-  const auto = autoBudgetMonth(date, 'income', isRefund)
-  const selected = budgetMonth && options.includes(budgetMonth) ? budgetMonth : auto
-
   return (
     <>
       <div className="group">
-        <div className="row field-row">
-          <span className="row__title" aria-hidden="true">
-            Cuenta para
-          </span>
-          <SegmentedControl
-            className="field-row__segmented"
-            size="small"
-            label="Cuenta para"
-            options={options.map((m) => ({ value: m, label: monthLabel(m) }))}
-            value={selected}
-            onChange={(m) => onBudgetMonthChange(m === auto ? null : m)}
-          />
-        </div>
+        <BudgetMonthRow
+          date={date}
+          isRefund={isRefund}
+          value={budgetMonth}
+          onChange={onBudgetMonthChange}
+        />
       </div>
 
       {isRefund && (
@@ -69,7 +58,42 @@ export function IncomeBudgetFields({
   )
 }
 
-function RefundSplitFields({
+/** "Cuenta para": the budget month of an income or a refund. A grouped-list row. */
+export function BudgetMonthRow({
+  label = 'Cuenta para',
+  date,
+  isRefund,
+  value,
+  onChange,
+}: {
+  /** Accessible name, when there is more than one on screen. */
+  label?: string
+  date: string
+  isRefund: boolean
+  value: string | null
+  onChange: (month: string | null) => void
+}) {
+  const options = budgetMonthOptions(date, isRefund)
+  const auto = autoBudgetMonth(date, 'income', isRefund)
+  const selected = value && options.includes(value) ? value : auto
+  return (
+    <div className="row field-row">
+      <span className="row__title" aria-hidden="true">
+        Cuenta para
+      </span>
+      <SegmentedControl
+        className="field-row__segmented"
+        size="small"
+        label={label}
+        options={options.map((m) => ({ value: m, label: monthLabel(m) }))}
+        value={selected}
+        onChange={(m) => onChange(m === auto ? null : m)}
+      />
+    </div>
+  )
+}
+
+export function RefundSplitFields({
   idPrefix,
   categories,
   refundCents,

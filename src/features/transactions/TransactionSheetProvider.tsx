@@ -79,6 +79,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
           fields: input,
           shares: debts.shares,
           payments: debts.payments,
+          incomeParts: debts.incomeParts,
           rememberSender: debts.rememberSender,
         },
         { onSuccess: close },

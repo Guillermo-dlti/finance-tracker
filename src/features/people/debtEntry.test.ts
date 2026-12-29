@@ -94,13 +94,13 @@ describe('payments', () => {
   })
 
   it('remembers who the movement paid', () => {
-    expect(paymentChoiceFromDb([settledByThis], ownPayments)).toEqual({ personId: 'ana', cls: 'refund' })
+    expect(paymentChoiceFromDb([settledByThis], ownPayments)).toEqual({ personId: 'ana', kind: 'owed' })
     expect(paymentChoiceFromDb([], [])).toBeNull()
   })
 
   it('plans the payment oldest first and turns it into rows to save', () => {
     const candidates = candidateDebts(open, [settledByThis], ownPayments)
-    const plan = paymentPlan({ personId: 'ana', cls: 'refund' }, candidates, 'income', 30000)
+    const plan = paymentPlan({ personId: 'ana', kind: 'owed' }, candidates, 'income', 30000)
     expect(plan?.allocations).toEqual([
       { debtId: 'taxi', amountCents: 5000 },
       { debtId: 'dinner', amountCents: 20000 },
@@ -116,8 +116,8 @@ describe('payments', () => {
 
   it('has no plan without a choice or a matching debt', () => {
     expect(paymentPlan(null, open, 'income', 100)).toBeNull()
-    expect(paymentPlan({ personId: 'ana', cls: 'settlement' }, open, 'income', 100)).toBeNull()
-    expect(paymentPlan({ personId: 'ana', cls: 'refund' }, open, 'expense', 100)).toBeNull()
+    expect(paymentPlan({ personId: 'ana', kind: 'i_owe_borrowed' }, open, 'expense', 100)).toBeNull()
+    expect(paymentPlan({ personId: 'ana', kind: 'owed' }, open, 'expense', 100)).toBeNull()
   })
 })
 
@@ -137,16 +137,16 @@ describe('resolvePrefill', () => {
     })
   })
 
-  it('"Te pagó" pays the class of the oldest open debt, in its category', () => {
+  it('"Te pagó" pays everything they owe; the debts decide the category', () => {
     const open = [
       debt('share', { occurred_on: '2026-12-05' }),
       debt('noted', { transaction_id: null, occurred_on: '2026-11-01' }),
     ]
     expect(resolvePrefill({ kind: 'payment', personId: 'ana', type: 'income' }, categories, open)).toEqual({
       type: 'income',
-      categoryId: 'cat-collect',
+      categoryId: null,
       shares: [],
-      payment: { personId: 'ana', cls: 'settlement' },
+      payment: { personId: 'ana', kind: 'owed' },
     })
   })
 })
