@@ -71,8 +71,13 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
 
   function handleSubmit(input: TransactionInput, debts: DebtChanges) {
     const id = state.editing?.id
-    // Only movements with (or that had) debts go through save_transaction.
-    if (debts.shares !== undefined || debts.payments !== undefined) {
+    // Only movements with (or that had) debts or income parts go through
+    // save_transaction.
+    if (
+      debts.shares !== undefined ||
+      debts.payments !== undefined ||
+      debts.incomeParts !== undefined
+    ) {
       saveWithDebts.mutate(
         {
           id,

@@ -55,6 +55,12 @@ describe('bulkCategoryInput', () => {
     expect(input.refund_splits).toEqual(splits)
   })
 
+  it('drops what was sent elsewhere when a refund stops being one', () => {
+    const t = tx({ type: 'income', income_parts: [{ category_id: 'other', amount_cents: 1000 }] })
+    expect(bulkCategoryInput(t, regular, { is_refund: true }).income_parts).toEqual([])
+    expect(bulkCategoryInput(t, refund, { is_refund: true })).not.toHaveProperty('income_parts')
+  })
+
   it('resets the budget month and drops splits when a refund becomes a regular income', () => {
     const t = tx({
       type: 'income',

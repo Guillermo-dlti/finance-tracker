@@ -12,6 +12,7 @@ import { RememberSenderRow } from '../people/RememberSenderRow'
 import type { SenderMemory } from '../people/senderMemory'
 import { IncomeBudgetFields } from '../transactions/IncomeBudgetFields'
 import { budgetMonthFromDb } from '../transactions/budgetMonth'
+import { leftoverFromDb, planLeftover } from '../transactions/refundLeftover'
 import { splitRowsFromDb, type SplitRow } from '../transactions/refundSplits'
 import {
   TRANSACTION_TYPE_LABELS,
@@ -97,6 +98,7 @@ export function ReviewCard({
   const [categoryId, setCategoryId] = useState<string>(t.category_id ?? '')
   const [budgetMonth, setBudgetMonth] = useState<string | null>(budgetMonthFromDb(t.budget_month))
   const [splitRows, setSplitRows] = useState<SplitRow[]>(splitRowsFromDb(t.refund_splits))
+  const [leftover, setLeftover] = useState(() => leftoverFromDb(t, categories))
   const [validationError, setValidationError] = useState<string | null>(null)
   // Only used when the movement arrived without account.
   const [accountId, setAccountId] = useState('')
@@ -129,8 +131,9 @@ export function ReviewCard({
 
   const current = reviewFields(
     t,
-    { amount, categoryId, budgetMonth, splitRows, accountId },
+    { amount, categoryId, budgetMonth, splitRows, leftover, accountId },
     category,
+    categories,
   )
   // A string, so the report below runs only when the values really change.
   const readyKey = JSON.stringify('fields' in current ? current.fields : null)
@@ -273,6 +276,16 @@ export function ReviewCard({
             refundCents={parseAmountToCents(amount)}
             splits={splitRows}
             onSplitsChange={setSplitRows}
+            leftover={leftover}
+            leftoverPlan={planLeftover(leftover, {
+              isRefund,
+              amountCents: parseAmountToCents(amount),
+              splitRows,
+              date: t.occurred_on,
+              categories,
+            })}
+            onLeftoverChange={setLeftover}
+            recentCategoryIds={recentCategoryIds}
           />
         )}
 

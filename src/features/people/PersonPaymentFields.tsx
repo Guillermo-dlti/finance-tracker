@@ -1,10 +1,10 @@
-import { CategoryRow } from '../../components/CategoryPicker'
 import { SelectRow } from '../../components/FormRows'
 import { Icon } from '../../components/Icon'
 import { formatShortDate } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import type { Category, DebtBalance, Person } from '../../lib/types'
 import { BudgetMonthRow, RefundSplitFields } from '../transactions/IncomeBudgetFields'
+import { SurplusFields } from '../transactions/SurplusFields'
 import { debtSubtitle, debtTitle } from './debtText'
 import { debtClass } from './debts'
 import {
@@ -231,34 +231,19 @@ function Surplus({
 
   return (
     <>
-      <section className="section" aria-labelledby="surplus-title">
-        <div className="section__header">
-          <h3 className="section__title" id="surplus-title">
-            Sobrante
-          </h3>
-          <span className="surplus-amount">{formatCents(spread.leftCents)}</span>
-        </div>
-        <div className="group">
-          <CategoryRow
-            label="Categoría del sobrante"
-            options={surplusCategories(categories, surplusCategory?.id ?? null)}
-            recentIds={recentCategoryIds}
-            value={surplusCategory?.id ?? null}
-            onChange={(surplusCategoryId) => onChange({ ...draft, surplusCategoryId })}
-          />
-          {surplusCategory && !(isRefund && refundShown) && (
-            <BudgetMonthRow
-              label="El sobrante cuenta para"
-              date={date}
-              isRefund={isRefund}
-              value={isRefund ? draft.refundMonth : draft.surplusMonth}
-              onChange={(month) =>
-                onChange(isRefund ? { ...draft, refundMonth: month } : { ...draft, surplusMonth: month })
-              }
-            />
-          )}
-        </div>
-      </section>
+      <SurplusFields
+        amountCents={spread.leftCents}
+        date={date}
+        options={surplusCategories(categories, surplusCategory?.id ?? null)}
+        category={surplusCategory}
+        recentCategoryIds={recentCategoryIds}
+        onCategoryChange={(surplusCategoryId) => onChange({ ...draft, surplusCategoryId })}
+        showMonth={!(isRefund && refundShown)}
+        month={isRefund ? draft.refundMonth : draft.surplusMonth}
+        onMonthChange={(month) =>
+          onChange(isRefund ? { ...draft, refundMonth: month } : { ...draft, surplusMonth: month })
+        }
+      />
       {isRefund && (
         <RefundSplitFields
           idPrefix="surplus"

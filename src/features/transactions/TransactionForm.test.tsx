@@ -433,6 +433,7 @@ describe('TransactionForm', () => {
       expect(first).toHaveValue('1500.00')
       await user.clear(first)
       await user.type(first, '748')
+      await user.click(screen.getByRole('radio', { name: 'Sin asignar' }))
       expect(screen.getByText(/Sin asignar: \$752\.00/)).toBeInTheDocument()
 
       // The second part proposes what is left.
@@ -496,5 +497,125 @@ describe('TransactionForm', () => {
         {},
       )
     })
+  })
+})
+
+describe('TransactionForm: what a refund brings on top of the expense', () => {
+  const withOther = [...categories, category('cat-other-income', 'Otros ingresos', 'income')]
+
+  async function refundOf(amount: string, assigned: string, props: Partial<TransactionFormProps> = {}) {
+    const view = setup({ categories: withOther, ...props })
+    await view.user.click(screen.getByRole('radio', { name: 'Ingreso' }))
+    await typeAmount(view.user, amount)
+    await pickCategory(view.user, 'Reembolso')
+    await view.user.click(screen.getByRole('button', { name: '+ Agregar categoría' }))
+    await view.user.selectOptions(
+      screen.getByRole('combobox', { name: 'Categoría de la parte 1' }),
+      'cat-food',
+    )
+    const part = screen.getByRole('textbox', { name: 'Monto de la parte 1' })
+    await view.user.clear(part)
+    await view.user.type(part, assigned)
+    return view
+  }
+
+  const save = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+  it('more than the expense: the rest is saved as income of the same movement', async () => {
+    const { onSubmit, user } = await refundOf('300', '259')
+
+    expect(screen.getByRole('radio', { name: 'Mandar lo que sobra a…' })).toBeChecked()
+    expect(screen.getByRole('heading', { name: 'Sobrante' })).toBeInTheDocument()
+    expect(screen.getByText('$41.00')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Categoría del sobrante: Otros ingresos' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'El sobrante cuenta para' })).toBeInTheDocument()
+    await save(user)
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount_cents: 30000,
+        category_id: 'cat-refund',
+        refund_splits: [{ category_id: 'cat-food', amount_cents: 25900 }],
+      }),
+      { incomeParts: [{ category_id: 'cat-other-income', amount_cents: 4100 }] },
+    )
+  })
+
+  it.each([
+    ['exactly the expense', '259'],
+    ['less than the expense', '200'],
+  ])('%s: nothing is left to choose', async (_, amount) => {
+    const { onSubmit, user } = await refundOf(amount, amount)
+
+    expect(screen.queryByRole('heading', { name: 'Sobrante' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Sin asignar' })).not.toBeInTheDocument()
+    await save(user)
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        refund_splits: [{ category_id: 'cat-food', amount_cents: Number(amount) * 100 }],
+      }),
+      {},
+    )
+  })
+
+  it('"Sin asignar" leaves the rest in the refund', async () => {
+    const { onSubmit, user } = await refundOf('300', '259')
+    await user.click(screen.getByRole('radio', { name: 'Sin asignar' }))
+
+    expect(screen.getByText(/Sin asignar: \$41\.00/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Sobrante' })).not.toBeInTheDocument()
+    await save(user)
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.anything(), {})
+  })
+
+  const saved = (extra: Partial<Transaction>): Transaction => ({
+    ...base,
+    id: 'tx-9',
+    type: 'income',
+    amount_cents: 30000,
+    occurred_on: '2026-12-12',
+    account_id: 'acc-debit',
+    to_account_id: null,
+    category_id: 'cat-refund',
+    description: null,
+    merchant: null,
+    note: null,
+    status: 'confirmed',
+    source: 'manual',
+    email_message_id: null,
+    sources: [],
+    possible_duplicate_of: null,
+    budget_month: null,
+    refund_splits: [{ category_id: 'cat-food', amount_cents: 25900 }],
+    concept: null,
+    ...extra,
+  })
+
+  it('a saved refund left unassigned opens that way', async () => {
+    const { onSubmit, user } = setup({ categories: withOther, initial: saved({}) })
+
+    expect(screen.getByRole('radio', { name: 'Sin asignar' })).toBeChecked()
+    await save(user)
+    expect(onSubmit).toHaveBeenCalledWith(expect.anything(), {})
+  })
+
+  it('a saved part opens as it was, and can go back to unassigned', async () => {
+    const initial = saved({
+      income_parts: [{ category_id: 'cat-salary', amount_cents: 4100 }],
+    })
+    const { onSubmit, user } = setup({ categories: withOther, initial })
+
+    expect(
+      screen.getByRole('button', { name: 'Categoría del sobrante: Sueldo' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Sin asignar' }))
+    await save(user)
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.anything(), { incomeParts: [] })
   })
 })

@@ -14,8 +14,8 @@ export function commonCategoryKind(transactions: Transaction[]): 'expense' | 'in
 
 /**
  * What to save when a transaction moves to another category in a bulk
- * change: everything else stays as it is. Refund splits only make sense on a
- * refund, and the budget month goes back to automatic when the move turns a
+ * change: everything else stays as it is. Refund splits (and what was left of
+ * them) only make sense on a refund, and the budget month goes back to automatic when the move turns a
  * refund into a regular income or the other way round (their month options
  * differ).
  */
@@ -23,7 +23,7 @@ export function bulkCategoryInput(
   t: Transaction,
   category: Pick<Category, 'id' | 'is_refund'>,
   previous: Pick<Category, 'is_refund'> | undefined,
-): TransactionInput {
+): TransactionInput & { income_parts?: [] } {
   const wasRefund = Boolean(previous?.is_refund)
   const isRefund = t.type === 'income' && category.is_refund
   return {
@@ -37,5 +37,7 @@ export function bulkCategoryInput(
     note: t.note,
     budget_month: t.type === 'income' && wasRefund === isRefund ? t.budget_month : null,
     refund_splits: isRefund ? t.refund_splits : [],
+    // What a refund sent elsewhere comes back with the rest of it.
+    ...(wasRefund && !isRefund && t.income_parts?.length ? { income_parts: [] } : {}),
   }
 }

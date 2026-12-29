@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import type { EmailImport, RefundSplit, ReviewTransaction, Transaction } from '../lib/types'
+import type { EmailImport, IncomePart, RefundSplit, ReviewTransaction, Transaction } from '../lib/types'
 import { accountKeys } from './accounts'
 import { transactionKeys } from './transactions'
 
@@ -133,6 +133,8 @@ export interface ConfirmReviewInput {
   category_id: string | null
   budget_month: string | null
   refund_splits: RefundSplit[]
+  /** What is left of a refund, sent to an income category. */
+  income_parts?: IncomePart[]
   /** Only for a movement that arrived without account (Wallet without mapping). */
   account_id?: string
 }

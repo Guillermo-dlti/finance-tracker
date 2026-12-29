@@ -456,6 +456,7 @@ describe('Pago de deuda', () => {
     const initial = {
       id: 'tx-pay',
       type: 'income',
+      status: 'confirmed',
       amount_cents: 30000,
       occurred_on: '2026-12-10',
       account_id: 'acc-debit',

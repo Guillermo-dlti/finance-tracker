@@ -178,6 +178,21 @@ export function surplusFromDb(
   return null
 }
 
+/** What is left over as a part of the income, in its category and month. */
+export function surplusPart(
+  date: string,
+  categoryId: string,
+  amountCents: number,
+  budgetMonth: string | null,
+): IncomePart {
+  const month = resolveBudgetMonth(date, false, budgetMonth)
+  return {
+    category_id: categoryId,
+    amount_cents: amountCents,
+    ...(month ? { budget_month: month } : {}),
+  }
+}
+
 // ---------------------------------------------------------------------------
 // The movement
 // ---------------------------------------------------------------------------
@@ -245,12 +260,7 @@ export function incomePaymentFields(
     parts.push({ category_id: settlementId!, amount_cents: settlementCents })
   }
   if (surplusCategory && !surplusCategory.is_refund) {
-    const month = resolveBudgetMonth(date, false, surplus.budgetMonth)
-    parts.push({
-      category_id: surplusCategory.id,
-      amount_cents: leftCents,
-      ...(month ? { budget_month: month } : {}),
-    })
+    parts.push(surplusPart(date, surplusCategory.id, leftCents, surplus.budgetMonth))
   }
 
   return {

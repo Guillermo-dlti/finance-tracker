@@ -4,7 +4,9 @@ import { autoBudgetMonth, budgetMonthOptions } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import type { Category } from '../../lib/types'
 import { monthLabel } from './budgetMonth'
+import type { LeftoverDraft, LeftoverPlan } from './refundLeftover'
 import { nextSplitAmount, splitTotal, type SplitRow } from './refundSplits'
+import { SurplusFields } from './SurplusFields'
 
 /**
  * Income-only fields: which budget month it counts for and, for refunds, how
@@ -21,6 +23,10 @@ export function IncomeBudgetFields({
   refundCents,
   splits,
   onSplitsChange,
+  leftover,
+  leftoverPlan,
+  onLeftoverChange,
+  recentCategoryIds,
 }: {
   idPrefix: string
   date: string
@@ -33,7 +39,13 @@ export function IncomeBudgetFields({
   refundCents: number | null
   splits: SplitRow[]
   onSplitsChange: (rows: SplitRow[]) => void
+  leftover: LeftoverDraft
+  /** planLeftover of the draft. */
+  leftoverPlan: LeftoverPlan
+  onLeftoverChange: (draft: LeftoverDraft) => void
+  recentCategoryIds: (string | null)[]
 }) {
+  const { leftCents, options, category } = leftoverPlan
   return (
     <>
       <div className="group">
@@ -52,6 +64,28 @@ export function IncomeBudgetFields({
           refundCents={refundCents}
           rows={splits}
           onChange={onSplitsChange}
+          leftover={
+            leftCents > 0
+              ? {
+                  keep: leftover.keep,
+                  onKeepChange: (keep) => onLeftoverChange({ ...leftover, keep }),
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {leftCents > 0 && !leftover.keep && (
+        <SurplusFields
+          amountCents={leftCents}
+          date={date}
+          options={options}
+          category={category}
+          recentCategoryIds={recentCategoryIds}
+          onCategoryChange={(categoryId) => onLeftoverChange({ ...leftover, categoryId })}
+          showMonth
+          month={leftover.month}
+          onMonthChange={(month) => onLeftoverChange({ ...leftover, month })}
         />
       )}
     </>
@@ -99,13 +133,17 @@ export function RefundSplitFields({
   refundCents,
   rows,
   onChange,
+  leftover,
 }: {
   idPrefix: string
   categories: Category[]
   refundCents: number | null
   rows: SplitRow[]
   onChange: (rows: SplitRow[]) => void
+  /** Offers to send what is left to another category instead of leaving it. */
+  leftover?: { keep: boolean; onKeepChange: (keep: boolean) => void }
 }) {
+  const sending = leftover !== undefined && !leftover.keep
   const used = new Set(rows.map((r) => r.categoryId))
   const total = splitTotal(rows)
   const unassigned = refundCents === null ? null : refundCents - total
@@ -186,8 +224,20 @@ export function RefundSplitFields({
           </button>
         </li>
       </ul>
+      {leftover && (
+        <SegmentedControl
+          size="small"
+          label="Qué pasa con lo que sobra"
+          options={[
+            { value: 'keep', label: 'Sin asignar' },
+            { value: 'send', label: 'Mandar lo que sobra a…' },
+          ]}
+          value={leftover.keep ? 'keep' : 'send'}
+          onChange={(choice) => leftover.onKeepChange(choice === 'keep')}
+        />
+      )}
       <div className="section__footer">
-        {unassigned !== null && rows.length > 0 && (
+        {unassigned !== null && rows.length > 0 && !sending && (
           <p
             className={`split-total${unassigned < 0 ? ' split-total--over' : ''}`}
             aria-live="polite"
@@ -198,8 +248,10 @@ export function RefundSplitFields({
           </p>
         )}
         <p>
-          Cada parte se resta de lo que te costó esa categoría. Lo que no repartas queda como "Sin
-          asignar" y se resta del total del mes.
+          Cada parte se resta de lo que te costó esa categoría.{' '}
+          {sending
+            ? 'Lo que sobra cuenta en la categoría que elijas abajo.'
+            : 'Lo que no repartas queda como "Sin asignar" y se resta del total del mes.'}
         </p>
       </div>
     </section>

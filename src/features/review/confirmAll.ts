@@ -2,6 +2,7 @@ import type { ConfirmReviewInput } from '../../data/review'
 import { parseAmountToCents } from '../../lib/money'
 import type { Category, ReviewTransaction } from '../../lib/types'
 import { resolveBudgetMonth } from '../transactions/budgetMonth'
+import { planLeftover, type LeftoverDraft } from '../transactions/refundLeftover'
 import { splitsToDb, type SplitRow } from '../transactions/refundSplits'
 
 /** What a review card confirms with, without the transaction id. */
@@ -13,6 +14,8 @@ export interface ReviewValues {
   categoryId: string
   budgetMonth: string | null
   splitRows: SplitRow[]
+  /** Where what the split leaves of a refund goes. */
+  leftover: LeftoverDraft
   /** The account chosen on the card, when the movement arrived without one. */
   accountId?: string
 }
@@ -25,6 +28,7 @@ export function reviewFields(
   t: ReviewTransaction,
   values: ReviewValues,
   category: Category | undefined,
+  categories: Category[],
 ): { fields: ReviewFields } | { error: string } {
   const cents = parseAmountToCents(values.amount)
   if (!cents || cents <= 0) return { error: 'Escribe un monto mayor a cero.' }
@@ -34,6 +38,14 @@ export function reviewFields(
   const isRefund = t.type === 'income' && Boolean(category?.is_refund)
   const split = isRefund ? splitsToDb(values.splitRows, cents) : { splits: [] }
   if ('error' in split) return { error: split.error }
+  const left = planLeftover(values.leftover, {
+    isRefund,
+    amountCents: cents,
+    splitRows: values.splitRows,
+    date: t.occurred_on,
+    categories,
+  }).result
+  if ('error' in left) return { error: left.error }
   return {
     fields: {
       amount_cents: cents,
@@ -41,6 +53,7 @@ export function reviewFields(
       budget_month:
         t.type === 'income' ? resolveBudgetMonth(t.occurred_on, isRefund, values.budgetMonth) : null,
       refund_splits: split.splits,
+      ...(left.parts.length > 0 ? { income_parts: left.parts } : {}),
       ...(t.account_id ? {} : { account_id: values.accountId }),
     },
   }

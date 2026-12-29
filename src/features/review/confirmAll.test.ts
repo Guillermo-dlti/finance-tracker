@@ -51,33 +51,34 @@ const values = (extra: Partial<ReviewValues> = {}): ReviewValues => ({
   categoryId: 'food',
   budgetMonth: null,
   splitRows: [],
+  leftover: { keep: true, month: null },
   ...extra,
 })
 
 describe('reviewFields', () => {
   it('uses the values on screen, not the stored ones', () => {
     const stored = item('a', { amount_cents: 10000, category_id: null })
-    expect(reviewFields(stored, values({ amount: '250.50', categoryId: 'food' }), food)).toEqual({
+    expect(reviewFields(stored, values({ amount: '250.50', categoryId: 'food' }), food, [])).toEqual({
       fields: { amount_cents: 25050, category_id: 'food', budget_month: null, refund_splits: [] },
     })
   })
 
   it('says what is missing', () => {
-    expect(reviewFields(item('a'), values({ amount: '' }), food)).toEqual({
+    expect(reviewFields(item('a'), values({ amount: '' }), food, [])).toEqual({
       error: 'Escribe un monto mayor a cero.',
     })
-    expect(reviewFields(item('a'), values({ amount: '0' }), food)).toEqual({
+    expect(reviewFields(item('a'), values({ amount: '0' }), food, [])).toEqual({
       error: 'Escribe un monto mayor a cero.',
     })
-    expect(reviewFields(item('a'), values({ categoryId: '' }), undefined)).toEqual({
+    expect(reviewFields(item('a'), values({ categoryId: '' }), undefined, [])).toEqual({
       error: 'Elige una categoría.',
     })
   })
 
   it('needs an account for a movement that arrived without one, and saves it', () => {
     const wallet = item('w', { account_id: null, source: 'wallet', sources: ['wallet'] })
-    expect(reviewFields(wallet, values(), food)).toEqual({ error: 'Elige una cuenta.' })
-    expect(reviewFields(wallet, values({ accountId: 'acc-2' }), food)).toEqual({
+    expect(reviewFields(wallet, values(), food, [])).toEqual({ error: 'Elige una cuenta.' })
+    expect(reviewFields(wallet, values({ accountId: 'acc-2' }), food, [])).toEqual({
       fields: {
         amount_cents: 10000,
         category_id: 'food',
@@ -90,7 +91,7 @@ describe('reviewFields', () => {
 
   it('confirms transfers without a category', () => {
     const transfer = item('t', { type: 'transfer', category_id: null, to_account_id: 'acc-2' })
-    expect(reviewFields(transfer, values({ categoryId: '' }), undefined)).toEqual({
+    expect(reviewFields(transfer, values({ categoryId: '' }), undefined, [])).toEqual({
       fields: { amount_cents: 10000, category_id: null, budget_month: null, refund_splits: [] },
     })
   })
@@ -98,7 +99,7 @@ describe('reviewFields', () => {
   it('keeps a chosen budget month and drops the automatic one', () => {
     const late = item('i', { type: 'income', category_id: 'salary', occurred_on: '2027-01-29' })
     const month = (budgetMonth: string | null) =>
-      reviewFields(late, values({ categoryId: 'salary', budgetMonth }), salary)
+      reviewFields(late, values({ categoryId: 'salary', budgetMonth }), salary, [])
     expect(month(null)).toMatchObject({ fields: { budget_month: null } })
     expect(month('2027-01')).toMatchObject({ fields: { budget_month: '2027-01-01' } })
     expect(month('2027-02')).toMatchObject({ fields: { budget_month: null } })
@@ -110,12 +111,50 @@ describe('reviewFields', () => {
       reviewFields(
         income,
         values({ categoryId: 'refund', splitRows: [{ categoryId: 'food', amount }] }),
-        refund,
-      )
+        refund, [],)
     expect(split('40.00')).toMatchObject({
       fields: { refund_splits: [{ category_id: 'food', amount_cents: 4000 }] },
     })
     expect(split('400.00')).toHaveProperty('error')
+  })
+})
+
+describe('reviewFields with a refund that brings more than the expense', () => {
+  const other = { ...category('other-income', 'income'), name: 'Otros ingresos' }
+  const all = [food, other, refund]
+  const confirmed = (amount: string, assigned: string, keep = false) =>
+    reviewFields(
+      item('r', { type: 'income', category_id: 'refund' }),
+      values({
+        amount,
+        categoryId: 'refund',
+        splitRows: [{ categoryId: 'food', amount: assigned }],
+        leftover: { keep, month: null },
+      }),
+      refund,
+      all,
+    )
+
+  it('sends what is left to "Otros ingresos"', () => {
+    expect(confirmed('300', '259')).toMatchObject({
+      fields: {
+        amount_cents: 30000,
+        refund_splits: [{ category_id: 'food', amount_cents: 25900 }],
+        income_parts: [{ category_id: 'other-income', amount_cents: 4100 }],
+      },
+    })
+  })
+
+  it('has no part when the refund is exactly the expense, or less', () => {
+    for (const amount of ['259', '200']) {
+      const result = confirmed(amount, amount)
+      expect(result).toHaveProperty('fields')
+      expect(result).not.toHaveProperty('fields.income_parts')
+    }
+  })
+
+  it('leaves it unassigned when asked to', () => {
+    expect(confirmed('300', '259', true)).not.toHaveProperty('fields.income_parts')
   })
 })
 

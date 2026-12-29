@@ -43,6 +43,7 @@ import { NumberPad } from './NumberPad'
 import { useAmountPad } from './useAmountPad'
 import { IncomeBudgetFields } from './IncomeBudgetFields'
 import { budgetMonthFromDb, resolveBudgetMonth } from './budgetMonth'
+import { leftoverFromDb, planLeftover } from './refundLeftover'
 import { splitRowsFromDb, splitsToDb, type SplitRow } from './refundSplits'
 import {
   TRANSACTION_TYPE_LABELS,
@@ -67,7 +68,10 @@ export interface DebtChanges {
   shares?: ShareInput[]
   /** The debts the movement pays; replaces what was there. */
   payments?: PaymentInput[]
-  /** Parts of the payment that count in another category; replaces what was there. */
+  /**
+   * Parts of the income that count in another category (of a payment, or what is
+   * left of a refund); replaces what was there.
+   */
   incomeParts?: IncomePart[]
   /** Remember the movement's sender for the person it pays. */
   rememberSender?: boolean
@@ -175,6 +179,9 @@ export function TransactionForm({
     )
     return splitRowsFromDb(removeSplits(saved, fromPayments))
   })
+
+  // Where what the split leaves of a refund goes.
+  const [leftover, setLeftover] = useState(() => leftoverFromDb(initial, categories))
 
   // …and what someone pays you (incomes): a saved one opens as it was spread.
   const [personPayment, setPersonPayment] = useState<PersonPaymentDraft | null>(() => {
@@ -288,6 +295,13 @@ export function TransactionForm({
               : c.role !== 'debt_settlement' || c.id === categoryId,
           )
   const isRefund = type === 'income' && Boolean(category?.is_refund)
+  const leftoverPlan = planLeftover(leftover, {
+    isRefund,
+    amountCents: cents,
+    splitRows,
+    date: occurredOn || today,
+    categories,
+  })
 
   function changeType(next: TransactionType) {
     setType(next)
@@ -383,6 +397,8 @@ export function TransactionForm({
       const split = splitsToDb(splitRows, cents)
       if ('error' in split) return setValidationError(split.error)
       budget.refund_splits = split.splits
+      if ('error' in leftoverPlan.result) return setValidationError(leftoverPlan.result.error)
+      parts = leftoverPlan.result.parts
     }
     if (parts.length > 0 || (initial?.income_parts?.length ?? 0) > 0) debts.incomeParts = parts
 
@@ -528,6 +544,13 @@ export function TransactionForm({
             refundCents={cents}
             splits={splitRows}
             onSplitsChange={setSplitRows}
+            leftover={leftover}
+            leftoverPlan={leftoverPlan}
+            onLeftoverChange={(next) => {
+              setLeftover(next)
+              setValidationError(null)
+            }}
+            recentCategoryIds={recentCategoryIds}
           />
         )}
 
