@@ -32,6 +32,6 @@ Lo que faltaba: mezclar clases, elegir la categoría del sobrante (se quedaba co
 - [x] **3. Cálculo del reparto.** Funciones puras con pruebas.
 - [x] **4. "Te pagó".** Reparto editable y sobrante en el registro.
 - [x] **5. Por revisar.** "Es un pago de una persona" y la sugerencia.
-- [ ] **6. Documentación.**
+- [x] **6. Documentación.**
 
 Al final: `npm test`, `npm run build` y push a `main`. Aplicar la migración y publicar `notify` van con confirmación, como en las fases anteriores.

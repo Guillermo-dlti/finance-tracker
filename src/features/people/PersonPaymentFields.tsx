@@ -1,6 +1,7 @@
 import { CategoryRow } from '../../components/CategoryPicker'
 import { SelectRow } from '../../components/FormRows'
 import { Icon } from '../../components/Icon'
+import { formatShortDate } from '../../lib/dates'
 import { formatCents } from '../../lib/money'
 import type { Category, DebtBalance, Person } from '../../lib/types'
 import { BudgetMonthRow, RefundSplitFields } from '../transactions/IncomeBudgetFields'
@@ -163,7 +164,7 @@ function DebtSpread({ draft, plan, date, categories, onChange }: PartProps) {
                 <span className="row__text">
                   <span className="row__title">{title}</span>
                   <span className="row__subtitle">
-                    {debtSubtitle(line.debt, categoriesById)} · debe{' '}
+                    {formatShortDate(line.debt.occurred_on)} · debe{' '}
                     {formatCents(line.debt.pending_cents)}
                   </span>
                 </span>
