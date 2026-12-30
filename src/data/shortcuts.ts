@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { cardKey } from '../../supabase/functions/_shared/walletCard.ts'
 import { supabase } from '../lib/supabase'
+
+export { cardKey, findWalletCard } from '../../supabase/functions/_shared/walletCard.ts'
 
 /** iPhone Shortcuts: personal tokens and Wallet card names (Más → Atajos de iPhone). */
 export const shortcutKeys = {
@@ -25,11 +28,6 @@ export interface WalletCard {
 /** Where the shortcuts send movements. */
 export function ingestEndpoint(): string {
   return `${import.meta.env.VITE_SUPABASE_URL ?? ''}/functions/v1/ingest-event`
-}
-
-/** How card names are compared, as ingest-event does: trimmed, single spaces, lowercase. */
-export function cardKey(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
 /** Active tokens, newest first. The app never sees their hash. */

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { IngestEvent } from '../payload'
 import { toDraft } from './index'
-import { cardKey, walletAccount, walletDraft } from './wallet'
+import { walletAccount, walletDraft } from './wallet'
 
 // Invented data only.
 const accounts = [
@@ -25,12 +25,6 @@ const event = (extra: Partial<IngestEvent> = {}): IngestEvent => ({
   ...extra,
 })
 const received = new Date('2027-01-10T17:31:00Z')
-
-describe('cardKey', () => {
-  it('ignores case and extra spaces', () => {
-    expect(cardKey('  Débito   EJEMPLO ')).toBe('débito ejemplo')
-  })
-})
 
 describe('walletAccount', () => {
   it('maps a card to its account', () => {

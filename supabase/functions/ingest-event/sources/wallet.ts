@@ -4,15 +4,11 @@
 // movement arrives without account and is chosen in "Por revisar".
 
 import { mexicoCityTime } from '../../_shared/notifications/schedule.ts'
+import { findWalletCard } from '../../_shared/walletCard.ts'
 import type { IngestEvent } from '../payload.ts'
 import type { AccountRef, IngestDraft, WalletCardRef } from './types.ts'
 
 const DEFAULT_DESCRIPTION = 'Pago con Wallet'
-
-/** How a card name is compared: trimmed, single spaces, lowercase. */
-export function cardKey(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLowerCase()
-}
 
 /** The account a Wallet card maps to, or null. */
 export function walletAccount(
@@ -21,8 +17,7 @@ export function walletAccount(
   accounts: AccountRef[],
 ): string | null {
   if (!card) return null
-  const key = cardKey(card)
-  const mapping = cards.find((c) => cardKey(c.card_name) === key)
+  const mapping = findWalletCard(card, cards)
   if (!mapping) return null
   const account = accounts.find((a) => a.id === mapping.account_id)
   return account && !account.archived ? account.id : null

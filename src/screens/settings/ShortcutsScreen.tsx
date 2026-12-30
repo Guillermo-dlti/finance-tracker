@@ -9,6 +9,7 @@ import { Sheet } from '../../components/Sheet'
 import { useLookups } from '../../data/lookups'
 import {
   cardKey,
+  findWalletCard,
   ingestEndpoint,
   useApiTokens,
   useCreateApiToken,
@@ -51,8 +52,7 @@ export function ShortcutsScreen() {
   const [copied, setCopied] = useState(false)
   const close = () => setSheet(null)
 
-  const mapped = new Set((cards.data ?? []).map((c) => cardKey(c.card_name)))
-  const unmapped = seen.filter((name) => !mapped.has(cardKey(name)))
+  const unmapped = seen.filter((name) => !findWalletCard(name, cards.data ?? []))
   const endpoint = ingestEndpoint()
 
   async function copyEndpoint() {

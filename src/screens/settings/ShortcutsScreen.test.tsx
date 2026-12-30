@@ -42,6 +42,7 @@ vi.mock('../../data/shortcuts', async (importOriginal) => {
   const idle = { isPending: false, error: null }
   return {
     cardKey: original.cardKey,
+    findWalletCard: original.findWalletCard,
     ingestEndpoint: () => 'https://example.invalid/functions/v1/ingest-event',
     useApiTokens: () => ({ ...idle, data: mocks.tokens, refetch: vi.fn() }),
     useWalletCards: () => ({ ...idle, data: mocks.cards, refetch: vi.fn() }),
