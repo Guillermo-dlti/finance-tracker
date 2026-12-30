@@ -69,7 +69,7 @@ Solo cambia el paso de guardar: en lugar del `insert`, llama a `ingest_transacti
 - **Wallet:** gasto. `card` se busca en `wallet_cards`; sin mapeo, llega sin cuenta. Descripción y comercio = `merchant` (o "Pago con Wallet"). Sugiere categoría igual que el correo.
 - **Notificación:** aún sin lector. Se guarda el evento como `error` ("Sin lector todavía") con el texto, para tener ejemplos reales con qué escribirlo. Agregarla después es escribir `sources/notification.ts` (texto → borrador) con sus pruebas.
 - Respuestas: `200 {status:"created"|"duplicate", transactionId}`, `400 {error:"bad_request", detail}`, `401`, `405`, `422 {error:"unsupported_source"}`, `500`. Las peticiones autenticadas con error también quedan en `ingest_events`.
-- Sin aviso push: el pago se acaba de hacer en el mismo iPhone. El atajo puede mostrar la respuesta si se quiere.
+- Aviso push como el de los correos cuando se crea un movimiento (no si es duplicado). Se agregó después del plan.
 
 ## App
 
@@ -82,6 +82,9 @@ Solo cambia el paso de guardar: en lugar del `insert`, llama a `ingest_transacti
 ## Fuera de alcance
 
 - El lector de notificaciones de Santander.
-- Avisos push por eventos de Wallet.
 - Pantalla para ver `ingest_events` (por ahora se consulta en Supabase).
 - Reasignar solos los pendientes sin cuenta al agregar un mapeo.
+
+## Después del plan
+
+- Por revisar aprende la tarjeta al confirmar con cuenta (el nombre sale de `ingest_events`), y los nombres se comparan con `_shared/walletCard.ts`.

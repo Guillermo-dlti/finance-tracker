@@ -74,18 +74,21 @@ Opcional: agrega después **Mostrar notificación** con el **Contenido de la URL
 
 ## 4. Tarjeta → cuenta
 
-La primera vez que pagues con una tarjeta, el movimiento llega a **Por revisar sin cuenta**: elígela ahí. Para que las siguientes lleguen con cuenta:
+La primera vez que pagues con una tarjeta, el movimiento llega a **Por revisar sin cuenta**: elígela ahí. Al confirmar, Stack guarda "esa tarjeta → esa cuenta" para que las siguientes lleguen con cuenta; debajo de "Cuenta" lo avisa ("Se recordará esta tarjeta para…") y puedes tocar **No recordar**. Si la tarjeta ya tenía otra cuenta, se queda como está salvo que toques **Cambiar a…**.
+
+También puedes ponerla o corregirla a mano:
 
 1. **Más → Atajos de iPhone → Tarjetas en Wallet.** Las tarjetas que ya llegaron sin cuenta aparecen con "Llegó sin cuenta".
 2. Toca la tarjeta, elige la cuenta y **Guardar**.
 
-El nombre se compara sin importar mayúsculas ni espacios de más. También puedes agregarla antes con **Agregar tarjeta**, escribiendo el nombre como aparece en Wallet.
+El nombre se compara sin importar mayúsculas, acentos, espacios de más ni símbolos como ®. Una terminación al final ("•••• 1111") se ignora cuando solo uno de los dos nombres la trae; dos terminaciones distintas son dos tarjetas. También puedes agregarla antes con **Agregar tarjeta**, escribiendo el nombre como aparece en Wallet.
 
 ## 5. Probar
 
 1. Paga algo con Apple Pay.
-2. En Stack, **Por revisar** muestra el gasto con "Wallet" debajo de la fecha.
-3. Cuando llegue el correo de Santander del mismo pago, no se crea otro: la tarjeta dirá "Wallet · Correo".
+2. Si tienes las notificaciones activadas (Más → Notificaciones), llega el aviso "Nueva compra".
+3. En Stack, **Por revisar** muestra el gasto con "Wallet" debajo de la fecha.
+4. Cuando llegue el correo de Santander del mismo pago, no se crea otro: la tarjeta dirá "Wallet · Correo".
 
 Para probar sin pagar, desde la Mac (con un token de prueba que luego revoques):
 
