@@ -709,6 +709,18 @@
   color: var(--text-2);
 }
 
+.review-card__remember {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.review-card__remember .button--link {
+  font-size: 13px;
+}
+
 .review-card__warning {
   padding: 12px 16px;
   border-radius: var(--radius-card);

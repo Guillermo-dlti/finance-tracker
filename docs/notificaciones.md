@@ -8,7 +8,7 @@ Stack manda notificaciones Web Push estándar (claves VAPID) al iPhone, con iOS 
 
 | Aviso | Cuándo | Al tocarlo abre |
 | --- | --- | --- |
-| Movimiento por revisar | Al importar un correo de Gmail que queda en "Por revisar" | Por revisar |
+| Movimiento por revisar | Al importar un correo de Gmail, o recibir un pago de Wallet, que crea un movimiento en "Por revisar" (no si ya existía) | Por revisar |
 | Correo no reconocido | La primera vez que un correo falla (no reconocido o sin cuenta) | Correos de Gmail |
 | Presupuesto | La primera hora (de 8:00 a 21:59) en que Te costó + fijos por pagar llega al 80 % o pasa el 100 % de "Puedes gastar"; una vez por umbral y por mes | Presupuesto |
 | Mañana corta tu tarjeta | Desde las 19:00 del día anterior al corte | Detalle de la tarjeta |
@@ -16,7 +16,7 @@ Stack manda notificaciones Web Push estándar (claves VAPID) al iPhone, con iOS 
 | Resumen semanal | Domingo desde las 18:00: lo que te costó de lunes a domingo y lo que te queda del mes | Presupuesto |
 | Inicio de mes | El día 1 desde las 9:00: "Tu presupuesto de {mes} está listo · puedes gastar $X" | Presupuesto |
 
-- Todas las horas son de Ciudad de México. Los avisos automáticos nunca salen entre las 22:00 y las 8:00; los de importación salen en cuanto llega el correo.
+- Todas las horas son de Ciudad de México. Los avisos automáticos nunca salen entre las 22:00 y las 8:00; los de importación salen en cuanto llega el correo o el pago de Wallet.
 - Cada tipo tiene su interruptor en Más → Notificaciones, y "Ocultar montos en notificaciones" quita las cantidades de todos los textos.
 - El texto exacto de cada aviso está en `supabase/functions/_shared/notifications/messages.ts`.
 

@@ -4,6 +4,7 @@ import { formatShortDate } from '../../lib/dates'
 import { centsToInput, formatCents, parseAmountToCents } from '../../lib/money'
 import { SelectRow } from '../../components/FormRows'
 import { ListRow } from '../../components/ListRow'
+import type { WalletCard } from '../../data/shortcuts'
 import { reviewFields, type ReviewFields } from './confirmAll'
 import { sourcesText } from './sources'
 import { needsSpread, suggestionText } from './debtLink'
@@ -42,6 +43,11 @@ export interface ReviewCardProps {
   toAccount?: Account
   /** Choices for "Cuenta" when the movement arrived without one. */
   accounts?: Account[]
+  /**
+   * The Wallet card of a movement that arrived without account, and the mapping
+   * it already has: the account chosen here is offered to be remembered.
+   */
+  walletCard?: { name: string; mapping?: WalletCard }
   categories: Category[]
   /** Categories of the latest transactions, newest first: the picker's recents. */
   recentCategoryIds?: (string | null)[]
@@ -77,6 +83,7 @@ export function ReviewCard({
   account,
   toAccount,
   accounts = [],
+  walletCard,
   categories,
   recentCategoryIds = [],
   duplicate,
@@ -104,6 +111,22 @@ export function ReviewCard({
   const [accountId, setAccountId] = useState('')
   const needsAccount = !t.account_id
   const chosenAccount = needsAccount ? accounts.find((a) => a.id === accountId) : account
+  // A new card is remembered unless refused; a mapped one changes only if asked.
+  // The answer is for one account: choosing another asks again.
+  const [cardChoice, setCardChoice] = useState<{ accountId: string; remember: boolean } | null>(null)
+  const mapping = walletCard?.mapping
+  const offersCard =
+    needsAccount && Boolean(walletCard) && Boolean(chosenAccount) && mapping?.account_id !== accountId
+  const remembersCard =
+    offersCard && (cardChoice?.accountId === accountId ? cardChoice.remember : !mapping)
+  const rememberCard =
+    remembersCard && walletCard
+      ? {
+          card_name: walletCard.name,
+          account_id: accountId,
+          ...(mapping ? { replace: { id: mapping.id, account_id: mapping.account_id } } : {}),
+        }
+      : undefined
   // null = untouched: the switch follows its default.
   const [rememberChoice, setRememberChoice] = useState<boolean | null>(null)
   const remember = senderMemory ? (rememberChoice ?? senderMemory.defaultOn) : false
@@ -131,7 +154,7 @@ export function ReviewCard({
 
   const current = reviewFields(
     t,
-    { amount, categoryId, budgetMonth, splitRows, leftover, accountId },
+    { amount, categoryId, budgetMonth, splitRows, leftover, accountId, rememberCard },
     category,
     categories,
   )
@@ -258,6 +281,17 @@ export function ReviewCard({
               />
             )}
           </div>
+          {offersCard && chosenAccount && (
+            <CardMemory
+              accountName={chosenAccount.name}
+              mappedName={
+                mapping && (accounts.find((a) => a.id === mapping.account_id)?.name ?? 'otra cuenta')
+              }
+              remember={remembersCard}
+              busy={busy}
+              onChange={(remember) => setCardChoice({ accountId, remember })}
+            />
+          )}
           {suggestionNote && (
             <p id={`${amountId}-hint`} className="section__footer">
               {suggestionNote}
@@ -314,6 +348,49 @@ export function ReviewCard({
           </button>
         </div>
       </form>
+    </div>
+  )
+}
+
+/** The discreet line under "Cuenta" about remembering the Wallet card. */
+function CardMemory({
+  accountName,
+  mappedName,
+  remember,
+  busy,
+  onChange,
+}: {
+  accountName: string
+  /** The account the card is mapped to now, when it already has one. */
+  mappedName?: string
+  remember: boolean
+  busy: boolean
+  onChange: (remember: boolean) => void
+}) {
+  let text: string
+  let action: string
+  if (mappedName) {
+    text = remember
+      ? `Esta tarjeta pasará de ${mappedName} a ${accountName}.`
+      : `Esta tarjeta está asignada a ${mappedName} y así se queda.`
+    action = remember ? `Dejar en ${mappedName}` : `Cambiar a ${accountName}`
+  } else {
+    text = remember
+      ? `Se recordará esta tarjeta para ${accountName}.`
+      : 'No se recordará esta tarjeta.'
+    action = remember ? 'No recordar' : 'Recordar'
+  }
+  return (
+    <div className="section__footer review-card__remember">
+      <span role="status">{text}</span>
+      <button
+        type="button"
+        className="button button--link"
+        disabled={busy}
+        onClick={() => onChange(!remember)}
+      >
+        {action}
+      </button>
     </div>
   )
 }

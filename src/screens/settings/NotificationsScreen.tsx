@@ -20,7 +20,7 @@ const NOTIFICATION_TYPES: { key: TypeKey; title: string; subtitle: string }[] = 
   {
     key: 'new_review',
     title: 'Movimientos por revisar',
-    subtitle: 'Al importar una compra o un depósito desde Gmail',
+    subtitle: 'Compras y depósitos de Gmail, y pagos con Wallet',
   },
   {
     key: 'unrecognized_email',

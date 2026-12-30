@@ -32,7 +32,7 @@ export interface ReviewDraft {
   description: string
 }
 
-/** A Gmail import left a transaction in "Por revisar". */
+/** An import (email or Shortcut) left a transaction in "Por revisar". */
 export function reviewMessage(draft: ReviewDraft, hideAmounts: boolean): PushMessage {
   const base = { url: '/por-revisar', tag: `review-${draft.transactionId}` }
   const who = (draft.merchant ?? draft.description).trim()

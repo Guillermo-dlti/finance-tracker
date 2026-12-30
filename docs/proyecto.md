@@ -183,7 +183,7 @@ Ejemplo: pago $1,000 de gasolina con la TDC; me depositan los $1,000 al débito 
 
 - Segunda vía de entrada, junto a los correos: automatizaciones de Atajos que mandan un JSON a la función `ingest-event`. La primera fuente es **Wallet** (la automatización "Transacción", al pagar con Apple Pay); **Notificación** (avisos de la app de Santander) se recibe y se guarda, pero no tiene lector todavía.
 - Cada automatización se autentica con un **token personal** que se crea en Más → Atajos de iPhone: se muestra una sola vez y se puede revocar.
-- **Tarjetas en Wallet:** el nombre de la tarjeta que manda el atajo se liga a una cuenta. Sin ese mapeo, el pago llega sin cuenta y se elige en Por revisar.
+- **Tarjetas en Wallet:** el nombre de la tarjeta que manda el atajo se liga a una cuenta. Sin ese mapeo, el pago llega sin cuenta y se elige en Por revisar; al confirmar, el mapeo se guarda solo (se puede rechazar, y uno existente solo cambia si se pide).
 - **Sin duplicados entre fuentes:** el mismo pago que llega por Wallet y por correo queda como un solo movimiento (regla en "Flujo desde Atajos de iPhone").
 - Por revisar dice por dónde llegó cada movimiento: "Correo", "Wallet" o "Notificación" (todas, si fueron varias).
 - Pasos para armar la automatización: `docs/atajos.md`.
@@ -203,7 +203,7 @@ pg_cron (cada hora) ──▶ notify (Edge Function) ──Web Push──▶ ser
 import-email ─────────────┘
 ```
 
-La PWA, el Apps Script y los Atajos nunca hablan entre sí: todos escriben en la misma base de datos de Supabase, la app directamente, el correo a través de la función import-email y los Atajos a través de ingest-event. Las dos funciones guardan los movimientos con la misma función SQL (`ingest_transaction`), que evita duplicados entre fuentes. Las notificaciones salen de la función `notify`, que el programador de Supabase llama cada hora, y de `import-email` al importar.
+La PWA, el Apps Script y los Atajos nunca hablan entre sí: todos escriben en la misma base de datos de Supabase, la app directamente, el correo a través de la función import-email y los Atajos a través de ingest-event. Las dos funciones guardan los movimientos con la misma función SQL (`ingest_transaction`), que evita duplicados entre fuentes. Las notificaciones salen de la función `notify`, que el programador de Supabase llama cada hora, y de `import-email` e `ingest-event` al crear un movimiento.
 
 ## Modelo de datos
 
@@ -226,7 +226,7 @@ Diecisiete tablas en Supabase. Todas llevan `user_id` y reglas de seguridad (RLS
 | `debts` | id, persona, dirección (te debe / le debes), monto, descripción, fecha, movimiento, tipo de lo que debes (`expense` / `borrowed`), categoría | Ver reglas abajo |
 | `debt_payments` | id, deuda, movimiento, monto | Lo que un movimiento confirmado paga de una deuda. Se borra con el movimiento |
 | `api_tokens` | id, etiqueta, hash del token, creado, último uso, revocado | Tokens personales de los Atajos. Solo se guarda el sha256; la app no puede leerlo ni crear filas directo (usa `create_api_token`), solo revocar. Revocar es definitivo |
-| `wallet_cards` | id, nombre de la tarjeta en Wallet, cuenta | Una por tarjeta, sin importar mayúsculas ni espacios de más |
+| `wallet_cards` | id, nombre de la tarjeta en Wallet, cuenta | Una por tarjeta, sin importar mayúsculas, acentos, espacios ni símbolos |
 | `ingest_events` | id, token, fuente, recibido, fecha, monto, comercio, tarjeta, texto, estado (creado / duplicado / error), motivo, movimiento, JSON recibido | Registro de cada petición autenticada a `ingest-event`. El JSON solo se guarda si hubo error |
 
 Además:

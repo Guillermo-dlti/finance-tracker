@@ -19,13 +19,25 @@ import {
   useImportErrorCount,
   usePendingReview,
   useRestoreReviews,
+  type ConfirmReviewResult,
 } from '../data/review'
+import {
+  findWalletCard,
+  useForgetLearnedCards,
+  useWalletCardNames,
+  useWalletCards,
+} from '../data/shortcuts'
 import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/transactions'
 import { SwipeRow } from '../components/SwipeRow'
 import { AllCaughtUp } from '../features/review/AllCaughtUp'
 import { confirmableReviews, type ReviewFields } from '../features/review/confirmAll'
 import { PersonPaymentForm } from '../features/review/PersonPaymentForm'
-import { ReviewCard, type PaymentStart, type ReviewCardHandle } from '../features/review/ReviewCard'
+import {
+  ReviewCard,
+  type PaymentStart,
+  type ReviewCardHandle,
+  type ReviewCardProps,
+} from '../features/review/ReviewCard'
 import { likelyPayer, linkInput, openingDraft } from '../features/review/debtLink'
 import { useLeavingReviews } from '../features/review/useLeavingReviews'
 import { useUndoDelete } from '../features/transactions/undoContext'
@@ -82,14 +94,31 @@ export function ReviewScreen() {
     [],
   )
 
+  // The Wallet card behind each movement without account, to remember its account.
+  const cardNames = useWalletCardNames(items.filter((t) => !t.account_id).map((t) => t.id)).data
+  const walletCards = useWalletCards().data
+  function walletCardOf(id: string) {
+    const name = cardNames?.get(id)
+    // Without the mappings there is no knowing whether it has one: offer nothing.
+    return name && walletCards ? { name, mapping: findWalletCard(name, walletCards) } : undefined
+  }
+
   // A reviewed card folds away and the notice offers to bring it back.
   const { offerUndo } = useUndoDelete()
   const restore = useRestoreReviews()
-  function reviewed(done: ReviewTransaction[], notice: string) {
+  const forget = useForgetLearnedCards()
+  function reviewed(
+    done: ReviewTransaction[],
+    notice: string,
+    results: (ConfirmReviewResult | undefined)[] = [],
+  ) {
     done.forEach(reviews.leave)
-    offerUndo(notice, async () => {
+    const learned = results.flatMap((r) => (r?.learned ? [r.learned] : []))
+    const failed = results.some((r) => r?.cardNotSaved)
+    offerUndo(failed ? `${notice}, sin recordar la tarjeta` : notice, async () => {
       await restore.mutateAsync(done)
       reviews.comeBack(done.map((t) => t.id))
+      if (learned.length > 0) await forget.mutateAsync(learned)
     })
   }
 
@@ -124,6 +153,7 @@ export function ReviewScreen() {
         confirmed.length === 1
           ? 'Movimiento confirmado'
           : `${confirmed.length} movimientos confirmados`,
+        results.map((r) => (r.status === 'fulfilled' ? r.value : undefined)),
       )
     }
     setConfirmAllFailed(results.length - confirmed.length)
@@ -177,7 +207,8 @@ export function ReviewScreen() {
               <ReviewItem
                 key={reviews.keyOf(t.id)}
                 leaving={reviews.isLeaving(t.id)}
-                onConfirmed={() => reviewed([t], 'Movimiento confirmado')}
+                onConfirmed={(result) => reviewed([t], 'Movimiento confirmado', [result])}
+                walletCard={walletCardOf(t.id)}
                 onDiscarded={() => reviewed([t], 'Movimiento descartado')}
                 onLinked={() => reviews.leave(t)}
                 transaction={t}
@@ -230,10 +261,12 @@ function ReviewItem({
   senders,
   onDismissSuggestion,
   duplicate,
+  walletCard,
 }: {
   /** Already reviewed: the card folds away. */
   leaving: boolean
-  onConfirmed: () => void
+  onConfirmed: (result: ConfirmReviewResult | undefined) => void
+  walletCard?: ReviewCardProps['walletCard']
   onDiscarded: () => void
   /** Confirmed as a person's payment; that is undone from the movement, not from the notice. */
   onLinked: () => void
@@ -330,10 +363,10 @@ function ReviewItem({
     setPaymentOpen(true)
   }
 
-  const saved = (p: Promise<unknown>, onSaved: () => void) =>
+  const saved = <T,>(p: Promise<T>, onSaved: (result: T) => void) =>
     p.then(
-      () => {
-        onSaved()
+      (result) => {
+        onSaved(result)
         return true
       },
       () => false,
@@ -365,6 +398,7 @@ function ReviewItem({
               account={account}
               toAccount={toAccount}
               accounts={accounts}
+              walletCard={walletCard}
               categories={categories}
               recentCategoryIds={recentCategoryIds}
               duplicate={duplicate}
