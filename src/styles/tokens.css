@@ -11,6 +11,9 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 
+  /* Space between the safe area and a screen's first element */
+  --screen-top: 24px;
+
   /* Color */
   --bg: #f2f2f7;
   --surface: #ffffff;
