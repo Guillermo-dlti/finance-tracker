@@ -124,6 +124,33 @@ describe('UndoDeleteProvider', () => {
     expect(deleteEmails).toHaveBeenCalledWith(['e1', 'e2'])
   })
 
+  it('offers to undo something already saved, for the same time', async () => {
+    const undo = vi.fn(() => Promise.reject(new Error('offline')))
+    function Saved() {
+      const { offerUndo } = useUndoDelete()
+      return (
+        <button type="button" onClick={() => offerUndo('Movimiento confirmado', undo)}>
+          confirmar
+        </button>
+      )
+    }
+    render(
+      <UndoDeleteProvider>
+        <Saved />
+      </UndoDeleteProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'confirmar' }))
+    expect(screen.getByText('Movimiento confirmado')).toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_MS))
+    expect(screen.queryByText('Movimiento confirmado')).not.toBeInTheDocument()
+    expect(undo).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'confirmar' }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Deshacer' })))
+    expect(undo).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('No se pudo deshacer. Revisa tu conexión.')).toBeInTheDocument()
+  })
+
   it('deletes right away when the app goes to the background', async () => {
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'borrar a' }))

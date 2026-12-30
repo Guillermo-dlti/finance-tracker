@@ -169,6 +169,36 @@ export function useDiscardReview() {
   })
 }
 
+/** "Deshacer" after confirming or discarding: back to review as they arrived. */
+export function useRestoreReviews() {
+  const invalidate = useInvalidateReview()
+  return useMutation({
+    mutationFn: async (items: ReviewTransaction[]) => {
+      const results = await Promise.all(
+        items.map((t) =>
+          supabase
+            .from('transactions')
+            .update({
+              status: 'pending_review',
+              amount_cents: t.amount_cents,
+              category_id: t.category_id,
+              budget_month: t.budget_month,
+              refund_splits: t.refund_splits,
+              income_parts: t.income_parts ?? [],
+              account_id: t.account_id,
+            })
+            .eq('id', t.id)
+            .in('status', ['confirmed', 'discarded']),
+        ),
+      )
+      const failed = results.find((r) => r.error)
+      if (failed?.error) throw failed.error
+    },
+    // Also when only some came back.
+    onSettled: invalidate,
+  })
+}
+
 export function useResolveImportError() {
   const invalidate = useInvalidateReview()
   return useMutation({

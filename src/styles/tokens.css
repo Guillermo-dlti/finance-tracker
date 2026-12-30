@@ -71,6 +71,14 @@
   --card-cash-shine: rgba(255, 255, 255, 0.75);
   --card-add-border: #aeaeb2;
 
+  /* Review cards (Por revisar): one card per movement, its form a tone apart. */
+  --review-card-bg: linear-gradient(160deg, #ffffff, #f8f8fa);
+  --review-card-edge: inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  --review-group: #f0f0f4;
+  --review-separator: #e0e0e6;
+  --suggestion-bg: rgba(90, 107, 46, 0.12);
+  --suggestion-border: rgba(90, 107, 46, 0.25);
+
   /* Month ring in Home, straight on the screen background. */
   --ring-tile: rgba(116, 116, 128, 0.08); /* faint fill, like iOS quaternarySystemFill */
   --ring-spent-over: #8e8e93; /* first lap once the budget is passed */
@@ -89,6 +97,8 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 160ms;
   --dur-med: 320ms;
+  /* A reviewed card folding away (COLLAPSE_MS in useLeavingReviews.ts). */
+  --dur-collapse: 250ms;
   /* A card settling in the carousel after a swipe or a tap. */
   --ease-card: cubic-bezier(0.2, 0.85, 0.25, 1);
   --dur-card: 560ms;
@@ -103,6 +113,7 @@
 
   /* Shape */
   --radius-card: 16px;
+  --radius-card-lg: 22px; /* review cards */
   --radius-segment: 8px;
   --radius-pill: 18px;
   --radius-button: 27px;
@@ -169,6 +180,13 @@
     --card-cash-logo-3: #3a3a3c;
     --card-cash-shine: rgba(255, 255, 255, 0.45);
     --card-add-border: #48484a;
+
+    --review-card-bg: linear-gradient(160deg, #1e1e21, #151517);
+    --review-card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --review-group: #29292c;
+    --review-separator: #3a3a3d;
+    --suggestion-bg: rgba(164, 180, 106, 0.12);
+    --suggestion-border: rgba(164, 180, 106, 0.25);
 
     --ring-tile: rgba(118, 118, 128, 0.16);
 

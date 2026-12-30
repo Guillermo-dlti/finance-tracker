@@ -1206,19 +1206,20 @@ button.section__action:disabled {
 }
 
 .swipe-row--page {
-  border-radius: var(--radius-card);
+  --swipe-radius: var(--radius-card-lg);
+  border-radius: var(--swipe-radius);
 }
 
-/* On the page itself (review cards), not inside a white card. */
+/* On the page itself (review cards): the card brings its own background. */
 .swipe-row--page > .swipe-row__content {
-  background: var(--bg);
+  background: none;
 }
 
 .swipe-row__backdrop {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: calc(var(--reveal, 0px) + var(--radius-card));
+  width: calc(var(--reveal, 0px) + var(--swipe-radius, var(--radius-card)));
   display: flex;
   align-items: stretch;
   transition: width var(--dur-med) var(--ease-spring);
