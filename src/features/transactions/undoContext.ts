@@ -8,12 +8,15 @@ export interface UndoDeleteApi {
   deleteWithUndo: (transaction: Transaction) => void
   /** The same for email log rows (Correos de Gmail): one notice for all of them. */
   deleteEmailsWithUndo: (ids: string[]) => void
+  /** Shows the notice for something already saved; "Deshacer" runs `undo`, which reverts it. */
+  offerUndo: (notice: string, undo: () => Promise<unknown>) => void
 }
 
 export const UndoDeleteContext = createContext<UndoDeleteApi>({
   pendingIds: new Set(),
   deleteWithUndo: () => {},
   deleteEmailsWithUndo: () => {},
+  offerUndo: () => {},
 })
 
 export function useUndoDelete() {

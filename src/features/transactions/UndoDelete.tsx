@@ -26,6 +26,7 @@ function emailsNotice(count: number) {
  * borrado · Deshacer". The real delete only runs when the notice goes away
  * (or right away if the app goes to the background, so it isn't lost).
  * Emails of Correos de Gmail go the same way, several at a time.
+ * Por revisar saves first and only offers to revert it (`offerUndo`).
  */
 export function UndoDeleteProvider({ children }: { children: ReactNode }) {
   const remove = useDeleteTransaction()
@@ -35,7 +36,14 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set())
   // The newest one: the notice and its "Deshacer" are about it.
   const [latest, setLatest] = useState<{ key: string; notice: string } | null>(null)
-  // Why the last delete failed, shown in place of the notice.
+  // Something already saved that can be reverted while its notice shows.
+  const [saved, setSaved] = useState<{
+    key: number
+    notice: string
+    undo: () => Promise<unknown>
+  } | null>(null)
+  const savedCount = useRef(0)
+  // Why the last delete (or undo) failed, shown in place of the notice.
   const [failed, setFailed] = useState<string | null>(null)
   const pending = useRef(new Map<string, Pending>())
 
@@ -81,6 +89,7 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
       })
       setPendingIds((current) => new Set([...current, ...ids]))
       setLatest({ key, notice })
+      setSaved(null)
       setFailed(null)
     },
     [commit],
@@ -96,6 +105,19 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
     (ids: string[]) => schedule(ids, emailsNotice(ids.length), () => removeEmailsAsync(ids)),
     [schedule, removeEmailsAsync],
   )
+
+  const offerUndo = useCallback((notice: string, undo: () => Promise<unknown>) => {
+    savedCount.current += 1
+    setSaved({ key: savedCount.current, notice, undo })
+    setLatest(null)
+    setFailed(null)
+  }, [])
+
+  function undoSaved() {
+    if (!saved) return
+    setSaved(null)
+    saved.undo().catch(() => setFailed('No se pudo deshacer. Revisa tu conexión.'))
+  }
 
   function undo() {
     if (!latest) return
@@ -120,14 +142,20 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
   }, [commit])
 
   useEffect(() => {
+    if (!saved) return
+    const timer = setTimeout(() => setSaved(null), UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [saved])
+
+  useEffect(() => {
     if (!failed) return
     const timer = setTimeout(() => setFailed(null), UNDO_MS)
     return () => clearTimeout(timer)
   }, [failed])
 
   const api = useMemo(
-    () => ({ pendingIds, deleteWithUndo, deleteEmailsWithUndo }),
-    [pendingIds, deleteWithUndo, deleteEmailsWithUndo],
+    () => ({ pendingIds, deleteWithUndo, deleteEmailsWithUndo, offerUndo }),
+    [pendingIds, deleteWithUndo, deleteEmailsWithUndo, offerUndo],
   )
 
   return (
@@ -138,6 +166,13 @@ export function UndoDeleteProvider({ children }: { children: ReactNode }) {
           <div className="toast" key={latest.key}>
             <span className="toast__text">{latest.notice}</span>
             <button type="button" className="toast__action" onClick={undo}>
+              Deshacer
+            </button>
+          </div>
+        ) : saved ? (
+          <div className="toast" key={`saved-${saved.key}`}>
+            <span className="toast__text">{saved.notice}</span>
+            <button type="button" className="toast__action" onClick={undoSaved}>
               Deshacer
             </button>
           </div>
