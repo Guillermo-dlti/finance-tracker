@@ -154,7 +154,8 @@ legend {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 14px var(--gutter) 24px;
+  /* #root already pads the safe area; this clears the fade iOS draws below it. */
+  padding: var(--screen-top) var(--gutter) 24px;
   font-variant-numeric: tabular-nums;
 }
 
