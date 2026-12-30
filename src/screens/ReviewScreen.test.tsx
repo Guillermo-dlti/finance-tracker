@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Account, Category, DebtBalance, Person, PersonSender, ReviewTransaction } from '../lib/types'
+import { UndoDeleteContext } from '../features/transactions/undoContext'
 import { ReviewScreen } from './ReviewScreen'
 
 // Fake test data only.
@@ -37,12 +38,16 @@ const item = (id: string, extra: Partial<ReviewTransaction> = {}) =>
 
 let items: ReviewTransaction[] = []
 const confirmReview = vi.fn()
+const discardReview = vi.fn()
+const restoreReviews = vi.fn()
+const offerUndo = vi.fn()
 
 vi.mock('../data/review', () => ({
   usePendingReview: () => ({ isPending: false, error: null, data: { items, duplicates: new Map() } }),
   useImportErrorCount: () => ({ data: 0 }),
   useConfirmReview: () => ({ mutateAsync: confirmReview, isPending: false, error: null }),
-  useDiscardReview: () => ({ mutateAsync: vi.fn(), mutate: vi.fn(), isPending: false, error: null }),
+  useDiscardReview: () => ({ mutateAsync: discardReview, isPending: false, error: null }),
+  useRestoreReviews: () => ({ mutateAsync: restoreReviews }),
 }))
 
 const people = [
@@ -104,9 +109,13 @@ vi.mock('../data/lookups', () => ({
 
 function setup() {
   render(
-    <MemoryRouter>
-      <ReviewScreen />
-    </MemoryRouter>,
+    <UndoDeleteContext.Provider
+      value={{ pendingIds: new Set(), deleteWithUndo: vi.fn(), deleteEmailsWithUndo: vi.fn(), offerUndo }}
+    >
+      <MemoryRouter>
+        <ReviewScreen />
+      </MemoryRouter>
+    </UndoDeleteContext.Provider>,
   )
   return userEvent.setup()
 }
@@ -118,6 +127,9 @@ beforeEach(() => {
   historyCalls.mockReset()
   saveWithDebts.mockReset()
   confirmReview.mockReset().mockResolvedValue(undefined)
+  discardReview.mockReset().mockResolvedValue(undefined)
+  restoreReviews.mockReset().mockResolvedValue(undefined)
+  offerUndo.mockReset()
 })
 
 describe('ReviewScreen Confirmar todos', () => {
@@ -178,6 +190,54 @@ describe('ReviewScreen Confirmar todos', () => {
   })
 })
 
+describe('ReviewScreen reviewed cards', () => {
+  it.each([
+    ['Confirmar', 'Movimiento confirmado', confirmReview],
+    ['Descartar', 'Movimiento descartado', discardReview],
+  ])('%s folds the card away and can be undone', async (button, notice, save) => {
+    items = [item('a'), item('b')]
+    const user = setup()
+    expect(screen.getAllByText('2 pendientes').length).toBeGreaterThan(0)
+    const card = screen.getByText('TIENDA a').closest('li')
+    await user.click(screen.getAllByRole('button', { name: button })[0])
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(card).toHaveAttribute('data-leaving')
+    expect(screen.getAllByText('1 pendiente').length).toBeGreaterThan(0)
+    await waitFor(() => expect(screen.queryByText('TIENDA a')).toBeNull())
+
+    expect(offerUndo).toHaveBeenCalledWith(notice, expect.any(Function))
+    await act(() => offerUndo.mock.calls[0][1]())
+    expect(restoreReviews).toHaveBeenCalledWith([items[0]])
+    expect(screen.getByText('TIENDA a').closest('li')).not.toHaveAttribute('data-leaving')
+  })
+
+  it('stays with its error when the save fails', async () => {
+    items = [item('a')]
+    confirmReview.mockRejectedValueOnce(new Error('offline'))
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(screen.getByText('TIENDA a').closest('li')).not.toHaveAttribute('data-leaving')
+    expect(offerUndo).not.toHaveBeenCalled()
+  })
+
+  it('shows "Todo al día" once the last card is gone', async () => {
+    items = [item('a')]
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText('Todo al día')).toBeInTheDocument()
+  })
+
+  it('"Confirmar todos" undoes only the ones that were saved', async () => {
+    items = [item('a'), item('b'), item('c')]
+    confirmReview.mockRejectedValueOnce(new Error('offline'))
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Confirmar todos (3)' }))
+    expect(offerUndo).toHaveBeenCalledWith('2 movimientos confirmados', expect.any(Function))
+    await act(() => offerUndo.mock.calls[0][1]())
+    expect(restoreReviews).toHaveBeenCalledWith([items[1], items[2]])
+  })
+})
+
 describe('ReviewScreen payment suggestion', () => {
   const spei = (id: string, extra: Partial<ReviewTransaction> = {}) =>
     item(id, {
@@ -197,7 +257,7 @@ describe('ReviewScreen payment suggestion', () => {
     expect(screen.getByText('¿Es el pago de Persona Uno?')).toBeInTheDocument()
     expect(screen.getByText('$200.00 de $300.00 pendientes')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Sí, ligar' }))
-    expect(saveWithDebts).toHaveBeenCalledWith({
+    expect(saveWithDebts.mock.calls[0][0]).toEqual({
       id: 'a',
       fromStatus: 'pending_review',
       fields: {

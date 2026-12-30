@@ -13,7 +13,13 @@ import {
   useSaveTransactionWithDebts,
   useSenderOtherMovements,
 } from '../data/people'
-import { useConfirmReview, useDiscardReview, useImportErrorCount, usePendingReview } from '../data/review'
+import {
+  useConfirmReview,
+  useDiscardReview,
+  useImportErrorCount,
+  usePendingReview,
+  useRestoreReviews,
+} from '../data/review'
 import { useAccountTransactionsSince, useRecentCategoryIds } from '../data/transactions'
 import { SwipeRow } from '../components/SwipeRow'
 import { AllCaughtUp } from '../features/review/AllCaughtUp'
@@ -21,6 +27,8 @@ import { confirmableReviews, type ReviewFields } from '../features/review/confir
 import { PersonPaymentForm } from '../features/review/PersonPaymentForm'
 import { ReviewCard, type PaymentStart, type ReviewCardHandle } from '../features/review/ReviewCard'
 import { likelyPayer, linkInput, openingDraft } from '../features/review/debtLink'
+import { useLeavingReviews } from '../features/review/useLeavingReviews'
+import { useUndoDelete } from '../features/transactions/undoContext'
 import { paymentSuggestion, senderKey, type PaymentSuggestion } from '../features/people/debts'
 import { debtsOwedBy, type PersonPaymentDraft } from '../features/people/personPayment'
 import { senderMemory } from '../features/people/senderMemory'
@@ -52,7 +60,8 @@ export function ReviewScreen() {
   const from = (useLocation().state as { from?: string } | null)?.from
   const backTo = from && ORIGINS[from] ? from : '/'
 
-  const items = pending.data?.items ?? []
+  const reviews = useLeavingReviews(pending.data?.items ?? [])
+  const items = reviews.pending
 
   // "¿Es el pago de…?": open debts each card may pay, until answered with "No".
   // If people or debts fail to load, the cards simply show no suggestion.
@@ -72,6 +81,17 @@ export function ReviewScreen() {
     (id: string) => setDismissed((prev) => new Set(prev).add(id)),
     [],
   )
+
+  // A reviewed card folds away and the notice offers to bring it back.
+  const { offerUndo } = useUndoDelete()
+  const restore = useRestoreReviews()
+  function reviewed(done: ReviewTransaction[], notice: string) {
+    done.forEach(reviews.leave)
+    offerUndo(notice, async () => {
+      await restore.mutateAsync(done)
+      reviews.comeBack(done.map((t) => t.id))
+    })
+  }
 
   // "Confirmar todos": the cards whose values on screen (edited or not) are complete.
   const confirmReview = useConfirmReview()
@@ -94,19 +114,42 @@ export function ReviewScreen() {
     const results = await Promise.allSettled(
       confirmable.map((input) => confirmReview.mutateAsync(input)),
     )
-    setConfirmAllFailed(results.filter((r) => r.status === 'rejected').length)
+    const confirmedIds = new Set(
+      confirmable.filter((_, i) => results[i].status === 'fulfilled').map((input) => input.id),
+    )
+    const confirmed = items.filter((t) => confirmedIds.has(t.id))
+    if (confirmed.length > 0) {
+      reviewed(
+        confirmed,
+        confirmed.length === 1
+          ? 'Movimiento confirmado'
+          : `${confirmed.length} movimientos confirmados`,
+      )
+    }
+    setConfirmAllFailed(results.length - confirmed.length)
     setConfirmingAll(false)
   }
 
   return (
     <main className="screen">
-      <BackHeader title="Por revisar" backTo={backTo} backLabel={ORIGINS[backTo]} />
+      <BackHeader
+        title="Por revisar"
+        backTo={backTo}
+        backLabel={ORIGINS[backTo]}
+        action={
+          items.length > 0 && (
+            <span className="review-count">
+              {items.length === 1 ? '1 pendiente' : `${items.length} pendientes`}
+            </span>
+          )
+        }
+      />
 
       {pending.isPending || pending.error ? (
         <QueryState error={pending.error} onRetry={() => pending.refetch()} />
-      ) : items.length > 0 ? (
+      ) : reviews.shown.length > 0 ? (
         <TitledSection
-          title={`Importados · ${items.length}`}
+          title="Importados"
           action={
             confirmable.length > 0 && (
               <button
@@ -130,9 +173,13 @@ export function ReviewScreen() {
           }
         >
           <ul className="review-list">
-            {items.map((t) => (
+            {reviews.shown.map((t) => (
               <ReviewItem
-                key={t.id}
+                key={reviews.keyOf(t.id)}
+                leaving={reviews.isLeaving(t.id)}
+                onConfirmed={() => reviewed([t], 'Movimiento confirmado')}
+                onDiscarded={() => reviewed([t], 'Movimiento descartado')}
+                onLinked={() => reviews.leave(t)}
                 transaction={t}
                 accountsById={accountsById}
                 accounts={accounts.data ?? []}
@@ -146,7 +193,7 @@ export function ReviewScreen() {
                 onDismissSuggestion={dismiss}
                 duplicate={
                   t.possible_duplicate_of
-                    ? pending.data.duplicates.get(t.possible_duplicate_of)
+                    ? pending.data?.duplicates.get(t.possible_duplicate_of)
                     : undefined
                 }
               />
@@ -167,6 +214,10 @@ export function ReviewScreen() {
 }
 
 function ReviewItem({
+  leaving,
+  onConfirmed,
+  onDiscarded,
+  onLinked,
   transaction,
   accountsById,
   accounts,
@@ -180,6 +231,12 @@ function ReviewItem({
   onDismissSuggestion,
   duplicate,
 }: {
+  /** Already reviewed: the card folds away. */
+  leaving: boolean
+  onConfirmed: () => void
+  onDiscarded: () => void
+  /** Confirmed as a person's payment; that is undone from the movement, not from the notice. */
+  onLinked: () => void
   transaction: ReviewTransaction
   accountsById: Map<string, Account>
   accounts: Account[]
@@ -239,7 +296,7 @@ function ReviewItem({
 
   const mutationError = confirm.error ?? discard.error ?? link.error
 
-  const busy = confirm.isPending || discard.isPending || link.isPending
+  const busy = leaving || confirm.isPending || discard.isPending || link.isPending
 
   function handleLink(budgetMonth: string | null, rememberSender: boolean) {
     if (!suggestion) return
@@ -256,7 +313,7 @@ function ReviewItem({
       return
     }
     setLinkError(null)
-    link.mutate(built.input)
+    link.mutate(built.input, { onSuccess: onLinked })
   }
 
   function openPayment(start: PaymentStart) {
@@ -273,47 +330,62 @@ function ReviewItem({
     setPaymentOpen(true)
   }
 
-  const saved = (p: Promise<unknown>) => p.then(() => true, () => false)
+  const saved = (p: Promise<unknown>, onSaved: () => void) =>
+    p.then(
+      () => {
+        onSaved()
+        return true
+      },
+      () => false,
+    )
+  const discardCard = () => saved(discard.mutateAsync(transaction.id), onDiscarded)
 
   return (
     <>
-      <SwipeRow
-        className="swipe-row--page"
-        disabled={busy}
-        leading={{
-          label: 'Confirmar',
-          tone: 'accent',
-          onAction: () => cardRef.current?.confirm() ?? false,
-        }}
-        trailing={{
-          label: 'Descartar',
-          tone: 'neutral',
-          onAction: () => saved(discard.mutateAsync(transaction.id)),
-        }}
-      >
-        <ReviewCard
-          ref={cardRef}
-          transaction={transaction}
-          account={account}
-          toAccount={toAccount}
-          accounts={accounts}
-          categories={categories}
-          recentCategoryIds={recentCategoryIds}
-          duplicate={duplicate}
-          suggestedCents={suggestedCents}
-          suggestionNote={suggestionNote}
-          busy={busy}
-          error={linkError ?? (mutationError ? dbErrorMessage(mutationError) : null)}
-          onConfirm={(input) => saved(confirm.mutateAsync({ id: transaction.id, ...input }))}
-          onDiscard={() => discard.mutate(transaction.id)}
-          onReadyChange={onReadyChange}
-          debtSuggestion={suggestion}
-          senderMemory={memory}
-          onLink={handleLink}
-          onOpenPayment={canBePayment ? openPayment : undefined}
-          onDismissSuggestion={() => onDismissSuggestion(transaction.id)}
-        />
-      </SwipeRow>
+      <li className="review-item" data-leaving={leaving || undefined} inert={leaving}>
+        <div className="review-item__clip">
+          <SwipeRow
+            as="div"
+            className="swipe-row--page"
+            disabled={busy}
+            leading={{
+              label: 'Confirmar',
+              tone: 'accent',
+              onAction: () => cardRef.current?.confirm() ?? false,
+            }}
+            trailing={{
+              label: 'Descartar',
+              tone: 'neutral',
+              onAction: discardCard,
+            }}
+          >
+            <ReviewCard
+              ref={cardRef}
+              transaction={transaction}
+              account={account}
+              toAccount={toAccount}
+              accounts={accounts}
+              categories={categories}
+              recentCategoryIds={recentCategoryIds}
+              duplicate={duplicate}
+              suggestedCents={suggestedCents}
+              suggestionNote={suggestionNote}
+              busy={busy}
+              error={linkError ?? (mutationError ? dbErrorMessage(mutationError) : null)}
+              onConfirm={(input) =>
+                saved(confirm.mutateAsync({ id: transaction.id, ...input }), onConfirmed)
+              }
+              onDiscard={() => void discardCard()}
+              onReadyChange={onReadyChange}
+              debtSuggestion={suggestion}
+              senderMemory={memory}
+              onLink={handleLink}
+              onOpenPayment={canBePayment ? openPayment : undefined}
+              onDismissSuggestion={() => onDismissSuggestion(transaction.id)}
+            />
+          </SwipeRow>
+        </div>
+      </li>
       <Sheet open={paymentOpen} title="Pago de una persona" onClose={closePayment}>
         {payment && (
           <PersonPaymentForm
@@ -331,7 +403,14 @@ function ReviewItem({
             otherMovements={otherMovements}
             busy={busy}
             error={link.error ? dbErrorMessage(link.error) : null}
-            onSubmit={(input) => link.mutate(input, { onSuccess: closePayment })}
+            onSubmit={(input) =>
+              link.mutate(input, {
+                onSuccess: () => {
+                  closePayment()
+                  onLinked()
+                },
+              })
+            }
           />
         )}
       </Sheet>
