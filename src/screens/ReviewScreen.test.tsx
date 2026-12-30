@@ -13,7 +13,10 @@ const categories = [
   { id: 'cat-collect', name: 'Cobro de deuda', kind: 'income', is_refund: false, archived: false, role: 'debt_settlement' },
   { id: 'cat-refund', name: 'Reembolso', kind: 'income', is_refund: true, archived: false, role: null },
 ] as Category[]
-const accounts = [{ id: 'acc-1', name: 'Débito', type: 'debit', archived: false }] as Account[]
+const accounts = [
+  { id: 'acc-1', name: 'Débito', type: 'debit', archived: false },
+  { id: 'acc-2', name: 'Crédito', type: 'credit', archived: false },
+] as Account[]
 
 const item = (id: string, extra: Partial<ReviewTransaction> = {}) =>
   ({
@@ -41,6 +44,16 @@ const confirmReview = vi.fn()
 const discardReview = vi.fn()
 const restoreReviews = vi.fn()
 const offerUndo = vi.fn()
+const forgetCards = vi.fn()
+let cardNames = new Map<string, string>()
+let walletCards: { id: string; card_name: string; account_id: string }[] = []
+
+vi.mock('../data/shortcuts', async () => ({
+  findWalletCard: (await import('../../supabase/functions/_shared/walletCard')).findWalletCard,
+  useWalletCardNames: () => ({ data: cardNames }),
+  useWalletCards: () => ({ data: walletCards }),
+  useForgetLearnedCards: () => ({ mutateAsync: forgetCards }),
+}))
 
 vi.mock('../data/review', () => ({
   usePendingReview: () => ({ isPending: false, error: null, data: { items, duplicates: new Map() } }),
@@ -130,6 +143,92 @@ beforeEach(() => {
   discardReview.mockReset().mockResolvedValue(undefined)
   restoreReviews.mockReset().mockResolvedValue(undefined)
   offerUndo.mockReset()
+  forgetCards.mockReset().mockResolvedValue(undefined)
+  cardNames = new Map()
+  walletCards = []
+})
+
+describe('ReviewScreen Wallet card', () => {
+  const wallet = (id: string) =>
+    item(id, { account_id: null, source: 'wallet', sources: ['wallet'] })
+  const choose = (user: ReturnType<typeof setup>, account: string) =>
+    user.selectOptions(screen.getByRole('combobox', { name: 'Cuenta' }), account)
+  const confirmed = () => confirmReview.mock.calls[0][0]
+
+  beforeEach(() => {
+    items = [wallet('a')]
+    cardNames = new Map([['a', 'Tarjeta de Prueba']])
+  })
+
+  it('remembers the card for the chosen account', async () => {
+    const user = setup()
+    expect(screen.queryByText(/Se recordará/)).toBeNull()
+    await choose(user, 'acc-1')
+    expect(screen.getByText('Se recordará esta tarjeta para Débito.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(confirmed()).toMatchObject({
+      account_id: 'acc-1',
+      remember_card: { card_name: 'Tarjeta de Prueba', account_id: 'acc-1' },
+    })
+  })
+
+  it('does not when refused', async () => {
+    const user = setup()
+    await choose(user, 'acc-1')
+    await user.click(screen.getByRole('button', { name: 'No recordar' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(confirmed()).not.toHaveProperty('remember_card')
+  })
+
+  it('is included by "Confirmar todos"', async () => {
+    const user = setup()
+    await choose(user, 'acc-1')
+    await user.click(screen.getByRole('button', { name: 'Confirmar todos (1)' }))
+    expect(confirmed()).toHaveProperty('remember_card.account_id', 'acc-1')
+  })
+
+  it('keeps the account a card already has unless asked to change it', async () => {
+    walletCards = [{ id: 'map-1', card_name: 'TARJETA DE PRUEBA •••• 1111', account_id: 'acc-2' }]
+    const user = setup()
+    await choose(user, 'acc-1')
+    expect(screen.getByText('Esta tarjeta está asignada a Crédito y así se queda.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(confirmed()).not.toHaveProperty('remember_card')
+  })
+
+  it('changes it when asked', async () => {
+    walletCards = [{ id: 'map-1', card_name: 'Tarjeta de Prueba', account_id: 'acc-2' }]
+    const user = setup()
+    await choose(user, 'acc-1')
+    await user.click(screen.getByRole('button', { name: 'Cambiar a Débito' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(confirmed()).toHaveProperty('remember_card.replace', { id: 'map-1', account_id: 'acc-2' })
+  })
+
+  it('says nothing when the card already has that account', async () => {
+    walletCards = [{ id: 'map-1', card_name: 'Tarjeta de Prueba', account_id: 'acc-1' }]
+    const user = setup()
+    await choose(user, 'acc-1')
+    expect(screen.queryByText(/tarjeta/i)).toBeNull()
+  })
+
+  it('forgets what it learned when the confirmation is undone', async () => {
+    const learned = { id: 'map-1', previousAccountId: null }
+    confirmReview.mockResolvedValue({ learned })
+    const user = setup()
+    await choose(user, 'acc-1')
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await act(() => offerUndo.mock.calls[0][1]())
+    expect(forgetCards).toHaveBeenCalledWith([learned])
+  })
+
+  it('says when the card could not be saved', async () => {
+    confirmReview.mockResolvedValue({ cardNotSaved: true })
+    const user = setup()
+    await choose(user, 'acc-1')
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(offerUndo.mock.calls[0][0]).toBe('Movimiento confirmado, sin recordar la tarjeta')
+  })
 })
 
 describe('ReviewScreen Confirmar todos', () => {

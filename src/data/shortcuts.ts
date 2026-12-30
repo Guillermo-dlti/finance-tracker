@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cardKey } from '../../supabase/functions/_shared/walletCard.ts'
 import { supabase } from '../lib/supabase'
 
@@ -10,6 +10,7 @@ export const shortcutKeys = {
   tokens: ['shortcuts', 'tokens'] as const,
   walletCards: ['shortcuts', 'wallet-cards'] as const,
   seenCards: ['shortcuts', 'seen-cards'] as const,
+  reviewCards: ['shortcuts', 'review-cards'] as const,
 }
 
 export interface ApiToken {
@@ -107,6 +108,82 @@ export function useSeenWalletCards() {
       }
       return [...seen.values()]
     },
+  })
+}
+
+/** The Wallet card each of these movements was paid with, by movement id. */
+export function useWalletCardNames(transactionIds: string[]) {
+  return useQuery({
+    queryKey: [...shortcutKeys.reviewCards, transactionIds],
+    enabled: transactionIds.length > 0,
+    // Keeps the names on screen while the list of ids changes.
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<Map<string, string>> => {
+      const { data, error } = await supabase
+        .from('ingest_events')
+        .select('transaction_id, card')
+        .eq('source', 'wallet')
+        .in('transaction_id', transactionIds)
+        .not('card', 'is', null)
+      if (error) throw error
+      return new Map(data.map((row) => [row.transaction_id!, row.card!]))
+    },
+  })
+}
+
+/** What a review card asks to remember: this Wallet card pays from this account. */
+export interface RememberCard {
+  card_name: string
+  account_id: string
+  /** The mapping it replaces, only when the user chose to change it. */
+  replace?: { id: string; account_id: string }
+}
+
+/** A mapping just saved, with what it takes to undo it. */
+export interface LearnedCard {
+  id: string
+  /** The account it had before; null when the mapping is new. */
+  previousAccountId: string | null
+}
+
+/**
+ * Saves the mapping. Never overwrites one without `replace`: if the card got
+ * one meanwhile, it stays and nothing is learned (null).
+ */
+export async function rememberWalletCard(card: RememberCard): Promise<LearnedCard | null> {
+  if (card.replace) {
+    const { data, error } = await supabase
+      .from('wallet_cards')
+      .update({ account_id: card.account_id })
+      .eq('id', card.replace.id)
+      .eq('account_id', card.replace.account_id)
+      .select('id')
+    if (error) throw error
+    return data[0] ? { id: data[0].id, previousAccountId: card.replace.account_id } : null
+  }
+  const { data, error } = await supabase
+    .from('wallet_cards')
+    .insert({ card_name: card.card_name.trim(), account_id: card.account_id })
+    .select('id')
+    .single()
+  if (error?.code === '23505') return null
+  if (error) throw error
+  return { id: data.id, previousAccountId: null }
+}
+
+/** "Deshacer" after confirming: the mappings go back to how they were. */
+export function useForgetLearnedCards() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (cards: LearnedCard[]) => {
+      for (const { id, previousAccountId } of cards) {
+        const { error } = previousAccountId
+          ? await supabase.from('wallet_cards').update({ account_id: previousAccountId }).eq('id', id)
+          : await supabase.from('wallet_cards').delete().eq('id', id)
+        if (error) throw error
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: shortcutKeys.walletCards }),
   })
 }
 

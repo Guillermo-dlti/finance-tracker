@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { EmailImport, IncomePart, RefundSplit, ReviewTransaction, Transaction } from '../lib/types'
 import { accountKeys } from './accounts'
+import { rememberWalletCard, shortcutKeys, type LearnedCard, type RememberCard } from './shortcuts'
 import { transactionKeys } from './transactions'
 
 export const reviewKeys = {
@@ -137,20 +138,45 @@ export interface ConfirmReviewInput {
   income_parts?: IncomePart[]
   /** Only for a movement that arrived without account (Wallet without mapping). */
   account_id?: string
+  /** Then map its Wallet card to that account, so the next ones arrive with it. */
+  remember_card?: RememberCard
+}
+
+export interface ConfirmReviewResult {
+  learned?: LearnedCard
+  /** The movement was confirmed, but its card could not be remembered. */
+  cardNotSaved?: boolean
 }
 
 export function useConfirmReview() {
   const invalidate = useInvalidateReview()
+  const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, ...fields }: ConfirmReviewInput) => {
+    mutationFn: async ({
+      id,
+      remember_card,
+      ...fields
+    }: ConfirmReviewInput): Promise<ConfirmReviewResult> => {
       const { error } = await supabase
         .from('transactions')
         .update({ status: 'confirmed', ...fields })
         .eq('id', id)
         .eq('status', 'pending_review')
       if (error) throw error
+      if (!remember_card) return {}
+      // The movement is confirmed already: a failure here must not say otherwise.
+      try {
+        return { learned: (await rememberWalletCard(remember_card)) ?? undefined }
+      } catch {
+        return { cardNotSaved: true }
+      }
     },
-    onSuccess: invalidate,
+    onSuccess: (_result, input) => {
+      invalidate()
+      if (input.remember_card) {
+        queryClient.invalidateQueries({ queryKey: shortcutKeys.walletCards })
+      }
+    },
   })
 }
 

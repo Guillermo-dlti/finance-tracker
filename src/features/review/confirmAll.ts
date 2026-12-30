@@ -1,4 +1,5 @@
 import type { ConfirmReviewInput } from '../../data/review'
+import type { RememberCard } from '../../data/shortcuts'
 import { parseAmountToCents } from '../../lib/money'
 import type { Category, ReviewTransaction } from '../../lib/types'
 import { resolveBudgetMonth } from '../transactions/budgetMonth'
@@ -18,6 +19,8 @@ export interface ReviewValues {
   leftover: LeftoverDraft
   /** The account chosen on the card, when the movement arrived without one. */
   accountId?: string
+  /** Map its Wallet card to that account too. */
+  rememberCard?: RememberCard
 }
 
 /**
@@ -55,6 +58,7 @@ export function reviewFields(
       refund_splits: split.splits,
       ...(left.parts.length > 0 ? { income_parts: left.parts } : {}),
       ...(t.account_id ? {} : { account_id: values.accountId }),
+      ...(values.rememberCard ? { remember_card: values.rememberCard } : {}),
     },
   }
 }
