@@ -1,6 +1,7 @@
 // ingest-event: receives a movement from an iPhone Shortcuts automation and
 // saves it in "Por revisar", unless the same payment already arrived by
-// another source (email). Plan and rules: docs/fuentes-plan.md; how to set up
+// another source (email). A new movement sends the same push notification as
+// an email import. Plan and rules: docs/fuentes-plan.md; how to set up
 // the automation: docs/atajos.md.
 //
 // Request:  POST, header Authorization: Bearer <personal token>, JSON
@@ -20,10 +21,15 @@
 // Never log the token or the payload.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { reviewMessage, type ReviewDraft } from '../_shared/notifications/messages.ts'
+import { sendToUser, supabasePushStore, vapidKeysFromEnv, webPushSender } from '../_shared/push.ts'
 import { suggestCategory } from '../_shared/suggest.ts'
 import { bearerToken, hashToken } from './auth.ts'
+import { ingestNotice } from './notice.ts'
 import { readEvent, type EventSource, type IngestEvent } from './payload.ts'
 import { toDraft } from './sources/index.ts'
+
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined
 
 const MAX_BODY_BYTES = 16 * 1024
 /** Largest `raw` kept on an error (bytes of JSON). */
@@ -84,6 +90,27 @@ async function authenticate(db: SupabaseClient, header: string | null): Promise<
   return row ? { userId: row.user_id, tokenId: row.token_id } : null
 }
 
+/**
+ * Sends the push notification after answering, so the Shortcut never waits
+ * for it and a push failure never fails the event.
+ */
+function notifyLater(db: SupabaseClient, userId: string, draft: ReviewDraft) {
+  const send = async () => {
+    try {
+      await sendToUser(supabasePushStore(db), webPushSender(vapidKeysFromEnv((n) => Deno.env.get(n))), {
+        userId,
+        kind: 'new_review',
+        build: (hide) => reviewMessage(draft, hide),
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : JSON.stringify(error)
+      console.error(`ingest-event: notification failed for ${draft.transactionId}: ${message}`)
+    }
+  }
+  const pending = send()
+  if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(pending)
+}
+
 async function ingest(
   db: SupabaseClient,
   caller: Caller,
@@ -127,6 +154,10 @@ async function ingest(
     })
     .single<{ outcome: 'created' | 'duplicate'; transaction_id: string }>()
   if (error) throw error
+
+  // Before the log: the movement already exists even if logging it fails.
+  const notice = ingestNotice(data.outcome, data.transaction_id, draft)
+  if (notice) notifyLater(db, caller.userId, notice)
 
   await logEvent(db, caller, {
     source: event.source,
