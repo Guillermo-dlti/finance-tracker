@@ -555,13 +555,86 @@
 
 /* ---------- Review inbox ---------- */
 
+/* "7 pendientes", at the right of the title and of the compact bar. */
+.review-count {
+  flex: none;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.title-bar > .review-count {
+  padding-bottom: 7px; /* on the title's baseline */
+}
+
 .review-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+}
+
+/* One movement. The space below is its own, so it folds away with the card. */
+.review-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  padding-bottom: 16px;
+  transition:
+    grid-template-rows var(--dur-collapse) var(--ease-out),
+    padding-bottom var(--dur-collapse) var(--ease-out),
+    opacity var(--dur-collapse) ease-out;
+}
+
+.review-item:last-child {
+  padding-bottom: 0;
+}
+
+.review-item[data-leaving] {
+  grid-template-rows: 0fr;
+  padding-bottom: 0;
+  opacity: 0;
+}
+
+.review-item__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.review-card {
+  padding: 16px;
+  border-radius: var(--radius-card-lg);
+  background: var(--review-card-bg);
+  box-shadow: var(--review-card-edge);
+}
+
+/* The form reads as a group on the card. */
+.review-card .group {
+  --separator: var(--review-separator);
+  background: var(--review-group);
+}
+
+.review-card .alert {
+  background: var(--review-group);
+}
+
+/* The card's padding leaves the rows 32 px narrower: nothing gets cut. */
+.review-card .field-row__segmented {
+  width: 166px;
+}
+
+.review-card .field-row__segmented .seg__option {
+  padding: 0 4px;
+}
+
+.review-card .section > .seg .seg__option {
+  flex: 1 1 auto;
+  padding: 0 8px;
+}
+
+.review-card .category-row .row__title,
+.review-card__suggestion .row__title {
+  white-space: normal;
 }
 
 .review-card__form {
@@ -584,7 +657,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 4px;
 }
 
 .review-card__text,
@@ -596,26 +668,35 @@
 }
 
 .review-card__title {
-  font-size: 20px;
-  line-height: 25px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.import-error .review-card__title {
-  font-size: 17px;
-  line-height: 22px;
-}
-
 .review-card__subtitle {
   font-size: 13px;
+  line-height: 18px;
   color: var(--text-2);
+}
+
+/* Where the movement arrived from: "Wallet · Correo". */
+.review-card__sources {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
 }
 
 .review-card__amount {
   flex: none;
-  font-size: 20px;
-  line-height: 25px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -636,41 +717,88 @@
   font-size: 14px;
 }
 
+/* "¿Es el pago de…?": an accent box inside the card. */
 .review-card__suggestion {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 16px;
+  padding: 12px 12px 4px 14px;
+  border: 1px solid var(--suggestion-border);
   border-radius: var(--radius-card);
-  background: var(--accent-soft);
+  background: var(--suggestion-bg);
+}
+
+.review-card__suggestion-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .review-card__suggestion-text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .review-card__suggestion-title {
+  font-size: 16px;
+  line-height: 21px;
   font-weight: 600;
 }
 
 .review-card__suggestion-detail {
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 
+.review-card__link {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 16px;
+  font-size: 15px;
+}
+
 .review-card__suggestion-actions {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 20px;
+}
+
+.review-card__suggestion-actions .button {
+  min-width: var(--tap);
+  padding: 0;
+  justify-content: flex-start;
+  font-size: 15px;
 }
 
 .review-card__actions {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 10px;
+}
+
+.review-card__discard,
+.review-card__confirm {
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 8px;
+  border-radius: var(--radius-button);
+}
+
+.review-card__discard {
+  flex: 1 1 0;
+  background: var(--fill);
+  color: var(--text);
+}
+
+.review-card__discard.button--destructive {
+  color: var(--danger);
+}
+
+.review-card__confirm {
+  flex: 2 1 0;
 }
 
 .import-error__text .field__hint {
@@ -679,7 +807,6 @@
 }
 
 .import-error .review-card__actions {
-  flex-direction: row;
   gap: 16px;
 }
 
@@ -791,13 +918,6 @@
   overflow-wrap: anywhere;
   user-select: all;
   -webkit-user-select: all;
-}
-
-/* Where a review card's movement arrived from: "Correo · Wallet". */
-.review-card__sources {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
 }
 
 /* ---------- Charts (Presupuesto · Gráficas) ---------- */

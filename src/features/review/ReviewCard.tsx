@@ -172,7 +172,7 @@ export function ReviewCard({
           <div className="review-card__text">
             <span className="review-card__title">{title}</span>
             <span className="review-card__subtitle">
-              {TRANSACTION_TYPE_LABELS[t.type]} · {where} · {formatShortDate(t.occurred_on)}
+              {where} · {formatShortDate(t.occurred_on)}
             </span>
             {arrivedBy && (
               <span className="review-card__sources" aria-label={`Llegó por: ${arrivedBy}`}>
@@ -296,16 +296,21 @@ export function ReviewCard({
         )}
 
         <div className="review-card__actions">
-          <button type="submit" className="button button--primary" disabled={busy}>
-            Confirmar
-          </button>
           <button
             type="button"
-            className={`button button--link${duplicate ? ' button--destructive' : ''}`}
+            className={`button review-card__discard${duplicate ? ' button--destructive' : ''}`}
+            aria-label={duplicate ? 'Es duplicado, descartar' : undefined}
             disabled={busy}
             onClick={onDiscard}
           >
-            {duplicate ? 'Es duplicado, descartar' : 'Descartar'}
+            Descartar
+          </button>
+          <button
+            type="submit"
+            className="button button--primary review-card__confirm"
+            disabled={busy}
+          >
+            Confirmar
           </button>
         </div>
       </form>
@@ -337,9 +342,19 @@ function DebtSuggestion({
   const spread = needsSpread(suggestion)
   return (
     <div className="review-card__suggestion" role="group" aria-label={title}>
-      <div className="review-card__suggestion-text">
-        <span className="review-card__suggestion-title">{title}</span>
-        <span className="review-card__suggestion-detail">{detail}</span>
+      <div className="review-card__suggestion-main">
+        <div className="review-card__suggestion-text">
+          <span className="review-card__suggestion-title">{title}</span>
+          <span className="review-card__suggestion-detail">{detail}</span>
+        </div>
+        <button
+          type="button"
+          className="button button--primary review-card__link"
+          disabled={busy}
+          onClick={spread ? onOpen : onLink}
+        >
+          {spread ? 'Sí, ver reparto' : 'Sí, ligar'}
+        </button>
       </div>
       {memory && !spread && (
         <div className="group">
@@ -352,15 +367,6 @@ function DebtSuggestion({
         </div>
       )}
       <div className="review-card__suggestion-actions">
-        {spread ? (
-          <button type="button" className="button button--primary" disabled={busy} onClick={onOpen}>
-            Sí, ver reparto
-          </button>
-        ) : (
-          <button type="button" className="button button--primary" disabled={busy} onClick={onLink}>
-            Sí, ligar
-          </button>
-        )}
         {!spread && suggestion.kind === 'owed' && onOpen && (
           <button type="button" className="button button--link" disabled={busy} onClick={onOpen}>
             Ajustar reparto
